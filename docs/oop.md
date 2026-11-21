@@ -1,0 +1,542 @@
+# Lapisan OOP inti MOMOD
+
+Salinan Panduan Teknis bagian 4. Kode kelas inti harus mengikuti file ini.
+
+# 4. Lapisan OOP inti
+
+Ini bagian yang paling dinilai dosen (30%). Semua konsep OOP wajib ada di kelas buatan sendiri berikut, dan kodenya sengaja dibuat sederhana. Kode di bawah adalah kerangka acuan: boleh disesuaikan, asal alurnya sama.
+
+Karena tiap modul punya tabel sendiri, nama kelas transaksi diberi akhiran Transaction supaya tidak bentrok dengan nama model. Contoh: kelas PurchaseTransaction menyimpan data ke model Purchase.
+
+| Konsep OOP | Dipakai di |
+|---|---|
+| Interface | StockTransactionInterface, ExporterInterface, PaymentMethodInterface |
+| Abstract class | AbstractStockTransaction |
+| Inheritance | PurchaseTransaction, SaleTransaction, AdjustmentTransaction, OpnameTransaction extends AbstractStockTransaction |
+| Polymorphism (overriding) | Tiap turunan punya createHeader(), createLine(), dan apply() sendiri; CashPayment dan NonCashPayment punya change() berbeda; PdfExporter dan ExcelExporter punya download() berbeda |
+| Encapsulation | Properti private di AbstractStockTransaction, diakses lewat getter protected |
+| Constructor | Semua kelas transaksi menerima user, daftar barang, dan catatan lewat constructor |
+| Static method | CodeGenerator::next(), HppCalculator::newAverage(), StockMovement::record(), StockTransactionFactory::make(), PaymentFactory::make() |
+| Exception | InsufficientStockException, InvalidOpnameException, ditangkap dengan try-catch di controller |
+| Namespace | App\Contracts, App\Services\Stock, App\Services\Payment, App\Support, App\Exceptions |
+
+## 4.1 Interface dan abstract class (Lead)
+
+```php
+namespace App\Contracts;
+
+use Illuminate\Database\Eloquent\Model;
+
+interface StockTransactionInterface
+{
+    public function process(): Model;
+}
+```
+
+```php
+namespace App\Services\Stock;
+
+abstract class AbstractStockTransaction implements StockTransactionInterface
+{
+    private User $user;
+    private array $lines;   // [['item_id' => 1, 'quantity' => 10, 'price' => 65000], ...]
+    private ?string $note;
+
+    public function __construct(User $user, array $lines, ?string $note = null)
+    {
+        $this->user  = $user;
+        $this->lines = $lines;
+        $this->note  = $note;
+    }
+
+    // Alur simpan yang sama untuk semua modul
+    public function process(): Model
+    {
+        $this->validate();
+
+        return DB::transaction(function () {
+            $document = $this->createHeader();          // tiap modul menyimpan ke tabelnya sendiri
+
+            foreach ($this->lines as $line) {
+                $item   = Item::findOrFail($line['item_id']);
+                $before = $item->stock;
+
+                $this->apply($item, $line);              // cara mengubah stok berbeda di tiap modul
+                $item->save();
+
+                $this->createLine($document, $item, $line);
+                StockMovement::record($item, $this->user, $this->type(), $document->code, $before);
+                LowStockNotifier::check($item);
+            }
+
+            $this->afterLines($document);
+            return $document;
+        });
+    }
+
+    abstract protected function type(): string;
+    abstract protected function createHeader(): Model;
+    abstract protected function createLine(Model $document, Item $item, array $line): void;
+    abstract protected function apply(Item $item, array $line): void;
+
+    protected function validate(): void
+    {
+        if (count($this->lines) === 0) {
+            throw new InvalidArgumentException('Minimal harus ada 1 barang.');
+        }
+    }
+
+    // Hook opsional, misalnya untuk menghitung total dokumen
+    protected function afterLines(Model $document): void
+    {
+    }
+
+    protected function getLines(): array   { return $this->lines; }
+    protected function getUser(): User     { return $this->user; }
+    protected function getNote(): ?string  { return $this->note; }
+}
+```
+
+Method static di model StockMovement (dibuat Lead):
+
+```php
+public static function record(Item $item, User $user, string $type, string $code, float $before): void
+{
+    static::create([
+        'item_id'        => $item->id,
+        'user_id'        => $user->id,
+        'type'           => $type,
+        'reference_code' => $code,
+        'qty_in'         => max($item->stock - $before, 0),
+        'qty_out'        => max($before - $item->stock, 0),
+        'stock_before'   => $before,
+        'stock_after'    => $item->stock,
+        'cost_price'     => $item->avg_cost,
+    ]);
+}
+```
+
+Saat setup, Lead juga membuat LowStockNotifier kosong (public static function check(Item $item): void {}) supaya kode di atas sudah jalan. Isinya nanti dikerjakan Dev B.
+
+## 4.2 Kelas turunan
+
+PurchaseTransaction (Lead): menambah stok, memperbarui harga beli terakhir dan HPP.
+
+```php
+class PurchaseTransaction extends AbstractStockTransaction
+{
+    private int $supplierId;
+
+    public function __construct(User $user, array $lines, int $supplierId, ?string $note = null)
+    {
+        parent::__construct($user, $lines, $note);
+        $this->supplierId = $supplierId;
+    }
+
+    protected function type(): string { return 'purchase'; }
+
+    protected function createHeader(): Model
+    {
+        return Purchase::create([
+            'code'          => CodeGenerator::next('PB', Purchase::class),
+            'supplier_id'   => $this->supplierId,
+            'user_id'       => $this->getUser()->id,
+            'purchase_date' => now(),
+            'total'         => 0,
+            'note'          => $this->getNote(),
+        ]);
+    }
+
+    protected function apply(Item $item, array $line): void
+    {
+        $item->avg_cost  = HppCalculator::newAverage($item->stock, $item->avg_cost, $line['quantity'], $line['price']);
+        $item->buy_price = $line['price'];
+        $item->stock    += $line['quantity'];
+    }
+
+    protected function createLine(Model $purchase, Item $item, array $line): void
+    {
+        $purchase->items()->create([
+            'item_id'  => $item->id,
+            'quantity' => $line['quantity'],
+            'price'    => $line['price'],
+            'subtotal' => $line['quantity'] * $line['price'],
+        ]);
+    }
+
+    protected function afterLines(Model $purchase): void
+    {
+        $purchase->update(['total' => $purchase->items()->sum('subtotal')]);
+    }
+}
+```
+
+SaleTransaction (Dev B): dipanggil dari halaman POS. Mengurangi stok, menghitung diskon, grand total, dan kembalian.
+
+```php
+class SaleTransaction extends AbstractStockTransaction
+{
+    private float $discount;
+    private string $method;          // cash, qris, card
+    private float $paid;
+    private ?string $reference;
+
+    public function __construct(User $user, array $lines, float $discount, string $method, float $paid, ?string $reference = null)
+    {
+        parent::__construct($user, $lines);
+        $this->discount  = $discount;
+        $this->method    = $method;
+        $this->paid      = $paid;
+        $this->reference = $reference;
+    }
+
+    protected function type(): string { return 'sale'; }
+
+    private function subtotal(): float
+    {
+        return collect($this->getLines())->sum(fn ($l) => $l['quantity'] * $l['price']);
+    }
+
+    protected function validate(): void
+    {
+        parent::validate();
+        foreach ($this->getLines() as $line) {
+            $item = Item::findOrFail($line['item_id']);
+            if ($line['quantity'] > $item->stock) {
+                throw new InsufficientStockException($item->name, $item->stock);
+            }
+        }
+        $grandTotal = $this->subtotal() - $this->discount;
+        if ($grandTotal < 0) {
+            throw new InvalidArgumentException('Diskon tidak boleh melebihi subtotal.');
+        }
+        PaymentFactory::make($this->method)->validate($grandTotal, $this->paid, $this->reference);
+    }
+
+    protected function createHeader(): Model
+    {
+        $grandTotal = $this->subtotal() - $this->discount;
+        $payment    = PaymentFactory::make($this->method);
+
+        return Sale::create([
+            'code'              => CodeGenerator::next('PJ', Sale::class),
+            'user_id'           => $this->getUser()->id,
+            'sale_date'         => now(),
+            'subtotal'          => $this->subtotal(),
+            'discount'          => $this->discount,
+            'grand_total'       => $grandTotal,
+            'payment_method'    => $this->method,
+            'paid_amount'       => $this->method === 'cash' ? $this->paid : $grandTotal,
+            'change_amount'     => $payment->change($grandTotal, $this->paid),
+            'payment_reference' => $this->reference,
+        ]);
+    }
+
+    protected function apply(Item $item, array $line): void
+    {
+        $item->stock -= $line['quantity'];
+    }
+
+    protected function createLine(Model $sale, Item $item, array $line): void
+    {
+        $sale->items()->create([
+            'item_id'    => $item->id,
+            'quantity'   => $line['quantity'],
+            'price'      => $line['price'],
+            'cost_price' => $item->avg_cost,
+            'subtotal'   => $line['quantity'] * $line['price'],
+        ]);
+    }
+}
+```
+
+AdjustmentTransaction (Dev A): menambah atau mengurangi stok sesuai arah alasan.
+
+```php
+class AdjustmentTransaction extends AbstractStockTransaction
+{
+    private AdjustmentReason $reason;
+    private ?string $evidencePath;
+
+    public function __construct(User $user, array $lines, AdjustmentReason $reason, ?string $note, ?string $evidencePath = null)
+    {
+        parent::__construct($user, $lines, $note);
+        $this->reason       = $reason;
+        $this->evidencePath = $evidencePath;
+    }
+
+    protected function type(): string { return 'adjustment'; }
+
+    protected function validate(): void
+    {
+        parent::validate();
+        if (empty($this->getNote())) {
+            throw new InvalidArgumentException('Catatan penyesuaian wajib diisi.');
+        }
+        if ($this->reason->direction === 'out') {
+            foreach ($this->getLines() as $line) {
+                $item = Item::findOrFail($line['item_id']);
+                if ($line['quantity'] > $item->stock) {
+                    throw new InsufficientStockException($item->name, $item->stock);
+                }
+            }
+        }
+    }
+
+    protected function createHeader(): Model
+    {
+        return StockAdjustment::create([
+            'code'                 => CodeGenerator::next('PY', StockAdjustment::class),
+            'adjustment_reason_id' => $this->reason->id,
+            'user_id'              => $this->getUser()->id,
+            'adjustment_date'      => now(),
+            'note'                 => $this->getNote(),
+            'evidence_image'       => $this->evidencePath,
+        ]);
+    }
+
+    protected function apply(Item $item, array $line): void
+    {
+        if ($this->reason->direction === 'in') {
+            $item->stock += $line['quantity'];
+        } else {
+            $item->stock -= $line['quantity'];
+        }
+    }
+
+    protected function createLine(Model $adjustment, Item $item, array $line): void
+    {
+        $adjustment->items()->create([
+            'item_id'    => $item->id,
+            'quantity'   => $line['quantity'],
+            'cost_price' => $item->avg_cost,
+        ]);
+    }
+}
+```
+
+OpnameTransaction (Lead): tidak membuat dokumen baru. Draft opname sudah ada (dibuat controller saat staff mengisi jumlah fisik), kelas ini memfinalkannya. Perbedaannya cukup di createHeader(), createLine(), dan afterLines().
+
+```php
+class OpnameTransaction extends AbstractStockTransaction
+{
+    private StockOpname $draft;
+
+    public function __construct(User $admin, StockOpname $draft)
+    {
+        $lines = $draft->items->map(fn ($row) => [
+            'item_id'      => $row->item_id,
+            'system_qty'   => $row->system_qty,
+            'physical_qty' => $row->physical_qty,
+        ])->all();
+
+        parent::__construct($admin, $lines, $draft->note);
+        $this->draft = $draft;
+    }
+
+    protected function type(): string { return 'opname'; }
+
+    protected function validate(): void
+    {
+        parent::validate();
+        if ($this->draft->status === 'final') {
+            throw new InvalidOpnameException('Opname ini sudah final dan tidak bisa diubah.');
+        }
+        foreach ($this->getLines() as $line) {
+            if ($line['physical_qty'] === null) {
+                throw new InvalidOpnameException('Masih ada barang yang jumlah fisiknya belum diisi.');
+            }
+        }
+        // BR-16: tolak jika ada perubahan stok lain setelah draft dibuat
+        $adaPerubahan = StockMovement::whereIn('item_id', array_column($this->getLines(), 'item_id'))
+            ->where('created_at', '>', $this->draft->created_at)
+            ->exists();
+        if ($adaPerubahan) {
+            throw new InvalidOpnameException('Ada transaksi baru setelah opname dibuat. Hitung ulang barangnya.');
+        }
+    }
+
+    protected function createHeader(): Model
+    {
+        return $this->draft;   // dokumennya sudah ada
+    }
+
+    protected function apply(Item $item, array $line): void
+    {
+        $item->stock = $line['physical_qty'];
+    }
+
+    protected function createLine(Model $opname, Item $item, array $line): void
+    {
+        $opname->items()->where('item_id', $item->id)->update([
+            'difference' => $line['physical_qty'] - $line['system_qty'],
+            'cost_price' => $item->avg_cost,
+        ]);
+    }
+
+    protected function afterLines(Model $opname): void
+    {
+        $opname->update([
+            'status'       => 'final',
+            'finalized_by' => $this->getUser()->id,
+            'finalized_at' => now(),
+        ]);
+    }
+}
+```
+
+## 4.3 Kelas pendukung
+
+Pembayaran (Dev B): contoh polymorphism yang sederhana. Cash punya kembalian, QRIS dan kartu tidak.
+
+```php
+interface PaymentMethodInterface
+{
+    public function validate(float $grandTotal, float $paid, ?string $reference): void;
+    public function change(float $grandTotal, float $paid): float;
+}
+
+class CashPayment implements PaymentMethodInterface
+{
+    public function validate(float $grandTotal, float $paid, ?string $reference): void
+    {
+        if ($paid < $grandTotal) {
+            throw new InvalidArgumentException('Uang yang diterima kurang dari total.');
+        }
+    }
+
+    public function change(float $grandTotal, float $paid): float
+    {
+        return $paid - $grandTotal;
+    }
+}
+
+class NonCashPayment implements PaymentMethodInterface   // QRIS dan kartu
+{
+    public function validate(float $grandTotal, float $paid, ?string $reference): void
+    {
+        if (empty($reference)) {
+            throw new InvalidArgumentException('Nomor referensi pembayaran wajib diisi.');
+        }
+    }
+
+    public function change(float $grandTotal, float $paid): float
+    {
+        return 0;
+    }
+}
+
+class PaymentFactory
+{
+    public static function make(string $method): PaymentMethodInterface
+    {
+        return match ($method) {
+            'cash'         => new CashPayment(),
+            'qris', 'card' => new NonCashPayment(),
+            default        => throw new InvalidArgumentException("Metode pembayaran tidak dikenal: {$method}"),
+        };
+    }
+}
+```
+
+Factory transaksi, kode dokumen, HPP, dan exception (Lead):
+
+```php
+class StockTransactionFactory
+{
+    public static function make(string $type, User $user, array $data): StockTransactionInterface
+    {
+        return match ($type) {
+            'purchase'   => new PurchaseTransaction($user, $data['lines'], $data['supplier_id'], $data['note'] ?? null),
+            'sale'       => new SaleTransaction($user, $data['lines'], $data['discount'] ?? 0,
+                                $data['payment_method'], $data['paid_amount'] ?? 0, $data['payment_reference'] ?? null),
+            'adjustment' => new AdjustmentTransaction($user, $data['lines'],
+                                AdjustmentReason::findOrFail($data['adjustment_reason_id']),
+                                $data['note'] ?? null, $data['evidence_image'] ?? null),
+            default      => throw new InvalidArgumentException("Jenis transaksi tidak dikenal: {$type}"),
+        };
+    }
+}
+```
+
+```php
+class CodeGenerator
+{
+    // next('PB', Purchase::class) menghasilkan PB-20261125-001
+    public static function next(string $prefix, string $modelClass): string
+    {
+        $tanggal = now()->format('Ymd');
+        $urutan  = $modelClass::where('code', 'like', "{$prefix}-{$tanggal}-%")->count() + 1;
+        return sprintf('%s-%s-%03d', $prefix, $tanggal, $urutan);
+    }
+
+    // itemCode() menghasilkan BRG-0001
+    public static function itemCode(): string
+    {
+        $urutan = (Item::max('id') ?? 0) + 1;
+        return sprintf('BRG-%04d', $urutan);
+    }
+}
+```
+
+```php
+class HppCalculator
+{
+    // BR-14: HPP rata-rata tertimbang, dipanggil setiap pembelian
+    public static function newAverage(float $stock, float $avgCost, float $qtyIn, float $price): float
+    {
+        if ($stock <= 0) {
+            return round($price, 2);
+        }
+        return round(($stock * $avgCost + $qtyIn * $price) / ($stock + $qtyIn), 2);
+    }
+}
+```
+
+```php
+class InsufficientStockException extends Exception
+{
+    public function __construct(string $itemName, float $sisa)
+    {
+        parent::__construct("Stok {$itemName} tidak cukup (sisa {$sisa}).");
+    }
+}
+```
+
+InvalidOpnameException cukup class InvalidOpnameException extends Exception {}.
+
+```php
+namespace App\Contracts;
+
+interface ExporterInterface
+{
+    public function download(string $title, array $headings, array $rows);
+}
+```
+
+## 4.4 Cara memakai di controller
+
+Contoh untuk POS (Dev B). Pembelian dan Penyesuaian sama polanya, hanya jenis dan aturan validasinya yang berbeda.
+
+```php
+public function store(Request $request)
+{
+    $data = $request->validate([
+        'lines'             => 'required|array|min:1',
+        'lines.*.item_id'   => 'required|distinct|exists:items,id',
+        'lines.*.quantity'  => 'required|numeric|gt:0',
+        'lines.*.price'     => 'required|numeric|min:0',
+        'discount'          => 'nullable|numeric|min:0',
+        'payment_method'    => 'required|in:cash,qris,card',
+        'paid_amount'       => 'required_if:payment_method,cash|nullable|numeric|min:0',
+        'payment_reference' => 'nullable|string|max:50',
+    ]);
+
+    try {
+        $sale = StockTransactionFactory::make('sale', $request->user(), $data)->process();
+        return redirect()->route('sales.receipt', $sale)->with('success', 'Penjualan tersimpan.');
+    } catch (InsufficientStockException | InvalidArgumentException $e) {
+        return back()->withInput()->with('error', $e->getMessage());
+    }
+}
+```
