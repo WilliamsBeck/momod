@@ -1,0 +1,80 @@
+# MOMOD: konteks proyek untuk asisten AI
+
+File ini dibaca oleh asisten AI (Claude Code, Cursor, Copilot, ChatGPT) sebelum menulis kode.
+Kalau AI yang kamu pakai tidak membaca file ini otomatis, tempel isinya di awal percakapan.
+
+## Tentang proyek
+- MOMOD adalah sistem manajemen inventaris dan POS untuk Toko Bangunan XYZ (studi kasus fiktif).
+- Proyek UAS mata kuliah Pemrograman Berorientasi Objek (PBO). Penilaian utama: konsep OOP terlihat jelas di kelas buatan sendiri, dan fitur berjalan.
+- Tim 3 orang: Lead, Dev A, Dev B. Setiap orang harus bisa menjelaskan kodenya sendiri baris per baris ke dosen.
+- Acuan lengkap: Google Doc tim (PRD, SRS, Panduan Teknis). Kalau ada yang bertentangan, Panduan Teknis yang dipakai.
+
+## Stack
+- Laravel versi stabil terbaru, PHP 8.3, MySQL 8.
+- Bootstrap 5, Bootstrap Icons, dan Chart.js lewat CDN. Tanpa Vite, tanpa npm build.
+- Paket tambahan hanya: barryvdh/laravel-dompdf, maatwebsite/excel, Sanctum (Tahap 2).
+- Bahasa: nama class, method, variabel, dan kolom dalam bahasa Inggris. Teks yang dilihat pengguna (label, pesan sukses, pesan error) dalam Bahasa Indonesia.
+
+## Aturan coding (wajib)
+Pakai yang dasar:
+- Route::resource dan controller biasa
+- Validasi dengan $request->validate([...]) di controller
+- Eloquent, relasi belongsTo dan hasMany, with(), when(), paginate(10)->withQueryString()
+- Blade: @extends('layouts.app'), @section('content'), komponen di resources/views/components
+- DB::transaction() saat menyimpan transaksi
+- Pesan ke pengguna lewat ->with('success', '...') atau ->with('error', '...')
+
+Jangan pakai (terlalu advance untuk mata kuliah ini):
+- Repository pattern, service container binding manual, trait atau scope generik buatan sendiri
+- Event, listener, queue, job, WebSocket
+- Livewire, Inertia, Vue, React, Alpine
+- FormRequest class (cukup $request->validate)
+- Paket Composer atau npm lain tanpa persetujuan Lead
+
+## Aturan bisnis yang tidak boleh dilanggar
+- Stok barang HANYA berubah lewat kelas transaksi di app/Services/Stock (PurchaseTransaction, SaleTransaction, AdjustmentTransaction, OpnameTransaction). Controller tidak boleh mengubah $item->stock langsung. Form barang tidak punya input stok.
+- Setiap perubahan stok dicatat di tabel stock_movements lewat StockMovement::record(). Kelas transaksi sudah melakukannya.
+- Stok tidak boleh negatif. Transaksi yang tersimpan tidak bisa diedit atau dihapus.
+- HPP memakai rata-rata tertimbang (HppCalculator::newAverage), hanya berubah saat pembelian.
+- Setiap baris transaksi menyimpan harga dan cost_price saat itu.
+- Jumlah dan stok bertipe decimal 2 angka di belakang koma. Uang decimal(15,2).
+- Kode dokumen dibuat sistem: BRG-0001, PB-/PJ-/PY-/SO-YYYYMMDD-001 lewat CodeGenerator.
+- Penjualan tanpa data customer. Pembayaran: cash (ada kembalian), qris dan card (wajib nomor referensi, kembalian 0).
+- Role: admin dan staff. Halaman khusus admin memakai middleware role:admin.
+
+## Database (14 tabel)
+users, categories, suppliers, adjustment_reasons, items,
+purchases + purchase_items, sales + sale_items,
+stock_adjustments + stock_adjustment_items, stock_opnames + stock_opname_items,
+stock_movements.
+Detail kolom, tipe, dan properti ada di `docs/database.md` (salinan SRS bagian 7). Baca file itu sebelum membuat migration, model, seeder, atau query. Jangan menambah atau mengganti nama kolom tanpa Lead.
+
+## Lapisan OOP inti (milik Lead, jangan diubah tanpa Lead)
+- app/Contracts: StockTransactionInterface, ExporterInterface (Lead), PaymentMethodInterface (Dev B)
+- app/Services/Stock/AbstractStockTransaction: template process() yang memanggil validate(), createHeader(), apply(), createLine(), afterLines()
+- Turunan: PurchaseTransaction, OpnameTransaction (Lead), AdjustmentTransaction (Dev A), SaleTransaction (Dev B)
+- StockTransactionFactory::make($type, $user, $data)
+- app/Support/CodeGenerator, app/Services/HppCalculator
+- app/Exceptions: InsufficientStockException, InvalidOpnameException
+Kelas turunan baru cukup meng-override method abstract. Jangan menyalin ulang logika process().
+
+## Pemilik file
+Hanya ubah file milik sendiri. Kalau perlu perubahan di file orang lain, minta pemiliknya.
+- Lead: app/Contracts (kecuali PaymentMethodInterface), app/Services/Stock (kecuali Adjustment dan Sale), app/Support, app/Exceptions, HppCalculator, RoleMiddleware, database/migrations, app/Models, layouts, components (kecuali transaction-lines), auth, suppliers, purchases, opnames, users, routes/web.php
+- Dev A: AdjustmentTransaction, database/seeders, database/data, views categories, items, adjustment-reasons, adjustments, laporan stok dan kerugian
+- Dev B: PaymentMethodInterface, app/Services/Payment, app/Services/Export, DashboardService, LowStockNotifier, LowStockAlert, components/transaction-lines, views pos, sales, dashboard, notifications, laporan penjualan dan laba
+- File route: routes/master.php, routes/stok.php, routes/laporan.php. Setiap orang hanya menambah route modulnya sendiri di blok yang diberi komentar nama pemilik.
+
+## Cara kerja dengan AI
+1. Satu sesi AI = satu kartu Trello = satu branch feature/nama-fitur.
+2. Minta AI menjelaskan rencana (file apa saja yang dibuat atau diubah) sebelum menulis kode.
+3. AI hanya boleh menyentuh file yang disebut di prompt.
+4. Setelah kode jadi: jalankan, tes manual sesuai "Selesai jika" di kartu, baru commit.
+5. Minta AI menjelaskan kodenya dengan bahasa sederhana sampai kamu paham. Kode yang tidak bisa kamu jelaskan jangan di-commit.
+6. Jangan tempel isi file .env, password, atau token ke AI.
+
+## Perintah yang sering dipakai
+- php artisan serve
+- php artisan migrate:fresh --seed
+- php artisan test
+- git pull origin develop (sebelum membuat branch baru)
