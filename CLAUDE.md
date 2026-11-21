@@ -6,7 +6,7 @@ Kalau AI yang kamu pakai tidak membaca file ini otomatis, tempel isinya di awal 
 ## Tentang proyek
 - MOMOD adalah sistem manajemen inventaris dan POS untuk Toko Bangunan XYZ (studi kasus fiktif).
 - Proyek UAS mata kuliah Pemrograman Berorientasi Objek (PBO). Penilaian utama: konsep OOP terlihat jelas di kelas buatan sendiri, dan fitur berjalan.
-- Tim 3 orang: Lead, Dev A, Dev B. Setiap orang harus bisa menjelaskan kodenya sendiri baris per baris ke dosen.
+- Tim 3 orang: Lead (Williams), Dev A (Gilbert), Dev B (Ruben). Setiap orang harus bisa menjelaskan kodenya sendiri baris per baris ke dosen.
 - Acuan lengkap: Google Doc tim (PRD, SRS, Panduan Teknis). Kalau ada yang bertentangan, Panduan Teknis yang dipakai.
 
 ## Stack
@@ -50,6 +50,7 @@ stock_movements.
 Detail kolom, tipe, dan properti ada di `docs/database.md` (salinan SRS bagian 7). Baca file itu sebelum membuat migration, model, seeder, atau query. Jangan menambah atau mengganti nama kolom tanpa Lead.
 
 ## Lapisan OOP inti (milik Lead, jangan diubah tanpa Lead)
+Kode lengkapnya ada di `docs/oop.md` (salinan Panduan Teknis bagian 4). Baca file itu sebelum menulis kelas transaksi, payment, atau exporter.
 - app/Contracts: StockTransactionInterface, ExporterInterface (Lead), PaymentMethodInterface (Dev B)
 - app/Services/Stock/AbstractStockTransaction: template process() yang memanggil validate(), createHeader(), apply(), createLine(), afterLines()
 - Turunan: PurchaseTransaction, OpnameTransaction (Lead), AdjustmentTransaction (Dev A), SaleTransaction (Dev B)
@@ -66,7 +67,7 @@ Hanya ubah file milik sendiri. Kalau perlu perubahan di file orang lain, minta p
 - File route: routes/master.php, routes/stok.php, routes/laporan.php. Setiap orang hanya menambah route modulnya sendiri di blok yang diberi komentar nama pemilik.
 
 ## Cara kerja dengan AI
-1. Satu sesi AI = satu kartu Trello = satu branch feature/nama-fitur.
+1. Satu sesi AI = satu kartu Trello. Kerja selalu di branch nama sendiri: williams, gilbert, atau ruben.
 2. Minta AI menjelaskan rencana (file apa saja yang dibuat atau diubah) sebelum menulis kode.
 3. AI hanya boleh menyentuh file yang disebut di prompt.
 4. Setelah kode jadi: jalankan, tes manual sesuai "Selesai jika" di kartu, baru commit.
@@ -77,4 +78,10 @@ Hanya ubah file milik sendiri. Kalau perlu perubahan di file orang lain, minta p
 - php artisan serve
 - php artisan migrate:fresh --seed
 - php artisan test
-- git pull origin develop (sebelum membuat branch baru)
+- git checkout <nama-kamu> lalu git pull origin main (setiap mulai kerja, supaya dapat kode terbaru tim)
+- git push origin <nama-kamu>, lalu buka Pull Request ke main di GitHub
+
+## Aturan Git
+- Branch: main (gabungan, protected) dan satu branch per orang: williams, gilbert, ruben.
+- Jangan commit langsung ke main. Semua perubahan masuk lewat Pull Request dari branch nama sendiri.
+- Setelah PR di-merge, anggota lain menjalankan git pull origin main di branch masing-masing.
