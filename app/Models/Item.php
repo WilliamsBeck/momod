@@ -3,8 +3,65 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Item extends Model
 {
-    //
+    protected $fillable = [
+        'code',
+        'name',
+        'category_id',
+        'supplier_id',
+        'unit',
+        'stock',
+        'min_stock',
+        'buy_price',
+        'avg_cost',
+        'sell_price',
+        'image_path',
+    ];
+
+    protected $casts = [
+        'stock' => 'float',
+        'min_stock' => 'float',
+        'buy_price' => 'float',
+        'avg_cost' => 'float',
+        'sell_price' => 'float',
+    ];
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
+    }
+
+    public function supplier(): BelongsTo
+    {
+        return $this->belongsTo(Supplier::class);
+    }
+
+    public function purchaseItems(): HasMany
+    {
+        return $this->hasMany(PurchaseItem::class);
+    }
+
+    public function saleItems(): HasMany
+    {
+        return $this->hasMany(SaleItem::class);
+    }
+
+    public function stockAdjustmentItems(): HasMany
+    {
+        return $this->hasMany(StockAdjustmentItem::class);
+    }
+
+    public function stockOpnameItems(): HasMany
+    {
+        return $this->hasMany(StockOpnameItem::class);
+    }
+
+    public function stockMovements(): HasMany
+    {
+        return $this->hasMany(StockMovement::class);
+    }
 }
