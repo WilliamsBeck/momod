@@ -25,13 +25,17 @@
             ['Barang', 'bi-box-seam', 'items'],
             ['Kategori', 'bi-tags', 'categories'],
             ['Supplier', 'bi-truck', 'suppliers'],
-            ['Alasan Penyesuaian', 'bi-list-check', 'adjustment-reasons'],
         ],
-        'Transaksi' => [
+        'Penjualan' => [
             ['Penjualan (POS)', 'bi-cart3', 'pos'],
             ['Riwayat Penjualan', 'bi-receipt', 'sales'],
+        ],
+        'Pembelian' => [
             ['Pembelian', 'bi-bag', 'purchases'],
+        ],
+        'Penyesuaian & Opname' => [
             ['Penyesuaian Stok', 'bi-sliders', 'adjustments'],
+            ['Alasan Penyesuaian', 'bi-list-check', 'adjustment-reasons'],
             ['Stock Opname', 'bi-clipboard-check', 'opnames'],
         ],
         'Laporan' => [
