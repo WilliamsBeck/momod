@@ -11,6 +11,17 @@ use Illuminate\Support\Facades\Storage;
 
 class ItemController extends Controller
 {
+    // Pilihan satuan di dropdown, dikelompokkan supaya mudah dicari.
+    // Untuk menambah satuan, cukup tambahkan di daftar ini.
+    private const UNITS = [
+        'Kemasan' => ['sak', 'karung', 'dus', 'box', 'pak', 'roll', 'ikat', 'bal'],
+        'Jumlah' => ['buah', 'pcs', 'unit', 'set', 'pasang', 'lembar', 'lusin'],
+        'Panjang' => ['meter', 'cm', 'batang', 'lonjor'],
+        'Berat' => ['kg', 'gram', 'ons', 'ton'],
+        'Luas dan volume' => ['m²', 'm³', 'kubik', 'rit', 'truk'],
+        'Cairan' => ['liter', 'ml', 'galon', 'pail', 'kaleng', 'botol', 'tube'],
+    ];
+
     // Daftar barang, dengan pencarian ?q= pada nama dan kode
     public function index(Request $request)
     {
@@ -34,8 +45,9 @@ class ItemController extends Controller
     {
         $categories = Category::orderBy('name')->get();
         $suppliers = Supplier::orderBy('name')->get();
+        $units = self::UNITS;
 
-        return view('items.create', compact('categories', 'suppliers'));
+        return view('items.create', compact('categories', 'suppliers', 'units'));
     }
 
     // Simpan barang baru. Stok tidak diisi di sini (mulai dari 0, berubah lewat transaksi).
@@ -68,8 +80,9 @@ class ItemController extends Controller
     {
         $categories = Category::orderBy('name')->get();
         $suppliers = Supplier::orderBy('name')->get();
+        $units = self::UNITS;
 
-        return view('items.edit', compact('item', 'categories', 'suppliers'));
+        return view('items.edit', compact('item', 'categories', 'suppliers', 'units'));
     }
 
     // Simpan perubahan. Kode dan stok tidak bisa diubah dari form.
@@ -114,11 +127,23 @@ class ItemController extends Controller
             'name' => 'required|string|max:150',
             'category_id' => 'required|exists:categories,id',
             'supplier_id' => 'nullable|exists:suppliers,id',
-            'unit' => 'required|string|max:20',
+            // in: = satuan harus salah satu dari daftar UNITS
+            'unit' => 'required|in:' . implode(',', $this->unitList()),
             'buy_price' => 'required|numeric|min:0',
             'sell_price' => 'required|numeric|gte:buy_price',
             'min_stock' => 'required|numeric|min:0',
             'image' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
         ];
+    }
+
+    // Semua satuan dalam satu daftar (tanpa kelompok), dipakai untuk validasi
+    private function unitList(): array
+    {
+        $list = [];
+        foreach (self::UNITS as $group) {
+            $list = array_merge($list, $group);
+        }
+
+        return $list;
     }
 }
