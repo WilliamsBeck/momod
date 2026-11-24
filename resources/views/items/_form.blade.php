@@ -33,8 +33,23 @@
 </div>
 
 <div class="row">
-    <div class="col-md-6">
-        <x-input name="unit" label="Satuan" :value="$item->unit ?? ''" placeholder="sak, batang, kg, meter" required maxlength="20" />
+    <div class="col-md-6 mb-3">
+        @php $selectedUnit = old('unit', $item->unit ?? ''); @endphp
+        <label for="unit" class="form-label">Satuan</label>
+        <select name="unit" id="unit" class="form-select @error('unit') is-invalid @enderror" required>
+            <option value="">Pilih satuan</option>
+            {{-- $units berisi kelompok => daftar satuan (UNITS di ItemController) --}}
+            @foreach ($units as $group => $groupUnits)
+                <optgroup label="{{ $group }}">
+                    @foreach ($groupUnits as $unit)
+                        <option value="{{ $unit }}" @selected($selectedUnit === $unit)>{{ $unit }}</option>
+                    @endforeach
+                </optgroup>
+            @endforeach
+        </select>
+        @error('unit')
+            <div class="invalid-feedback">{{ $message }}</div>
+        @enderror
     </div>
     <div class="col-md-6">
         <x-input name="min_stock" label="Stok minimum" type="number" :value="$item->min_stock ?? 0" required min="0" step="0.01" />
