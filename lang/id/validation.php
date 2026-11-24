@@ -162,7 +162,15 @@ return [
     'uuid' => ':Attribute harus berupa UUID yang valid.',
 
     // Pesan khusus untuk kolom + aturan tertentu, contoh: 'sell_price' => ['gte' => '...']
-    'custom' => [],
+    'custom' => [
+        'sell_price' => [
+            'gte' => 'Harga jual tidak boleh lebih kecil dari harga beli.',
+        ],
+        'image' => [
+            'image' => 'File harus berupa gambar JPG atau PNG.',
+            'mimes' => 'File harus berupa gambar JPG atau PNG.',
+        ],
+    ],
 
     // Nama kolom (bahasa Inggris) diganti label yang dibaca pengguna.
     // Sumber kolom: docs/database.md. Tambahkan di sini kalau ada kolom form baru.
