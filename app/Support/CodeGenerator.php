@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Models\Item;
+
 class CodeGenerator
 {
     // next('PB', Purchase::class) menghasilkan PB-20261125-001
@@ -13,6 +15,7 @@ class CodeGenerator
     // itemCode() menghasilkan BRG-0001
     public static function itemCode(): string
     {
-        return ''; // TODO: diisi besok sesuai docs/oop.md bagian 4.3
+        $urutan = (Item::max('id') ?? 0) + 1;
+        return sprintf('BRG-%04d', $urutan);
     }
 }
