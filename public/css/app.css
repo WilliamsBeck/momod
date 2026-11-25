@@ -351,6 +351,20 @@ body {
     margin-top: 0.25rem;
 }
 
+/* ---------- Tabel baris barang (komponen x-transaction-lines) ---------- */
+/* Lebar minimum supaya isian jumlah dan harga tidak terlalu sempit. Di layar kecil tabel digeser ke samping. */
+.line-item {
+    min-width: 16rem;
+}
+
+.line-qty {
+    min-width: 9.5rem;
+}
+
+.line-price {
+    min-width: 8.5rem;
+}
+
 /* ---------- HP ---------- */
 @media (max-width: 767.98px) {
     .content {
