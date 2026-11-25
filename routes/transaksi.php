@@ -10,5 +10,7 @@ use Illuminate\Support\Facades\Route;
 Route::resource('purchases', PurchaseController::class)->only(['index', 'create', 'store', 'show']);
 
 // ===== Gilbert (Dev A): POS =====
+Route::get('pos', [\App\Http\Controllers\PosController::class, 'index'])->name('pos.index');
+Route::post('pos', [\App\Http\Controllers\PosController::class, 'store'])->name('pos.store');
 
 // ===== Ruben (Dev B): riwayat penjualan dan struk =====
