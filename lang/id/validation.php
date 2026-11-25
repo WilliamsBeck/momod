@@ -170,6 +170,9 @@ return [
             'image' => 'File harus berupa gambar JPG atau PNG.',
             'mimes' => 'File harus berupa gambar JPG atau PNG.',
         ],
+        'purchase_date' => [
+            'before_or_equal' => 'Tanggal pembelian tidak boleh melewati hari ini.',
+        ],
     ],
 
     // Nama kolom (bahasa Inggris) diganti label yang dibaca pengguna.

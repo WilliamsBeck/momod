@@ -126,11 +126,16 @@ PurchaseTransaction (Lead): menambah stok, memperbarui harga beli terakhir dan H
 class PurchaseTransaction extends AbstractStockTransaction
 {
     private int $supplierId;
+    private ?string $supplierInvoice;   // nomor nota dari supplier, boleh kosong
+    private ?string $purchaseDate;      // tanggal dari form, kosong = waktu sekarang
 
-    public function __construct(User $user, array $lines, int $supplierId, ?string $note = null)
+    public function __construct(User $user, array $lines, int $supplierId, ?string $note = null,
+                                ?string $supplierInvoice = null, ?string $purchaseDate = null)
     {
         parent::__construct($user, $lines, $note);
-        $this->supplierId = $supplierId;
+        $this->supplierId      = $supplierId;
+        $this->supplierInvoice = $supplierInvoice;
+        $this->purchaseDate    = $purchaseDate;
     }
 
     protected function type(): string { return 'purchase'; }
@@ -139,11 +144,12 @@ class PurchaseTransaction extends AbstractStockTransaction
     {
         return Purchase::create([
             'code'          => CodeGenerator::next('PB', Purchase::class),
-            'supplier_id'   => $this->supplierId,
-            'user_id'       => $this->getUser()->id,
-            'purchase_date' => now(),
-            'total'         => 0,
-            'note'          => $this->getNote(),
+            'supplier_id'      => $this->supplierId,
+            'user_id'          => $this->getUser()->id,
+            'purchase_date'    => $this->purchaseDate ?? now(),
+            'supplier_invoice' => $this->supplierInvoice,
+            'total'            => 0,
+            'note'             => $this->getNote(),
         ]);
     }
 
@@ -447,7 +453,8 @@ class StockTransactionFactory
     public static function make(string $type, User $user, array $data): StockTransactionInterface
     {
         return match ($type) {
-            'purchase'   => new PurchaseTransaction($user, $data['lines'], $data['supplier_id'], $data['note'] ?? null),
+            'purchase'   => new PurchaseTransaction($user, $data['lines'], $data['supplier_id'], $data['note'] ?? null,
+                                $data['supplier_invoice'] ?? null, $data['purchase_date'] ?? null),
             'sale'       => new SaleTransaction($user, $data['lines'], $data['discount'] ?? 0,
                                 $data['payment_method'], $data['paid_amount'] ?? 0, $data['payment_reference'] ?? null),
             'adjustment' => new AdjustmentTransaction($user, $data['lines'],
