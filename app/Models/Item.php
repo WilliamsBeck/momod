@@ -30,6 +30,20 @@ class Item extends Model
         'sell_price' => 'float',
     ];
 
+    // Status stok untuk badge di tampilan: Habis, Menipis, atau Aman
+    public function stockStatus(): string
+    {
+        if ($this->stock <= 0) {
+            return 'Habis';
+        }
+
+        if ($this->stock <= $this->min_stock) {
+            return 'Menipis';
+        }
+
+        return 'Aman';
+    }
+
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);

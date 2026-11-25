@@ -1,0 +1,41 @@
+nama,kategori,satuan,harga_beli,harga_jual,stok_minimum
+Semen Portland 50 kg,Semen & Pasir,sak,62000,68000,20
+Semen Portland 40 kg,Semen & Pasir,sak,52000,57000,20
+Semen Putih 40 kg,Semen & Pasir,sak,85000,95000,5
+Pasir Beton,Semen & Pasir,kubik,280000,320000,2
+Mortar Instan 40 kg,Semen & Pasir,sak,78000,88000,10
+Besi Beton 8 mm,Besi & Baja,batang,42000,48000,30
+Besi Beton 10 mm,Besi & Baja,batang,65000,74000,30
+Besi Beton 12 mm,Besi & Baja,batang,92000,104000,20
+Wiremesh M8,Besi & Baja,lembar,520000,580000,5
+Baja Ringan Kanal C 0.75 mm,Besi & Baja,batang,88000,98000,20
+Triplek 9 mm,Kayu & Triplek,lembar,95000,110000,10
+Triplek 12 mm,Kayu & Triplek,lembar,135000,152000,10
+Multipleks 18 mm,Kayu & Triplek,lembar,285000,320000,5
+Kayu Kaso 5x7 Meranti,Kayu & Triplek,batang,38000,45000,20
+Kayu Reng 3x4,Kayu & Triplek,batang,15000,19000,30
+Cat Tembok Interior 5 kg,Cat & Pelapis,kaleng,115000,135000,10
+Cat Tembok Eksterior 20 kg,Cat & Pelapis,pail,520000,590000,3
+Cat Kayu dan Besi 1 kg,Cat & Pelapis,kaleng,62000,72000,10
+Plamir Tembok 4 kg,Cat & Pelapis,kaleng,45000,53000,8
+Pelapis Anti Bocor 4 kg,Cat & Pelapis,kaleng,98000,115000,5
+Pipa PVC 1/2 inch 4 m,Pipa & Sambungan,batang,28000,34000,20
+Pipa PVC 3/4 inch 4 m,Pipa & Sambungan,batang,36000,43000,20
+Pipa PVC 3 inch 4 m,Pipa & Sambungan,batang,98000,115000,10
+Knee PVC 1/2 inch,Pipa & Sambungan,buah,2500,3500,50
+Lem Pipa PVC,Pipa & Sambungan,tube,12000,15000,20
+Paku Kayu 5 cm,Paku & Baut,kg,18000,22000,10
+Paku Kayu 7 cm,Paku & Baut,kg,18000,22000,10
+Paku Beton 5 cm,Paku & Baut,box,28000,35000,10
+Sekrup Gypsum 1 inch,Paku & Baut,box,25000,32000,10
+Baut dan Mur M10,Paku & Baut,pcs,2500,3500,100
+Palu Kambing,Alat,buah,45000,58000,5
+Gergaji Kayu 18 inch,Alat,buah,65000,82000,5
+Meteran 5 m,Alat,buah,25000,35000,10
+Sendok Semen,Alat,buah,18000,25000,10
+Ember Cor,Alat,buah,9000,13000,20
+Kabel NYM 2x1.5 mm 50 m,Listrik,roll,385000,430000,3
+Kabel NYA 1.5 mm 50 m,Listrik,roll,165000,190000,3
+Saklar Tunggal,Listrik,buah,12000,16000,20
+Stop Kontak 2 Lubang,Listrik,buah,18000,24000,20
+Lampu LED 12 Watt,Listrik,buah,22000,30000,20
