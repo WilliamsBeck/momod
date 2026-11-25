@@ -12,4 +12,4 @@ Route::resource('items', ItemController::class);
 
 // ===== Ruben (Dev B): supplier =====
 
-// ===== Gilbert (Dev A): alasan penyesuaian =====
+// Alasan penyesuaian bukan Data Master: route-nya di routes/stok.php (blok Ruben), bersama Penyesuaian Stok.

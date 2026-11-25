@@ -65,7 +65,11 @@ public function store(Request $request)
         'description' => 'nullable|string|max:255',
     ]);
 
-    Category::create($data);
+    // Kiri = nama kolom di tabel categories, kanan = isian dari form
+    Category::create([
+        'name' => $data['name'],
+        'description' => $data['description'] ?? null,
+    ]);
 
     return redirect()->route('categories.index')->with('success', 'Kategori berhasil ditambahkan.');
 }
@@ -78,14 +82,21 @@ public function update(Request $request, Category $category)
         'description' => 'nullable|string|max:255',
     ]);
 
-    $category->update($data);
+    // Kiri = nama kolom di tabel categories, kanan = isian dari form
+    $category->update([
+        'name' => $data['name'],
+        'description' => $data['description'] ?? null,
+    ]);
 
     return redirect()->route('categories.index')->with('success', 'Kategori berhasil diperbarui.');
 }
 ```
 
 - Panjang `max:` disamakan dengan ukuran kolom di `docs/database.md`.
-- `$request->validate()` mengembalikan hanya kolom yang divalidasi, jadi aman dipakai langsung di `create()` dan `update()`.
+- `$request->validate()` mengembalikan array berisi **hanya** input yang disebut di aturannya, misalnya `['name' => 'Semen & Pasir', 'description' => '...']`. Input lain dari form tidak ikut.
+- Setiap kolom **ditulis satu per satu** saat `create()` dan `update()`: kiri nama kolom tabel, kanan isian dari `$data`. Tujuannya supaya alurnya terlihat jelas: input form mana masuk ke kolom mana. (Laravel sebenarnya juga bisa `Category::create($data)` langsung kalau nama input sama dengan nama kolom, tapi di tim kita ditulis lengkap.)
+- `?? null` dipakai untuk kolom yang boleh kosong, supaya tidak error kalau input itu tidak terkirim.
+- Kolom yang ditulis di `create()`/`update()` juga harus ada di `$fillable` model. Kalau tidak, Laravel mengabaikannya.
 - Kalau validasi gagal, Laravel otomatis kembali ke form, isian lama tetap ada, dan pesan error tampil di bawah input (lewat `x-input`). Pesannya sudah Bahasa Indonesia dari `lang/id/validation.php`.
 
 ### destroy: cek dulu sebelum hapus
