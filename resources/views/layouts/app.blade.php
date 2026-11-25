@@ -16,37 +16,39 @@
 </head>
 <body>
 @php
-    // Daftar menu sidebar: [label, ikon Bootstrap Icons, alamat URL]
+    // Daftar menu sidebar: [label, ikon Bootstrap Icons, alamat URL, alamat lain yang ikut membuat menu aktif]
     $menu = [
         'Utama' => [
-            ['Dashboard', 'bi-grid', 'dashboard'],
+            ['Dashboard', 'bi-grid', 'dashboard', []],
         ],
         'Data Master' => [
-            ['Barang', 'bi-box-seam', 'items'],
-            ['Kategori', 'bi-tags', 'categories'],
-            ['Supplier', 'bi-truck', 'suppliers'],
+            ['Barang', 'bi-box-seam', 'items', []],
+            ['Kategori', 'bi-tags', 'categories', []],
+            ['Supplier', 'bi-truck', 'suppliers', []],
         ],
         'Penjualan' => [
-            ['Penjualan (POS)', 'bi-cart3', 'pos'],
-            ['Riwayat Penjualan', 'bi-receipt', 'sales'],
+            ['Penjualan (POS)', 'bi-cart3', 'pos', []],
+            ['Riwayat Penjualan', 'bi-receipt', 'sales', []],
         ],
         'Pembelian' => [
-            ['Pembelian', 'bi-bag', 'purchases'],
+            ['Pembelian', 'bi-bag', 'purchases', []],
         ],
-        'Penyesuaian & Opname' => [
-            ['Penyesuaian Stok', 'bi-sliders', 'adjustments'],
-            ['Alasan Penyesuaian', 'bi-list-check', 'adjustment-reasons'],
-            ['Stock Opname', 'bi-clipboard-check', 'opnames'],
+        'Stok' => [
+            ['Stok Barang', 'bi-boxes', 'stocks', []],
+            ['Kartu Stok', 'bi-journal-text', 'stock-cards', []],
+            // Kelola Alasan (/adjustment-reasons) dibuka dari halaman Penyesuaian Stok, jadi menu ini ikut aktif
+            ['Penyesuaian Stok', 'bi-sliders', 'adjustments', ['adjustment-reasons']],
+            ['Stock Opname', 'bi-clipboard-check', 'opnames', []],
         ],
         'Laporan' => [
-            ['Laporan', 'bi-bar-chart-line', 'reports'],
+            ['Laporan', 'bi-bar-chart-line', 'reports', []],
         ],
     ];
 
     // Menu khusus admin
     if (auth()->check() && auth()->user()->role === 'admin') {
         $menu['Pengaturan'] = [
-            ['Pengguna', 'bi-people', 'users'],
+            ['Pengguna', 'bi-people', 'users', []],
         ];
     }
 @endphp
@@ -68,8 +70,18 @@
                 @foreach ($menu as $group => $links)
                     <div class="nav-group">{{ $group }}</div>
                     @foreach ($links as $link)
-                        @php [$label, $icon, $path] = $link; @endphp
-                        <a href="{{ url($path) }}" class="nav-link {{ request()->is($path . '*') ? 'active' : '' }}">
+                        @php
+                            [$label, $icon, $path, $alsoActive] = $link;
+
+                            // Aktif kalau URL sekarang diawali alamat menu ini, atau salah satu alamat tambahannya
+                            $isActive = request()->is($path, $path . '/*');
+                            foreach ($alsoActive as $other) {
+                                if (request()->is($other, $other . '/*')) {
+                                    $isActive = true;
+                                }
+                            }
+                        @endphp
+                        <a href="{{ url($path) }}" class="nav-link {{ $isActive ? 'active' : '' }}">
                             <i class="bi {{ $icon }}"></i>
                             <span>{{ $label }}</span>
                         </a>

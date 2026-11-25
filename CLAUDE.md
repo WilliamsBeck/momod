@@ -59,11 +59,17 @@ Kode lengkapnya ada di `docs/oop.md` (salinan Panduan Teknis bagian 4). Baca fil
 - app/Exceptions: InsufficientStockException, InvalidOpnameException
 Kelas turunan baru cukup meng-override method abstract. Jangan menyalin ulang logika process().
 
+## Modul Master Data vs modul Stok
+- Halaman Master Data (Barang, Kategori, Supplier) hanya berisi data dasar. Jangan menampilkan stok saat ini, status stok, HPP, atau nilai stok di sana.
+- Semua informasi stok tampil di modul Stok: Stok Barang (/stocks), Kartu Stok (/stock-cards), Penyesuaian Stok, Stock Opname.
+- Alasan Penyesuaian tidak punya menu sendiri. Dikelola dari tombol "Kelola Alasan" di halaman Penyesuaian Stok (url /adjustment-reasons), dan menu Penyesuaian Stok tetap aktif saat halaman itu dibuka.
+- Kolom items.stock dan items.avg_cost tetap ada di database dan hanya diubah oleh kelas transaksi.
+
 ## Pemilik file
 Hanya ubah file milik sendiri. Kalau perlu perubahan di file orang lain, minta pemiliknya.
 - Lead (Williams): app/Contracts (kecuali PaymentMethodInterface), app/Services/Stock (kecuali Adjustment dan Sale), app/Support, app/Exceptions, HppCalculator, RoleMiddleware, database/migrations, app/Models, database/seeders (data dasar), database/data, layouts, components (kecuali transaction-lines, search, sort-link), auth, categories, items, purchases, opnames, users, laporan pembelian dan opname, routes/web.php
-- Dev A (Gilbert): SaleTransaction, PaymentMethodInterface, app/Services/Payment, LowStockNotifier, LowStockAlert, DummyTransactionSeeder, views pos, adjustment-reasons, notifications, filter dan kartu stok di halaman barang (koordinasi dengan Williams), laporan stok dan kerugian
-- Dev B (Ruben): AdjustmentTransaction, app/Services/Export, DashboardService, components transaction-lines, search, dan sort-link, views suppliers, sales (riwayat dan struk), adjustments, dashboard, cetak nota, laporan penjualan dan laba
+- Dev A (Gilbert): SaleTransaction, PaymentMethodInterface, app/Services/Payment, LowStockNotifier, LowStockAlert, DummyTransactionSeeder, views pos, notifications, stocks (Stok Barang), stock-cards (Kartu Stok), StockController, StockCardController, laporan stok dan kerugian
+- Dev B (Ruben): AdjustmentTransaction, app/Services/Export, DashboardService, components transaction-lines, search, dan sort-link, views suppliers, sales (riwayat dan struk), adjustments, adjustment-reasons, dashboard, cetak nota, laporan penjualan dan laba
 - File route: routes/master.php, routes/stok.php, routes/laporan.php. Setiap orang hanya menambah route modulnya sendiri di blok yang diberi komentar nama pemilik.
 
 ## Cara kerja dengan AI

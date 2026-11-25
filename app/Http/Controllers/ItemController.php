@@ -25,7 +25,7 @@ class ItemController extends Controller
     // Daftar barang, dengan pencarian ?q= pada nama dan kode
     public function index(Request $request)
     {
-        $items = Item::with('category')
+        $items = Item::with('category', 'supplier')
             ->when($request->q, function ($query, $q) {
                 // Dibungkus where(function) supaya orWhere tidak bercampur dengan filter lain nanti
                 $query->where(function ($query) use ($q) {
@@ -55,14 +55,25 @@ class ItemController extends Controller
     {
         $data = $request->validate($this->rules());
 
-        $data['code'] = CodeGenerator::itemCode();
-
+        // Gambar tidak wajib. Kalau ada, simpan file-nya dan catat lokasinya.
+        $imagePath = null;
         if ($request->hasFile('image')) {
-            $data['image_path'] = $request->file('image')->store('items', 'public');
+            $imagePath = $request->file('image')->store('items', 'public');
         }
-        unset($data['image']);
 
-        Item::create($data);
+        // Kiri = nama kolom di tabel items, kanan = isian dari form atau dibuat sistem.
+        // stock dan avg_cost tidak ditulis: mulai dari 0 dan hanya diubah oleh kelas transaksi.
+        Item::create([
+            'code' => CodeGenerator::itemCode(),        // dibuat sistem
+            'name' => $data['name'],
+            'category_id' => $data['category_id'],
+            'supplier_id' => $data['supplier_id'] ?? null,
+            'unit' => $data['unit'],
+            'min_stock' => $data['min_stock'],
+            'buy_price' => $data['buy_price'],
+            'sell_price' => $data['sell_price'],
+            'image_path' => $imagePath,                 // lokasi file, bukan file-nya
+        ]);
 
         return redirect()->route('items.index')->with('success', 'Barang berhasil ditambahkan.');
     }
@@ -90,16 +101,28 @@ class ItemController extends Controller
     {
         $data = $request->validate($this->rules());
 
+        // Kalau tidak ada gambar baru, tetap pakai gambar lama
+        $imagePath = $item->image_path;
         if ($request->hasFile('image')) {
             // Hapus gambar lama dulu, baru simpan yang baru
             if ($item->image_path) {
                 Storage::disk('public')->delete($item->image_path);
             }
-            $data['image_path'] = $request->file('image')->store('items', 'public');
+            $imagePath = $request->file('image')->store('items', 'public');
         }
-        unset($data['image']);
 
-        $item->update($data);
+        // Kiri = nama kolom di tabel items, kanan = isian dari form.
+        // code, stock, dan avg_cost tidak ditulis, jadi tidak ikut berubah.
+        $item->update([
+            'name' => $data['name'],
+            'category_id' => $data['category_id'],
+            'supplier_id' => $data['supplier_id'] ?? null,
+            'unit' => $data['unit'],
+            'min_stock' => $data['min_stock'],
+            'buy_price' => $data['buy_price'],
+            'sell_price' => $data['sell_price'],
+            'image_path' => $imagePath,
+        ]);
 
         return redirect()->route('items.index')->with('success', 'Barang berhasil diperbarui.');
     }

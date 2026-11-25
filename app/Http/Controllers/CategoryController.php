@@ -33,7 +33,11 @@ class CategoryController extends Controller
             'description' => 'nullable|string|max:255',
         ]);
 
-        Category::create($data);
+        // Kiri = nama kolom di tabel categories, kanan = isian dari form
+        Category::create([
+            'name' => $data['name'],
+            'description' => $data['description'] ?? null,
+        ]);
 
         return redirect()->route('categories.index')->with('success', 'Kategori berhasil ditambahkan.');
     }
@@ -61,7 +65,11 @@ class CategoryController extends Controller
             'description' => 'nullable|string|max:255',
         ]);
 
-        $category->update($data);
+        // Kiri = nama kolom di tabel categories, kanan = isian dari form
+        $category->update([
+            'name' => $data['name'],
+            'description' => $data['description'] ?? null,
+        ]);
 
         return redirect()->route('categories.index')->with('success', 'Kategori berhasil diperbarui.');
     }

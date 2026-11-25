@@ -171,7 +171,7 @@ class PurchaseTransaction extends AbstractStockTransaction
 }
 ```
 
-SaleTransaction (Dev B): dipanggil dari halaman POS. Mengurangi stok, menghitung diskon, grand total, dan kembalian.
+SaleTransaction (Dev A): dipanggil dari halaman POS. Mengurangi stok, menghitung diskon, grand total, dan kembalian.
 
 ```php
 class SaleTransaction extends AbstractStockTransaction
@@ -250,7 +250,7 @@ class SaleTransaction extends AbstractStockTransaction
 }
 ```
 
-AdjustmentTransaction (Dev A): menambah atau mengurangi stok sesuai arah alasan.
+AdjustmentTransaction (Dev B): menambah atau mengurangi stok sesuai arah alasan.
 
 ```php
 class AdjustmentTransaction extends AbstractStockTransaction
@@ -387,7 +387,7 @@ class OpnameTransaction extends AbstractStockTransaction
 
 ## 4.3 Kelas pendukung
 
-Pembayaran (Dev B): contoh polymorphism yang sederhana. Cash punya kembalian, QRIS dan kartu tidak.
+Pembayaran (Dev A): contoh polymorphism yang sederhana. Cash punya kembalian, QRIS dan kartu tidak.
 
 ```php
 interface PaymentMethodInterface
@@ -516,7 +516,7 @@ interface ExporterInterface
 
 ## 4.4 Cara memakai di controller
 
-Contoh untuk POS (Dev B). Pembelian dan Penyesuaian sama polanya, hanya jenis dan aturan validasinya yang berbeda.
+Contoh untuk POS (Dev A). Pembelian dan Penyesuaian sama polanya, hanya jenis dan aturan validasinya yang berbeda.
 
 ```php
 public function store(Request $request)

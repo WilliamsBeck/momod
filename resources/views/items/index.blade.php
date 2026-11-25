@@ -3,7 +3,8 @@
 @section('title', 'Barang')
 
 @section('content')
-    <x-page-header title="Barang" subtitle="Data barang, stok, dan harga" :create-url="route('items.create')" />
+    {{-- Halaman Master Data: tanpa stok saat ini, status stok, dan HPP. Info stok ada di modul Stok (/stocks). --}}
+    <x-page-header title="Barang" subtitle="Data dasar barang dan harga" :create-url="route('items.create')" />
 
     <div class="card">
         <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
@@ -22,22 +23,16 @@
                         <th>Kode</th>
                         <th>Nama</th>
                         <th>Kategori</th>
-                        <th class="text-end">Stok</th>
+                        <th>Supplier</th>
+                        <th>Satuan</th>
+                        <th class="text-end">Harga beli</th>
                         <th class="text-end">Harga jual</th>
-                        <th>Status</th>
+                        <th class="text-end">Stok minimum</th>
                         <th class="text-end">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse ($items as $item)
-                        @php
-                            $status = $item->stockStatus();
-                            $badge = match ($status) {
-                                'Habis' => 'text-bg-danger',
-                                'Menipis' => 'text-bg-warning',
-                                default => 'text-bg-success',
-                            };
-                        @endphp
                         <tr>
                             <td>
                                 @if ($item->image_path)
@@ -49,9 +44,11 @@
                             <td class="text-nowrap">{{ $item->code }}</td>
                             <td class="fw-semibold">{{ $item->name }}</td>
                             <td>{{ $item->category->name }}</td>
-                            <td class="text-end text-nowrap">{{ number_format($item->stock, 2, ',', '.') }} {{ $item->unit }}</td>
+                            <td class="text-muted">{{ $item->supplier->name ?? '-' }}</td>
+                            <td>{{ $item->unit }}</td>
+                            <td class="text-end text-nowrap">Rp {{ number_format($item->buy_price, 0, ',', '.') }}</td>
                             <td class="text-end text-nowrap">Rp {{ number_format($item->sell_price, 0, ',', '.') }}</td>
-                            <td><span class="badge {{ $badge }}">{{ $status }}</span></td>
+                            <td class="text-end text-nowrap">{{ number_format($item->min_stock, 2, ',', '.') }}</td>
                             <td class="text-end text-nowrap">
                                 <a href="{{ route('items.show', $item) }}" class="btn btn-sm btn-outline-secondary" title="Detail"><i class="bi bi-eye"></i></a>
                                 <a href="{{ route('items.edit', $item) }}" class="btn btn-sm btn-outline-secondary" title="Ubah"><i class="bi bi-pencil"></i></a>
@@ -60,7 +57,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="text-center text-muted py-4">
+                            <td colspan="10" class="text-center text-muted py-4">
                                 {{ request('q') ? 'Barang tidak ditemukan.' : 'Belum ada barang.' }}
                             </td>
                         </tr>
