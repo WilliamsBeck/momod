@@ -51,9 +51,9 @@ Detail kolom, tipe, dan properti ada di `docs/database.md` (salinan SRS bagian 7
 
 ## Lapisan OOP inti (milik Lead, jangan diubah tanpa Lead)
 Kode lengkapnya ada di `docs/oop.md` (salinan Panduan Teknis bagian 4). Baca file itu sebelum menulis kelas transaksi, payment, atau exporter.
-- app/Contracts: StockTransactionInterface, ExporterInterface (Lead), PaymentMethodInterface (Dev B)
+- app/Contracts: StockTransactionInterface, ExporterInterface (Lead), PaymentMethodInterface (Dev A)
 - app/Services/Stock/AbstractStockTransaction: template process() yang memanggil validate(), createHeader(), apply(), createLine(), afterLines()
-- Turunan: PurchaseTransaction, OpnameTransaction (Lead), AdjustmentTransaction (Dev A), SaleTransaction (Dev B)
+- Turunan: PurchaseTransaction, OpnameTransaction (Lead), SaleTransaction (Dev A), AdjustmentTransaction (Dev B)
 - StockTransactionFactory::make($type, $user, $data)
 - app/Support/CodeGenerator, app/Services/HppCalculator
 - app/Exceptions: InsufficientStockException, InvalidOpnameException
@@ -61,9 +61,9 @@ Kelas turunan baru cukup meng-override method abstract. Jangan menyalin ulang lo
 
 ## Pemilik file
 Hanya ubah file milik sendiri. Kalau perlu perubahan di file orang lain, minta pemiliknya.
-- Lead: app/Contracts (kecuali PaymentMethodInterface), app/Services/Stock (kecuali Adjustment dan Sale), app/Support, app/Exceptions, HppCalculator, RoleMiddleware, database/migrations, app/Models, layouts, components (kecuali transaction-lines), auth, suppliers, purchases, opnames, users, routes/web.php
-- Dev A: AdjustmentTransaction, database/seeders, database/data, views categories, items, adjustment-reasons, adjustments, laporan stok dan kerugian
-- Dev B: PaymentMethodInterface, app/Services/Payment, app/Services/Export, DashboardService, LowStockNotifier, LowStockAlert, components/transaction-lines, views pos, sales, dashboard, notifications, laporan penjualan dan laba
+- Lead (Williams): app/Contracts (kecuali PaymentMethodInterface), app/Services/Stock (kecuali Adjustment dan Sale), app/Support, app/Exceptions, HppCalculator, RoleMiddleware, database/migrations, app/Models, database/seeders (data dasar), database/data, layouts, components (kecuali transaction-lines, search, sort-link), auth, categories, items, purchases, opnames, users, laporan pembelian dan opname, routes/web.php
+- Dev A (Gilbert): SaleTransaction, PaymentMethodInterface, app/Services/Payment, LowStockNotifier, LowStockAlert, DummyTransactionSeeder, views pos, adjustment-reasons, notifications, filter dan kartu stok di halaman barang (koordinasi dengan Williams), laporan stok dan kerugian
+- Dev B (Ruben): AdjustmentTransaction, app/Services/Export, DashboardService, components transaction-lines, search, dan sort-link, views suppliers, sales (riwayat dan struk), adjustments, dashboard, cetak nota, laporan penjualan dan laba
 - File route: routes/master.php, routes/stok.php, routes/laporan.php. Setiap orang hanya menambah route modulnya sendiri di blok yang diberi komentar nama pemilik.
 
 ## Cara kerja dengan AI
