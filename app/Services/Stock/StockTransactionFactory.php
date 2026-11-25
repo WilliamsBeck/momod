@@ -19,7 +19,8 @@ class StockTransactionFactory
     public static function make(string $type, User $user, array $data): StockTransactionInterface
     {
         return match ($type) {
-            'purchase'   => new PurchaseTransaction($user, $data['lines'], $data['supplier_id'], $data['note'] ?? null),
+            'purchase'   => new PurchaseTransaction($user, $data['lines'], $data['supplier_id'], $data['note'] ?? null,
+                                $data['supplier_invoice'] ?? null, $data['purchase_date'] ?? null),
             'sale'       => new SaleTransaction($user, $data['lines'], $data['discount'] ?? 0,
                                 $data['payment_method'], $data['paid_amount'] ?? 0, $data['payment_reference'] ?? null),
             'adjustment' => new AdjustmentTransaction($user, $data['lines'],
