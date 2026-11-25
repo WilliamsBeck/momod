@@ -1,0 +1,50 @@
+@extends('layouts.app')
+
+@section('title', 'Pembelian Baru')
+
+@section('content')
+    <x-page-header title="Pembelian baru" subtitle="Stok, harga beli terakhir, dan HPP barang diperbarui otomatis saat disimpan." />
+
+    <form method="POST" action="{{ route('purchases.store') }}">
+        @csrf
+
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="supplier_id" class="form-label">Supplier</label>
+                        <select name="supplier_id" id="supplier_id" class="form-select @error('supplier_id') is-invalid @enderror" required>
+                            <option value="">Pilih supplier</option>
+                            @foreach ($suppliers as $supplier)
+                                <option value="{{ $supplier->id }}" @selected(old('supplier_id') == $supplier->id)>{{ $supplier->name }}</option>
+                            @endforeach
+                        </select>
+                        @error('supplier_id')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+                    <div class="col-md-3">
+                        <x-input name="supplier_invoice" label="Nomor nota supplier" maxlength="50" />
+                    </div>
+                    <div class="col-md-3">
+                        <x-input name="purchase_date" label="Tanggal" type="date" :value="now()->format('Y-m-d')" :max="now()->format('Y-m-d')" required />
+                    </div>
+                </div>
+
+                <label for="note" class="form-label">Catatan</label>
+                <textarea name="note" id="note" rows="2" class="form-control @error('note') is-invalid @enderror">{{ old('note') }}</textarea>
+                @error('note')
+                    <div class="invalid-feedback">{{ $message }}</div>
+                @enderror
+            </div>
+        </div>
+
+        {{-- Harga awal tiap baris diambil dari harga beli terakhir barang --}}
+        <x-transaction-lines :items="$items" price-field="buy_price" />
+
+        <div class="d-flex gap-2 mt-3">
+            <button type="submit" class="btn btn-primary">Simpan pembelian</button>
+            <a href="{{ route('purchases.index') }}" class="btn btn-outline-secondary">Batal</a>
+        </div>
+    </form>
+@endsection
