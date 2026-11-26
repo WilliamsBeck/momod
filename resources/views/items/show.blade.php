@@ -28,7 +28,7 @@
                 <div class="col-md-9">
                     <table class="table table-sm mb-0">
                         <tr><th class="text-muted fw-normal w-25">Kategori</th><td>{{ $item->category->name }}</td></tr>
-                        <tr><th class="text-muted fw-normal">Supplier utama</th><td>{{ $item->supplier->name ?? '-' }}</td></tr>
+                        <tr><th class="text-muted fw-normal">Supplier</th><td>{{ $item->suppliers->pluck('name')->implode(', ') ?: '-' }}</td></tr>
                         <tr><th class="text-muted fw-normal">Satuan</th><td>{{ $item->unit }}</td></tr>
                         <tr><th class="text-muted fw-normal">Harga beli terakhir</th><td>Rp {{ number_format($item->buy_price, 0, ',', '.') }}</td></tr>
                         <tr><th class="text-muted fw-normal">Harga jual</th><td>Rp {{ number_format($item->sell_price, 0, ',', '.') }}</td></tr>

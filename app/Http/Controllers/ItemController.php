@@ -25,7 +25,7 @@ class ItemController extends Controller
     // Daftar barang, dengan pencarian ?q= pada nama dan kode
     public function index(Request $request)
     {
-        $items = Item::with('category', 'supplier')
+        $items = Item::with('category', 'suppliers')
             ->when($request->q, function ($query, $q) {
                 // Dibungkus where(function) supaya orWhere tidak bercampur dengan filter lain nanti
                 $query->where(function ($query) use ($q) {
@@ -63,11 +63,10 @@ class ItemController extends Controller
 
         // Kiri = nama kolom di tabel items, kanan = isian dari form atau dibuat sistem.
         // stock dan avg_cost tidak ditulis: mulai dari 0 dan hanya diubah oleh kelas transaksi.
-        Item::create([
+        $item = Item::create([
             'code' => CodeGenerator::itemCode(),        // dibuat sistem
             'name' => $data['name'],
             'category_id' => $data['category_id'],
-            'supplier_id' => $data['supplier_id'] ?? null,
             'unit' => $data['unit'],
             'min_stock' => $data['min_stock'],
             'buy_price' => $data['buy_price'],
@@ -75,13 +74,16 @@ class ItemController extends Controller
             'image_path' => $imagePath,                 // lokasi file, bukan file-nya
         ]);
 
+        // Simpan daftar supplier barang ini ke tabel item_supplier
+        $item->suppliers()->sync($data['supplier_ids']);
+
         return redirect()->route('items.index')->with('success', 'Barang berhasil ditambahkan.');
     }
 
     // Detail barang
     public function show(Item $item)
     {
-        $item->load('category', 'supplier');
+        $item->load('category', 'suppliers');
 
         return view('items.show', compact('item'));
     }
@@ -116,13 +118,16 @@ class ItemController extends Controller
         $item->update([
             'name' => $data['name'],
             'category_id' => $data['category_id'],
-            'supplier_id' => $data['supplier_id'] ?? null,
             'unit' => $data['unit'],
             'min_stock' => $data['min_stock'],
             'buy_price' => $data['buy_price'],
             'sell_price' => $data['sell_price'],
             'image_path' => $imagePath,
         ]);
+
+        // sync() = samakan isi item_supplier dengan pilihan di form:
+        // supplier yang baru dicentang ditambah, yang tidak dicentang lagi dihapus.
+        $item->suppliers()->sync($data['supplier_ids']);
 
         return redirect()->route('items.index')->with('success', 'Barang berhasil diperbarui.');
     }
@@ -138,6 +143,8 @@ class ItemController extends Controller
             Storage::disk('public')->delete($item->image_path);
         }
 
+        // Lepas dulu hubungan dengan supplier, karena foreign key item_supplier menahan penghapusan barang
+        $item->suppliers()->detach();
         $item->delete();
 
         return redirect()->route('items.index')->with('success', 'Barang berhasil dihapus.');
@@ -149,7 +156,9 @@ class ItemController extends Controller
         return [
             'name' => 'required|string|max:150',
             'category_id' => 'required|exists:categories,id',
-            'supplier_id' => 'nullable|exists:suppliers,id',
+            // Minimal satu supplier, supaya barang bisa dibeli di modul Pembelian
+            'supplier_ids' => 'required|array|min:1',
+            'supplier_ids.*' => 'exists:suppliers,id',
             // in: = satuan harus salah satu dari daftar UNITS
             'unit' => 'required|in:' . implode(',', $this->unitList()),
             'buy_price' => 'required|numeric|min:0',
