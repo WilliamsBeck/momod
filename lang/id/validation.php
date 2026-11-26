@@ -193,6 +193,8 @@ return [
         // barang
         'category_id' => 'kategori',
         'supplier_id' => 'supplier',
+        'supplier_ids' => 'supplier',
+        'supplier_ids.*' => 'supplier',
         'unit' => 'satuan',
         'stock' => 'stok',
         'min_stock' => 'stok minimum',

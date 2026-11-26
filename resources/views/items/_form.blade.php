@@ -19,15 +19,22 @@
     </div>
 
     <div class="col-md-6 mb-3">
-        <label for="supplier_id" class="form-label">Supplier utama</label>
-        <select name="supplier_id" id="supplier_id" class="form-select @error('supplier_id') is-invalid @enderror">
-            <option value="">Tanpa supplier</option>
+        @php
+            // Supplier yang dicentang: isian lama (validasi gagal), supplier barang ini (edit), atau kosong (tambah)
+            $checkedSuppliers = old('supplier_ids', isset($item) ? $item->suppliers->pluck('id')->all() : []);
+        @endphp
+        <label class="form-label">Supplier <span class="text-muted small">(boleh lebih dari satu)</span></label>
+        <div class="border rounded p-2 @error('supplier_ids') border-danger @enderror">
             @foreach ($suppliers as $supplier)
-                <option value="{{ $supplier->id }}" @selected(old('supplier_id', $item->supplier_id ?? '') == $supplier->id)>{{ $supplier->name }}</option>
+                <div class="form-check">
+                    <input type="checkbox" name="supplier_ids[]" value="{{ $supplier->id }}" id="supplier_{{ $supplier->id }}" class="form-check-input"
+                           @checked(in_array($supplier->id, $checkedSuppliers))>
+                    <label for="supplier_{{ $supplier->id }}" class="form-check-label">{{ $supplier->name }}</label>
+                </div>
             @endforeach
-        </select>
-        @error('supplier_id')
-            <div class="invalid-feedback">{{ $message }}</div>
+        </div>
+        @error('supplier_ids')
+            <div class="text-danger small mt-1">{{ $message }}</div>
         @enderror
     </div>
 </div>

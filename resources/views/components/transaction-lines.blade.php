@@ -2,11 +2,14 @@
     Tabel baris barang untuk form transaksi (pembelian, POS, penyesuaian).
     Contoh: <x-transaction-lines :items="$items" />                         (harga awal = harga beli)
             <x-transaction-lines :items="$items" price-field="sell_price" /> (harga awal = harga jual)
+            <x-transaction-lines :items="$items" supplier-select="#supplier_id" />
+                (barang yang bisa dipilih hanya yang dipasok supplier di <select id="supplier_id">, dipakai di Pembelian.
+                 $items harus dimuat dengan suppliers, contoh: Item::with('suppliers')->get())
 
     Nama input yang dikirim: lines[i][item_id], lines[i][quantity], lines[i][price].
     Setelah validasi gagal, baris yang sudah diisi muncul lagi dari old('lines').
 --}}
-@props(['items', 'priceField' => 'buy_price'])
+@props(['items', 'priceField' => 'buy_price', 'supplierSelect' => null])
 
 @php
     // Baris awal: isian lama (kalau validasi gagal) atau satu baris kosong
@@ -14,7 +17,7 @@
     $nextIndex = count($lines) ? max(array_keys($lines)) + 1 : 0;
 @endphp
 
-<div class="card" data-transaction-lines data-next-index="{{ $nextIndex }}">
+<div class="card" data-transaction-lines data-next-index="{{ $nextIndex }}" data-supplier-select="{{ $supplierSelect }}">
     <div class="card-header d-flex justify-content-between align-items-center">
         <span>Barang</span>
         <button type="button" class="btn btn-sm btn-outline-primary" data-add-line>
@@ -45,7 +48,7 @@
                             <select name="lines[{{ $i }}][item_id]" class="form-select form-select-sm @error("lines.$i.item_id") is-invalid @enderror" data-item required>
                                 <option value="">Pilih barang</option>
                                 @foreach ($items as $item)
-                                    <option value="{{ $item->id }}" data-price="{{ $item->{$priceField} }}" data-unit="{{ $item->unit }}"
+                                    <option value="{{ $item->id }}" data-price="{{ $item->{$priceField} }}" data-unit="{{ $item->unit }}" @if ($supplierSelect) data-suppliers="{{ $item->suppliers->pluck('id')->implode(',') }}" @endif
                                         @selected((string) ($line['item_id'] ?? '') === (string) $item->id)>{{ $item->code }} - {{ $item->name }}</option>
                                 @endforeach
                             </select>
@@ -94,7 +97,7 @@
                 <select name="lines[__INDEX__][item_id]" class="form-select form-select-sm" data-item required>
                     <option value="">Pilih barang</option>
                     @foreach ($items as $item)
-                        <option value="{{ $item->id }}" data-price="{{ $item->{$priceField} }}" data-unit="{{ $item->unit }}">{{ $item->code }} - {{ $item->name }}</option>
+                        <option value="{{ $item->id }}" data-price="{{ $item->{$priceField} }}" data-unit="{{ $item->unit }}" @if ($supplierSelect) data-suppliers="{{ $item->suppliers->pluck('id')->implode(',') }}" @endif>{{ $item->code }} - {{ $item->name }}</option>
                     @endforeach
                 </select>
             </td>
@@ -147,6 +150,42 @@
                 row.querySelector('[data-line-unit]').textContent = option && option.dataset.unit ? option.dataset.unit : '-';
             }
 
+            // Kalau prop supplier-select diisi: sembunyikan barang yang bukan milik supplier terpilih
+            const supplierSelect = box.dataset.supplierSelect ? document.querySelector(box.dataset.supplierSelect) : null;
+
+            function filterBySupplier() {
+                if (! supplierSelect) {
+                    return;
+                }
+                const supplierId = supplierSelect.value;
+
+                body.querySelectorAll('[data-line]').forEach(function (row) {
+                    const select = row.querySelector('[data-item]');
+
+                    Array.from(select.options).forEach(function (option) {
+                        if (option.value === '') {
+                            option.textContent = supplierId ? 'Pilih barang' : 'Pilih supplier dulu';
+                            return;
+                        }
+                        const allowed = supplierId !== '' && (option.dataset.suppliers || '').split(',').includes(supplierId);
+                        option.hidden = ! allowed;
+                        option.disabled = ! allowed;
+                    });
+
+                    // Barang yang sudah dipilih ternyata bukan milik supplier ini: kosongkan barisnya
+                    if (select.selectedOptions[0] && select.selectedOptions[0].disabled) {
+                        select.value = '';
+                        row.querySelector('[data-line-price]').value = '';
+                        showUnit(row);
+                    }
+                });
+                recalculate();
+            }
+
+            if (supplierSelect) {
+                supplierSelect.addEventListener('change', filterBySupplier);
+            }
+
             // Barang dipilih: harga terisi otomatis dari data-price (masih bisa diubah)
             box.addEventListener('change', function (event) {
                 if (event.target.matches('[data-item]')) {
@@ -166,6 +205,7 @@
                 if (event.target.closest('[data-add-line]')) {
                     body.insertAdjacentHTML('beforeend', template.innerHTML.replaceAll('__INDEX__', nextIndex));
                     nextIndex++;
+                    filterBySupplier();
                     recalculate();
                 }
 
@@ -179,6 +219,7 @@
 
             // Saat halaman dibuka (termasuk setelah validasi gagal)
             body.querySelectorAll('[data-line]').forEach(showUnit);
+            filterBySupplier();
             recalculate();
         });
     </script>
