@@ -16,7 +16,7 @@ return new class extends Migration
             $table->string('code', 20)->unique();
             $table->string('name', 150);
             $table->foreignId('category_id')->constrained();
-            $table->foreignId('supplier_id')->nullable()->constrained();
+            // Supplier barang tidak disimpan di sini, tapi di tabel item_supplier (satu barang bisa banyak supplier)
             $table->string('unit', 20);
             $table->decimal('stock', 12, 2)->default(0);
             $table->decimal('min_stock', 12, 2)->default(0);
