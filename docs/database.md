@@ -20,6 +20,7 @@ Salinan SRS bagian 7. Ini sumber kebenaran untuk migration dan model. Nama kolom
 | 12 | stock_opnames | Sesi stock opname (draft atau final) | Stock opname |
 | 13 | stock_opname_items | Hasil hitung fisik per barang | Stock opname |
 | 14 | stock_movements | Kartu stok: setiap perubahan stok | Semua modul transaksi |
+| 15 | item_supplier | Supplier mana saja yang bisa memasok tiap barang | Data master |
 
 Tabel bawaan Laravel yang ikut dibuat tetapi tidak dihitung: notifications, sessions, cache, jobs, password_reset_tokens. Semua tabel memakai engine InnoDB dengan charset utf8mb4.
 
@@ -28,7 +29,7 @@ Tabel bawaan Laravel yang ikut dibuat tetapi tidak dihitung: notifications, sess
 | Tabel induk | Tabel anak | Jenis relasi | Keterangan |
 |---|---|---|---|
 | categories | items | Satu ke banyak | Satu kategori punya banyak barang |
-| suppliers | items | Satu ke banyak (opsional) | Supplier utama barang, boleh kosong |
+| suppliers | items | Banyak ke banyak, lewat item_supplier | Satu barang bisa punya banyak supplier, satu supplier memasok banyak barang |
 | suppliers | purchases | Satu ke banyak | Riwayat pembelian per supplier |
 | users | purchases, sales, stock_adjustments, stock_opnames, stock_movements | Satu ke banyak | Petugas yang mencatat |
 | purchases | purchase_items | Satu ke banyak | Dokumen dan baris barangnya |
@@ -101,7 +102,6 @@ Data barang. Kolom stock dan avg_cost hanya diubah oleh kelas transaksi, tidak l
 | code | VARCHAR(20) | NOT NULL, UNIQUE | Kode otomatis BRG-0001 |
 | name | VARCHAR(150) | NOT NULL | Nama barang |
 | category_id | BIGINT UNSIGNED | NOT NULL, FK ke categories.id | Kategori barang |
-| supplier_id | BIGINT UNSIGNED | NULL, FK ke suppliers.id | Supplier utama |
 | unit | VARCHAR(20) | NOT NULL | Satuan terkecil, misalnya sak, batang, kg, meter |
 | stock | DECIMAL(12,2) | NOT NULL, DEFAULT 0 | Stok saat ini |
 | min_stock | DECIMAL(12,2) | NOT NULL, DEFAULT 0 | Batas stok menipis |
@@ -110,6 +110,8 @@ Data barang. Kolom stock dan avg_cost hanya diubah oleh kelas transaksi, tidak l
 | sell_price | DECIMAL(15,2) | NOT NULL | Harga jual, minimal sama dengan buy_price |
 | image_path | VARCHAR(255) | NULL | Lokasi file gambar di storage |
 | created_at, updated_at | TIMESTAMP | NULL | Diisi otomatis oleh Laravel |
+
+Supplier barang tidak disimpan di tabel items, tetapi di tabel item_supplier (lihat 7.17).
 
 ## 7.8 Tabel purchases
 
@@ -253,3 +255,16 @@ Kartu stok. Satu baris untuk setiap perubahan stok dari modul mana pun (BR-18). 
 | created_at, updated_at | TIMESTAMP | NULL | Diisi otomatis oleh Laravel |
 
 Indeks tambahan: stock_movements(item_id, created_at) untuk kartu stok dan grafik dashboard, serta kolom tanggal di setiap tabel dokumen untuk filter laporan. Foreign key memakai aturan bawaan (restrict), karena data yang sudah dipakai transaksi tidak boleh dihapus (BR-08).
+
+## 7.17 Tabel item_supplier
+
+Tabel penghubung barang dan supplier (banyak ke banyak). Barang hanya bisa dibeli dari supplier yang tercatat di sini.
+
+| Kolom | Tipe data | Properti | Keterangan |
+|---|---|---|---|
+| id | BIGINT UNSIGNED | PK, auto increment | Primary key |
+| item_id | BIGINT UNSIGNED | NOT NULL, FK ke items.id | Barang |
+| supplier_id | BIGINT UNSIGNED | NOT NULL, FK ke suppliers.id | Supplier yang bisa memasok barang itu |
+| created_at, updated_at | TIMESTAMP | NULL | Diisi otomatis oleh Laravel |
+
+Pasangan (item_id, supplier_id) bersifat UNIQUE.

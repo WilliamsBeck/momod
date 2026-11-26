@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Supplier extends Model
@@ -10,10 +11,11 @@ class Supplier extends Model
     // Kolom yang boleh diisi lewat Supplier::create() dan update()
     protected $fillable = ['name', 'phone', 'email', 'address'];
 
-    // Satu supplier punya banyak barang (supplier utama barang)
-    public function items(): HasMany
+    // Barang yang bisa dipasok supplier ini (banyak-ke-banyak, lewat tabel item_supplier).
+    // Satu barang juga bisa punya banyak supplier.
+    public function items(): BelongsToMany
     {
-        return $this->hasMany(Item::class);
+        return $this->belongsToMany(Item::class)->withTimestamps();
     }
 
     // Satu supplier punya banyak pembelian

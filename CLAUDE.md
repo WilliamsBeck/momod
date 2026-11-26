@@ -19,7 +19,7 @@ Kalau AI yang kamu pakai tidak membaca file ini otomatis, tempel isinya di awal 
 Pakai yang dasar:
 - Route::resource dan controller biasa
 - Validasi dengan $request->validate([...]) di controller
-- Eloquent, relasi belongsTo dan hasMany, with(), when(), paginate(10)->withQueryString()
+- Eloquent, relasi belongsTo dan hasMany (belongsToMany hanya untuk barang–supplier), with(), when(), paginate(10)->withQueryString()
 - Blade: @extends('layouts.app'), @section('content'), komponen di resources/views/components
 - DB::transaction() saat menyimpan transaksi
 - Pesan ke pengguna lewat ->with('success', '...') atau ->with('error', '...')
@@ -42,11 +42,11 @@ Jangan pakai (terlalu advance untuk mata kuliah ini):
 - Penjualan tanpa data customer. Pembayaran: cash (ada kembalian), qris dan card (wajib nomor referensi, kembalian 0).
 - Role: admin dan staff. Halaman khusus admin memakai middleware role:admin.
 
-## Database (14 tabel)
+## Database (15 tabel)
 users, categories, suppliers, adjustment_reasons, items,
 purchases + purchase_items, sales + sale_items,
 stock_adjustments + stock_adjustment_items, stock_opnames + stock_opname_items,
-stock_movements.
+stock_movements, item_supplier (penghubung barang dan supplier, banyak ke banyak).
 Detail kolom, tipe, dan properti ada di `docs/database.md` (salinan SRS bagian 7). Baca file itu sebelum membuat migration, model, seeder, atau query. Jangan menambah atau mengganti nama kolom tanpa Lead.
 
 ## Lapisan OOP inti (milik Lead, jangan diubah tanpa Lead)

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Item extends Model
@@ -12,7 +13,6 @@ class Item extends Model
         'code',
         'name',
         'category_id',
-        'supplier_id',
         'unit',
         'stock',
         'min_stock',
@@ -49,9 +49,10 @@ class Item extends Model
         return $this->belongsTo(Category::class);
     }
 
-    public function supplier(): BelongsTo
+    // Supplier yang bisa memasok barang ini (banyak-ke-banyak, lewat tabel item_supplier)
+    public function suppliers(): BelongsToMany
     {
-        return $this->belongsTo(Supplier::class);
+        return $this->belongsToMany(Supplier::class)->withTimestamps();
     }
 
     public function purchaseItems(): HasMany

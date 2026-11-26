@@ -44,7 +44,7 @@
                             <td class="text-nowrap">{{ $item->code }}</td>
                             <td class="fw-semibold">{{ $item->name }}</td>
                             <td>{{ $item->category->name }}</td>
-                            <td class="text-muted">{{ $item->supplier->name ?? '-' }}</td>
+                            <td class="text-muted small">{{ $item->suppliers->pluck('name')->implode(', ') ?: '-' }}</td>
                             <td>{{ $item->unit }}</td>
                             <td class="text-end text-nowrap">Rp {{ number_format($item->buy_price, 0, ',', '.') }}</td>
                             <td class="text-end text-nowrap">Rp {{ number_format($item->sell_price, 0, ',', '.') }}</td>

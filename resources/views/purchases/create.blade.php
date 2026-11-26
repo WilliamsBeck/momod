@@ -39,8 +39,8 @@
             </div>
         </div>
 
-        {{-- Harga awal tiap baris diambil dari harga beli terakhir barang --}}
-        <x-transaction-lines :items="$items" price-field="buy_price" />
+        {{-- Harga awal tiap baris = harga beli terakhir. Barang yang bisa dipilih hanya milik supplier terpilih. --}}
+        <x-transaction-lines :items="$items" price-field="buy_price" supplier-select="#supplier_id" />
 
         <div class="d-flex gap-2 mt-3">
             <button type="submit" class="btn btn-primary">Simpan pembelian</button>

@@ -34,7 +34,8 @@ class PurchaseController extends Controller
     public function create()
     {
         $suppliers = Supplier::orderBy('name')->get();
-        $items = Item::orderBy('name')->get();
+        // with('suppliers'): daftar supplier tiap barang dipakai komponen untuk menyaring dropdown barang
+        $items = Item::with('suppliers')->orderBy('name')->get();
 
         return view('purchases.create', compact('suppliers', 'items'));
     }
@@ -48,9 +49,13 @@ class PurchaseController extends Controller
             'purchase_date'     => 'required|date|before_or_equal:today',
             'note'              => 'nullable|string',
             'lines'             => 'required|array|min:1',
-            'lines.*.item_id'   => 'required|distinct|exists:items,id',
+            // Pasangan barang dan supplier yang dipilih harus tercatat di tabel item_supplier
+            // (exists:tabel,kolom,kolom_syarat,nilai_syarat)
+            'lines.*.item_id'   => "required|distinct|exists:item_supplier,item_id,supplier_id,{$request->supplier_id}",
             'lines.*.quantity'  => 'required|numeric|gt:0',
             'lines.*.price'     => 'required|numeric|min:0',
+        ], [
+            'lines.*.item_id.exists' => 'Barang ini bukan dari supplier yang dipilih.',
         ]);
 
         try {
