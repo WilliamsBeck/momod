@@ -460,6 +460,8 @@ class StockTransactionFactory
             'adjustment' => new AdjustmentTransaction($user, $data['lines'],
                                 AdjustmentReason::findOrFail($data['adjustment_reason_id']),
                                 $data['note'] ?? null, $data['evidence_image'] ?? null),
+            'opname'     => new OpnameTransaction($user,
+                                StockOpname::with('items')->findOrFail($data['stock_opname_id'])),
             default      => throw new InvalidArgumentException("Jenis transaksi tidak dikenal: {$type}"),
         };
     }

@@ -1,0 +1,122 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Exceptions\InvalidOpnameException;
+use App\Models\Category;
+use App\Models\Item;
+use App\Models\StockOpname;
+use App\Services\Stock\StockTransactionFactory;
+use App\Support\CodeGenerator;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+
+// Alur stock opname:
+// 1. store()    : buat draft. Stok sistem setiap barang dicatat saat itu (system_qty).
+// 2. update()   : staff/admin mengisi jumlah fisik, bisa disimpan berkali-kali. Status tetap draft.
+// 3. finalize() : admin memfinalkan lewat OpnameTransaction. Stok disamakan dengan jumlah fisik.
+class OpnameController extends Controller
+{
+    // Daftar sesi opname
+    public function index()
+    {
+        $opnames = StockOpname::with('category', 'user')
+            ->withCount('items')
+            ->latest()
+            ->paginate(10);
+
+        return view('opnames.index', compact('opnames'));
+    }
+
+    // Form mulai opname baru
+    public function create()
+    {
+        $categories = Category::orderBy('name')->get();
+
+        return view('opnames.create', compact('categories'));
+    }
+
+    // Buat draft opname dan satu baris untuk setiap barang yang dihitung
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'category_id' => 'nullable|exists:categories,id',   // kosong = semua barang
+            'note' => 'nullable|string',
+        ]);
+
+        $items = Item::when($data['category_id'] ?? null, fn ($query, $categoryId) => $query->where('category_id', $categoryId))
+            ->orderBy('name')
+            ->get();
+
+        if ($items->isEmpty()) {
+            return back()->withInput()->with('error', 'Tidak ada barang di kategori ini.');
+        }
+
+        // Header dan semua barisnya disimpan sekaligus: kalau satu gagal, semua dibatalkan
+        $opname = DB::transaction(function () use ($request, $data, $items) {
+            $opname = StockOpname::create([
+                'code' => CodeGenerator::next('SO', StockOpname::class),
+                'user_id' => $request->user()->id,
+                'category_id' => $data['category_id'] ?? null,
+                'status' => 'draft',
+                'note' => $data['note'] ?? null,
+            ]);
+
+            foreach ($items as $item) {
+                $opname->items()->create([
+                    'item_id' => $item->id,
+                    'system_qty' => $item->stock,   // stok sistem saat draft dibuat
+                ]);
+            }
+
+            return $opname;
+        });
+
+        return redirect()->route('opnames.show', $opname)
+            ->with('success', "Draft opname {$opname->code} dibuat. Isi jumlah fisik setiap barang.");
+    }
+
+    // Detail: draft = form isi jumlah fisik, final = hanya dibaca
+    public function show(StockOpname $opname)
+    {
+        $opname->load('category', 'user', 'finalizer', 'items.item');
+
+        return view('opnames.show', compact('opname'));
+    }
+
+    // Simpan jumlah fisik. Status tetap draft, stok belum berubah.
+    public function update(Request $request, StockOpname $opname)
+    {
+        if ($opname->status === 'final') {
+            return back()->with('error', 'Opname ini sudah final dan tidak bisa diubah.');
+        }
+
+        $data = $request->validate([
+            'physical_qty' => 'array',
+            'physical_qty.*' => 'nullable|numeric|min:0',
+        ]);
+
+        // physical_qty berbentuk [id baris opname => jumlah fisik]
+        foreach ($opname->items as $row) {
+            $row->update([
+                'physical_qty' => $data['physical_qty'][$row->id] ?? null,
+            ]);
+        }
+
+        return redirect()->route('opnames.show', $opname)->with('success', 'Jumlah fisik tersimpan. Status masih draft.');
+    }
+
+    // Finalisasi (khusus admin, lihat middleware role:admin di routes/stok.php)
+    public function finalize(Request $request, StockOpname $opname)
+    {
+        try {
+            StockTransactionFactory::make('opname', $request->user(), ['stock_opname_id' => $opname->id])->process();
+        } catch (InvalidOpnameException | InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('opnames.show', $opname)
+            ->with('success', "Opname {$opname->code} sudah final. Stok barang disamakan dengan jumlah fisik.");
+    }
+}
