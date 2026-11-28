@@ -224,6 +224,7 @@ return [
         'lines.*.quantity' => 'jumlah',
         'lines.*.price' => 'harga',
         'lines.*.physical_qty' => 'jumlah fisik',
+        'physical_qty.*' => 'jumlah fisik',
     ],
 
 ];
