@@ -20,7 +20,7 @@ class SaleTransactionTest extends TestCase
 
     private function createUser(): User
     {
-        // role dan is_active tidak diisi: migration memberi default staff dan true.
+        // role dan is_active tidak diisi: migration memberi default admin (karyawan) dan true.
         return User::create([
             'name' => 'Kasir Test',
             'email' => 'kasir-' . uniqid() . '@example.test',
@@ -70,7 +70,7 @@ class SaleTransactionTest extends TestCase
         $this->assertSame(8.0, (float) $item->fresh()->stock);
 
         $freshUser = $user->fresh();
-        $this->assertSame('staff', $freshUser->role);
+        $this->assertSame('admin', $freshUser->role);
         $this->assertTrue($freshUser->is_active);
     }
 
