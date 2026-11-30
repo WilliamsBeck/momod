@@ -3,6 +3,8 @@
 // Route modul Stok. Setiap orang hanya menambah route di blok miliknya.
 
 use App\Http\Controllers\OpnameController;
+use App\Http\Controllers\AdjustmentController;
+use App\Http\Controllers\AdjustmentReasonController;
 use Illuminate\Support\Facades\Route;
 
 // ===== Williams (Lead): stock opname =====
@@ -15,3 +17,9 @@ Route::post('opnames/{opname}/finalize', [OpnameController::class, 'finalize'])
 // ===== Gilbert (Dev A): stok barang dan kartu stok =====
 
 // ===== Ruben (Dev B): penyesuaian stok dan alasan =====
+Route::resource('adjustments', AdjustmentController::class)
+    ->only(['index', 'create', 'store', 'show']);
+
+Route::resource('adjustment-reasons', AdjustmentReasonController::class)
+    ->except('show')
+    ->middleware('role:admin');
