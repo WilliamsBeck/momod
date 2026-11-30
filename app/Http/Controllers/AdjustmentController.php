@@ -26,7 +26,7 @@ class AdjustmentController extends Controller
         ]);
 
         $adjustments = StockAdjustment::query()
-            ->with(['reason', 'user'])
+            ->with(['adjustmentReason', 'user'])
             ->withCount('items')
             ->when($request->input('date_from'), function ($query, $date) {
                 $query->whereDate('adjustment_date', '>=', $date);
@@ -109,7 +109,7 @@ class AdjustmentController extends Controller
 
     public function show(StockAdjustment $adjustment)
     {
-        $adjustment->load(['reason', 'user', 'items.item']);
+        $adjustment->load(['adjustmentReason', 'user', 'items.item']);
 
         return view('adjustments.show', compact('adjustment'));
     }

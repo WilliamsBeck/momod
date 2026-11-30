@@ -46,8 +46,8 @@
         ],
     ];
 
-    // Menu khusus admin
-    if (auth()->check() && auth()->user()->role === 'admin') {
+    // Menu khusus master (pemilik toko)
+    if (auth()->check() && auth()->user()->isMaster()) {
         $menu['Pengaturan'] = [
             ['Pengguna', 'bi-people', 'users', []],
         ];
@@ -113,7 +113,7 @@
                             <span class="avatar">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</span>
                             <span class="d-none d-sm-block text-start">
                                 <span class="user-name">{{ auth()->user()->name }}</span>
-                                <span class="user-role">{{ ucfirst(auth()->user()->role) }}</span>
+                                <span class="user-role">{{ auth()->user()->isMaster() ? 'Master' : 'Admin' }}</span>
                             </span>
                             <i class="bi bi-chevron-down user-caret"></i>
                         </button>
