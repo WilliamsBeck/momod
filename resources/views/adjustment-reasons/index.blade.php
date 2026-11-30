@@ -44,7 +44,7 @@
                                 @endif
                             </td>
                             <td>{{ $reason->is_loss ? 'Dihitung sebagai kerugian' : '-' }}</td>
-                            <td class="text-end">{{ $reason->adjustments_count }}</td>
+                            <td class="text-end">{{ $reason->stock_adjustments_count }}</td>
                             <td class="text-end text-nowrap">
                                 <a href="{{ route('adjustment-reasons.edit', $reason) }}" class="btn btn-sm btn-outline-secondary" title="Ubah"><i class="bi bi-pencil"></i></a>
                                 <x-delete-button :action="route('adjustment-reasons.destroy', $reason)" label="" />

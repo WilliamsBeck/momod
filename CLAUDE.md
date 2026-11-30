@@ -40,7 +40,7 @@ Jangan pakai (terlalu advance untuk mata kuliah ini):
 - Jumlah dan stok bertipe decimal 2 angka di belakang koma. Uang decimal(15,2).
 - Kode dokumen dibuat sistem: BRG-0001, PB-/PJ-/PY-/SO-YYYYMMDD-001 lewat CodeGenerator.
 - Penjualan tanpa data customer. Pembayaran: cash (ada kembalian), qris dan card (wajib nomor referensi, kembalian 0).
-- Role: admin dan staff. Halaman khusus admin memakai middleware role:admin.
+- Role: master (pemilik toko, akses penuh) dan admin (karyawan). Halaman khusus master memakai middleware role:master. Di view cek dengan auth()->user()->isMaster(). Akun seeder: master@xyz.test dan admin@xyz.test, password "password".
 
 ## Database (15 tabel)
 users, categories, suppliers, adjustment_reasons, items,
