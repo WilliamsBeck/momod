@@ -132,5 +132,14 @@
 
         <div class="center">Terima kasih</div>
     </div>
+
+    {{-- Kalau dibuka dengan ?autoprint=1 (dari halaman POS setelah transaksi), langsung cetak --}}
+    <script>
+        if (new URLSearchParams(window.location.search).has('autoprint')) {
+            window.addEventListener('load', function () {
+                window.print();
+            });
+        }
+    </script>
 </body>
 </html>
