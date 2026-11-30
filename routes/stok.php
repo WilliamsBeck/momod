@@ -8,10 +8,10 @@ use App\Http\Controllers\AdjustmentReasonController;
 use Illuminate\Support\Facades\Route;
 
 // ===== Williams (Lead): stock opname =====
-// Tanpa edit dan destroy. Finalisasi hanya untuk admin.
+// Tanpa edit dan destroy. Finalisasi hanya untuk master.
 Route::resource('opnames', OpnameController::class)->only(['index', 'create', 'store', 'show', 'update']);
 Route::post('opnames/{opname}/finalize', [OpnameController::class, 'finalize'])
-    ->middleware('role:admin')
+    ->middleware('role:master')
     ->name('opnames.finalize');
 
 // ===== Gilbert (Dev A): stok barang dan kartu stok =====
@@ -22,4 +22,4 @@ Route::resource('adjustments', AdjustmentController::class)
 
 Route::resource('adjustment-reasons', AdjustmentReasonController::class)
     ->except('show')
-    ->middleware('role:admin');
+    ->middleware('role:master');

@@ -16,7 +16,8 @@ class OpnameTransaction extends AbstractStockTransaction
 {
     private StockOpname $draft;
 
-    public function __construct(User $admin, StockOpname $draft)
+    // $master = pemilik toko yang memfinalisasi (route finalisasi dijaga role:master)
+    public function __construct(User $master, StockOpname $draft)
     {
         $lines = $draft->items->map(fn ($row) => [
             'item_id'      => $row->item_id,
@@ -24,7 +25,7 @@ class OpnameTransaction extends AbstractStockTransaction
             'physical_qty' => $row->physical_qty,
         ])->all();
 
-        parent::__construct($admin, $lines, $draft->note);
+        parent::__construct($master, $lines, $draft->note);
         $this->draft = $draft;
     }
 

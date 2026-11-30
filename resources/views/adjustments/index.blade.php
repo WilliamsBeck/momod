@@ -4,7 +4,7 @@
 
 @section('content')
     <x-page-header title="Penyesuaian stok" subtitle="Koreksi stok di luar pembelian dan penjualan">
-        @if (auth()->user()->role === 'admin')
+        @if (auth()->user()->isMaster())
             <a href="{{ route('adjustment-reasons.index') }}" class="btn btn-outline-secondary">
                 <i class="bi bi-gear me-1"></i>Kelola Alasan
             </a>
@@ -60,7 +60,7 @@
                         <tr>
                             <td class="fw-semibold">{{ $adjustment->code }}</td>
                             <td>{{ \Carbon\Carbon::parse($adjustment->adjustment_date)->format('d/m/Y H:i') }}</td>
-                            <td>{{ $adjustment->reason->name }}</td>
+                            <td>{{ $adjustment->adjustmentReason->name }}</td>
                             <td class="text-end">{{ $adjustment->items_count }}</td>
                             <td>{{ $adjustment->user->name }}</td>
                             <td class="text-end text-nowrap">

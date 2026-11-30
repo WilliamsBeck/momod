@@ -321,14 +321,14 @@ class AdjustmentTransaction extends AbstractStockTransaction
 }
 ```
 
-OpnameTransaction (Lead): tidak membuat dokumen baru. Draft opname sudah ada (dibuat controller saat staff mengisi jumlah fisik), kelas ini memfinalkannya. Perbedaannya cukup di createHeader(), createLine(), dan afterLines().
+OpnameTransaction (Lead): tidak membuat dokumen baru. Draft opname sudah ada (dibuat controller saat admin atau master mengisi jumlah fisik), kelas ini memfinalkannya. Finalisasi hanya untuk master. Perbedaannya cukup di createHeader(), createLine(), dan afterLines().
 
 ```php
 class OpnameTransaction extends AbstractStockTransaction
 {
     private StockOpname $draft;
 
-    public function __construct(User $admin, StockOpname $draft)
+    public function __construct(User $master, StockOpname $draft)
     {
         $lines = $draft->items->map(fn ($row) => [
             'item_id'      => $row->item_id,
@@ -336,7 +336,7 @@ class OpnameTransaction extends AbstractStockTransaction
             'physical_qty' => $row->physical_qty,
         ])->all();
 
-        parent::__construct($admin, $lines, $draft->note);
+        parent::__construct($master, $lines, $draft->note);
         $this->draft = $draft;
     }
 
