@@ -32,6 +32,12 @@ class User extends Authenticatable
         ];
     }
 
+    // Peran: 'master' = pemilik toko (akses penuh), 'admin' = karyawan
+    public function isMaster(): bool
+    {
+        return $this->role === 'master';
+    }
+
     public function purchases(): HasMany
     {
         return $this->hasMany(Purchase::class);

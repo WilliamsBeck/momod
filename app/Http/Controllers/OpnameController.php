@@ -14,8 +14,8 @@ use InvalidArgumentException;
 
 // Alur stock opname:
 // 1. store()    : buat draft. Stok sistem setiap barang dicatat saat itu (system_qty).
-// 2. update()   : staff/admin mengisi jumlah fisik, bisa disimpan berkali-kali. Status tetap draft.
-// 3. finalize() : admin memfinalkan lewat OpnameTransaction. Stok disamakan dengan jumlah fisik.
+// 2. update()   : admin/master mengisi jumlah fisik, bisa disimpan berkali-kali. Status tetap draft.
+// 3. finalize() : master memfinalkan lewat OpnameTransaction. Stok disamakan dengan jumlah fisik.
 class OpnameController extends Controller
 {
     // Daftar sesi opname
@@ -107,7 +107,7 @@ class OpnameController extends Controller
         return redirect()->route('opnames.show', $opname)->with('success', 'Jumlah fisik tersimpan. Status masih draft.');
     }
 
-    // Finalisasi (khusus admin, lihat middleware role:admin di routes/stok.php)
+    // Finalisasi (khusus master, lihat middleware role:master di routes/stok.php)
     public function finalize(Request $request, StockOpname $opname)
     {
         try {

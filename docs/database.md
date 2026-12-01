@@ -51,7 +51,7 @@ Akun yang bisa login ke MOMOD. Kolom role dan is_active ditambahkan ke tabel baw
 | email | VARCHAR(255) | NOT NULL, UNIQUE | Dipakai untuk login |
 | email_verified_at | TIMESTAMP | NULL | Bawaan Laravel, tidak dipakai |
 | password | VARCHAR(255) | NOT NULL | Hash bcrypt |
-| role | VARCHAR(20) | NOT NULL, DEFAULT staff | Isi: admin atau staff |
+| role | VARCHAR(20) | NOT NULL, DEFAULT admin | Isi: master (pemilik toko, akses penuh) atau admin (karyawan) |
 | is_active | BOOLEAN | NOT NULL, DEFAULT true | User nonaktif tidak bisa login |
 | remember_token | VARCHAR(100) | NULL | Bawaan Laravel |
 | created_at, updated_at | TIMESTAMP | NULL | Diisi otomatis oleh Laravel |
@@ -207,7 +207,7 @@ Baris barang pada satu penyesuaian. Nilai kerugian = quantity x cost_price.
 
 ## 7.14 Tabel stock_opnames
 
-Sesi stock opname. Dibuat sebagai draft, lalu difinalisasi admin.
+Sesi stock opname. Dibuat sebagai draft, lalu difinalisasi master.
 
 | Kolom | Tipe data | Properti | Keterangan |
 |---|---|---|---|
@@ -216,7 +216,7 @@ Sesi stock opname. Dibuat sebagai draft, lalu difinalisasi admin.
 | user_id | BIGINT UNSIGNED | NOT NULL, FK ke users.id | Pembuat sesi |
 | category_id | BIGINT UNSIGNED | NULL, FK ke categories.id | Kosong berarti semua barang |
 | status | VARCHAR(10) | NOT NULL, DEFAULT draft | Isi: draft atau final |
-| finalized_by | BIGINT UNSIGNED | NULL, FK ke users.id | Admin yang memfinalisasi |
+| finalized_by | BIGINT UNSIGNED | NULL, FK ke users.id | Master yang memfinalisasi |
 | finalized_at | DATETIME | NULL | Waktu finalisasi |
 | note | TEXT | NULL | Catatan |
 | created_at, updated_at | TIMESTAMP | NULL | Diisi otomatis oleh Laravel |
@@ -231,7 +231,7 @@ Hasil hitung fisik per barang dalam satu sesi opname.
 | stock_opname_id | BIGINT UNSIGNED | NOT NULL, FK ke stock_opnames.id | Sesi opname |
 | item_id | BIGINT UNSIGNED | NOT NULL, FK ke items.id | Barang |
 | system_qty | DECIMAL(12,2) | NOT NULL | Stok sistem saat draft dibuat |
-| physical_qty | DECIMAL(12,2) | NULL | Hasil hitung fisik, diisi staff |
+| physical_qty | DECIMAL(12,2) | NULL | Hasil hitung fisik, diisi admin atau master |
 | difference | DECIMAL(12,2) | NULL | physical_qty dikurangi system_qty, diisi saat final |
 | cost_price | DECIMAL(15,2) | NULL | HPP per satuan saat final |
 | created_at, updated_at | TIMESTAMP | NULL | Diisi otomatis oleh Laravel |
