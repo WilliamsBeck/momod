@@ -32,7 +32,7 @@ class StockOpname extends Model
         return $this->belongsTo(Category::class);
     }
 
-    // Admin yang memfinalisasi, lewat kolom finalized_by
+    // Master yang memfinalisasi, lewat kolom finalized_by
     public function finalizer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'finalized_by');

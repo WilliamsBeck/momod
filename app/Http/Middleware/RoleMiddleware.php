@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 
 class RoleMiddleware
 {
-    // Dipakai di route: ->middleware('role:admin') atau ->middleware('role:admin,staff')
+    // Dipakai di route: ->middleware('role:master') atau ->middleware('role:master,admin')
     // $roles berisi daftar role yang diizinkan, diambil dari teks setelah "role:".
     public function handle(Request $request, Closure $next, string ...$roles)
     {

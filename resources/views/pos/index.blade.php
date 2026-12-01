@@ -190,7 +190,13 @@
         <div class="alert alert-info" role="alert">
             <i class="bi bi-receipt"></i>
             <span>Transaksi terakhir tersimpan dengan ID <strong>#{{ session('sale_id') }}</strong>.</span>
+            <a href="{{ route('sales.receipt', session('sale_id')) }}" target="_blank" class="ms-2">Cetak ulang struk</a>
         </div>
+
+        {{-- Struk dimuat di bingkai tak terlihat dengan ?autoprint=1, jadi langsung dicetak
+             tanpa meninggalkan halaman POS. Tanpa --kiosk-printing, dialog cetak tetap muncul. --}}
+        <iframe src="{{ route('sales.receipt', session('sale_id')) }}?autoprint=1"
+                width="0" height="0" class="position-absolute border-0" title="Struk untuk dicetak" aria-hidden="true"></iframe>
     @endif
 
     <div class="row g-4 pos-layout">

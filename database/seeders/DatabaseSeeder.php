@@ -15,6 +15,7 @@ class DatabaseSeeder extends Seeder
             SupplierSeeder::class,
             AdjustmentReasonSeeder::class,
             ItemSeeder::class,
+            DummyTransactionSeeder::class,   // transaksi contoh 30 hari terakhir, butuh user, supplier, dan barang
         ]);
     }
 }

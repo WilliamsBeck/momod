@@ -135,8 +135,8 @@
             </div>
         </form>
 
-        {{-- Finalisasi hanya untuk admin. Form terpisah supaya tidak ikut menyimpan jumlah fisik. --}}
-        @if (auth()->user()->role === 'admin')
+        {{-- Finalisasi hanya untuk master. Form terpisah supaya tidak ikut menyimpan jumlah fisik. --}}
+        @if (auth()->user()->isMaster())
             <form method="POST" action="{{ route('opnames.finalize', $opname) }}" class="mt-3"
                   onsubmit="return confirm('Finalisasi opname ini? Stok barang akan disamakan dengan jumlah fisik dan tidak bisa dibatalkan. Pastikan jumlah fisik sudah disimpan.')">
                 @csrf
