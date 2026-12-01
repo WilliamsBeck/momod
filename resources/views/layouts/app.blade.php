@@ -41,13 +41,13 @@
             ['Penyesuaian Stok', 'bi-sliders', 'adjustments', ['adjustment-reasons']],
             ['Stock Opname', 'bi-clipboard-check', 'opnames', []],
         ],
-        'Laporan' => [
-            ['Laporan', 'bi-bar-chart-line', 'reports', []],
-        ],
     ];
 
     // Menu khusus master (pemilik toko)
     if (auth()->check() && auth()->user()->isMaster()) {
+        $menu['Laporan'] = [
+            ['Laporan', 'bi-bar-chart-line', 'reports', []],
+        ];
         $menu['Pengaturan'] = [
             ['Pengguna', 'bi-people', 'users', []],
         ];
