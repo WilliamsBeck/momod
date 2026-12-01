@@ -4,7 +4,9 @@
 // Setiap orang hanya menambah route di blok miliknya.
 // Nama route laporan dipakai kartu menu di /reports, lihat daftar CARDS di ReportController.
 
+use App\Http\Controllers\LossReportController;
 use App\Http\Controllers\OpnameReportController;
+use App\Http\Controllers\ProfitReportController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\StockReportController;
 use Illuminate\Support\Facades\Route;
@@ -18,5 +20,11 @@ Route::get('reports/stock', [StockReportController::class, 'index'])->name('repo
 Route::get('reports/opnames', [OpnameReportController::class, 'index'])->name('reports.opnames');
 
 // ===== Gilbert (Dev A): laporan laba kotor dan kerugian =====
+// Tambah ?export=pdf pada url untuk mengunduh PDF
+Route::get('reports/profit', [ProfitReportController::class, 'index'])->name('reports.profit');
+// Alias: kartu "Laba Kotor" di /reports memakai nama route reports.gross-profit.
+// Controller dan action sama, hanya alamatnya berbeda.
+Route::get('reports/gross-profit', [ProfitReportController::class, 'index'])->name('reports.gross-profit');
+Route::get('reports/losses', [LossReportController::class, 'index'])->name('reports.losses');
 
 // ===== Ruben (Dev B): laporan penjualan dan pembelian =====
