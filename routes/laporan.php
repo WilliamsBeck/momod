@@ -1,0 +1,22 @@
+<?php
+
+// Route modul Laporan. Semua route di file ini khusus master (lihat routes/web.php).
+// Setiap orang hanya menambah route di blok miliknya.
+// Nama route laporan dipakai kartu menu di /reports, lihat daftar CARDS di ReportController.
+
+use App\Http\Controllers\OpnameReportController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\StockReportController;
+use Illuminate\Support\Facades\Route;
+
+// Halaman menu laporan
+Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
+
+// ===== Williams (Lead): laporan stok dan opname =====
+// Tambah ?export=pdf pada url untuk mengunduh PDF
+Route::get('reports/stock', [StockReportController::class, 'index'])->name('reports.stock');
+Route::get('reports/opnames', [OpnameReportController::class, 'index'])->name('reports.opnames');
+
+// ===== Gilbert (Dev A): laporan laba kotor dan kerugian =====
+
+// ===== Ruben (Dev B): laporan penjualan dan pembelian =====
