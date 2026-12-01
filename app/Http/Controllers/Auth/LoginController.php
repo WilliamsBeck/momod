@@ -31,8 +31,8 @@ class LoginController extends Controller
             // Ganti ID sesi supaya sesi lama tidak bisa dipakai orang lain
             $request->session()->regenerate();
 
-            // Kembali ke halaman yang tadi mau dibuka, atau ke /items
-            return redirect()->intended('/items');
+            // Kembali ke halaman yang tadi mau dibuka, atau ke dashboard
+            return redirect()->intended('/dashboard');
         }
 
         return back()
