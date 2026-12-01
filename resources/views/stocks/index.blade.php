@@ -3,7 +3,8 @@
 @section('title', 'Stok Barang')
 
 @section('content')
-    <x-page-header title="Stok Barang" subtitle="Posisi stok, status, HPP, dan nilai stok per barang" />
+    {{-- HPP, nilai stok, dan total nilai stok hanya untuk master. Admin cukup melihat jumlah stok dan status. --}}
+    <x-page-header title="Stok Barang" subtitle="Posisi stok dan status per barang" />
 
     <div class="card">
         <div class="card-header">
@@ -78,8 +79,10 @@
                         <th class="text-end">Stok</th>
                         <th class="text-end">Stok minimum</th>
                         <th>Status</th>
-                        <th class="text-end">HPP</th>
-                        <th class="text-end">Nilai stok</th>
+                        @if (auth()->user()->isMaster())
+                            <th class="text-end">HPP</th>
+                            <th class="text-end">Nilai stok</th>
+                        @endif
                         <th class="text-end">Aksi</th>
                     </tr>
                 </thead>
@@ -104,8 +107,10 @@
                                     <span class="badge text-bg-success">Aman</span>
                                 @endif
                             </td>
-                            <td class="text-end text-nowrap">Rp {{ number_format($item->display_hpp, 0, ',', '.') }}</td>
-                            <td class="text-end text-nowrap">Rp {{ number_format($item->display_value, 0, ',', '.') }}</td>
+                            @if (auth()->user()->isMaster())
+                                <td class="text-end text-nowrap">Rp {{ number_format($item->display_hpp, 0, ',', '.') }}</td>
+                                <td class="text-end text-nowrap">Rp {{ number_format($item->display_value, 0, ',', '.') }}</td>
+                            @endif
                             <td class="text-end text-nowrap">
                                 <a href="{{ route('stock-cards.index', ['item_id' => $item->id]) }}" class="btn btn-sm btn-outline-secondary">
                                     <i class="bi bi-journal-text me-1"></i>Kartu Stok
@@ -114,19 +119,21 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9" class="text-center text-muted py-4">
+                            <td colspan="{{ auth()->user()->isMaster() ? 9 : 7 }}" class="text-center text-muted py-4">
                                 {{ request()->hasAny(['category_id', 'supplier_id', 'status', 'date', 'q']) ? 'Tidak ada barang yang cocok dengan filter.' : 'Belum ada barang.' }}
                             </td>
                         </tr>
                     @endforelse
                 </tbody>
-                <tfoot>
-                    <tr>
-                        <th colspan="7" class="text-end">Total nilai stok</th>
-                        <th class="text-end text-nowrap">Rp {{ number_format($totalValue, 0, ',', '.') }}</th>
-                        <th></th>
-                    </tr>
-                </tfoot>
+                @if (auth()->user()->isMaster())
+                    <tfoot>
+                        <tr>
+                            <th colspan="7" class="text-end">Total nilai stok</th>
+                            <th class="text-end text-nowrap">Rp {{ number_format($totalValue, 0, ',', '.') }}</th>
+                            <th></th>
+                        </tr>
+                    </tfoot>
+                @endif
             </table>
         </div>
 

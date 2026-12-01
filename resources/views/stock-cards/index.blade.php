@@ -89,10 +89,12 @@
                         <div class="text-muted small">Stok minimum</div>
                         <div>{{ number_format($item->min_stock, 2, ',', '.') }} {{ $item->unit }}</div>
                     </div>
-                    <div class="col-sm-6 col-lg-3">
-                        <div class="text-muted small">HPP rata-rata</div>
-                        <div>Rp {{ number_format($item->avg_cost, 0, ',', '.') }}</div>
-                    </div>
+                    @if (auth()->user()->isMaster())
+                        <div class="col-sm-6 col-lg-3">
+                            <div class="text-muted small">HPP rata-rata</div>
+                            <div>Rp {{ number_format($item->avg_cost, 0, ',', '.') }}</div>
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>
@@ -137,7 +139,9 @@
                             <th class="text-end">Masuk</th>
                             <th class="text-end">Keluar</th>
                             <th class="text-end">Saldo</th>
-                            <th class="text-end">HPP</th>
+                            @if (auth()->user()->isMaster())
+                                <th class="text-end">HPP</th>
+                            @endif
                             <th>Petugas</th>
                         </tr>
                     </thead>
@@ -150,7 +154,9 @@
                                 <td class="text-end">-</td>
                                 <td class="text-end">-</td>
                                 <td class="text-end text-nowrap">{{ number_format($opening, 2, ',', '.') }} {{ $item->unit }}</td>
-                                <td></td>
+                                @if (auth()->user()->isMaster())
+                                    <td></td>
+                                @endif
                                 <td></td>
                             </tr>
                         @endif
@@ -175,12 +181,14 @@
                                 <td class="text-end text-nowrap">{{ number_format($movement->qty_in, 2, ',', '.') }}</td>
                                 <td class="text-end text-nowrap">{{ number_format($movement->qty_out, 2, ',', '.') }}</td>
                                 <td class="text-end text-nowrap">{{ number_format($movement->stock_after, 2, ',', '.') }}</td>
-                                <td class="text-end text-nowrap">Rp {{ number_format($movement->cost_price, 0, ',', '.') }}</td>
+                                @if (auth()->user()->isMaster())
+                                    <td class="text-end text-nowrap">Rp {{ number_format($movement->cost_price, 0, ',', '.') }}</td>
+                                @endif
                                 <td>{{ $movement->user->name }}</td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="8" class="text-center text-muted py-4">Belum ada pergerakan stok untuk barang ini.</td>
+                                <td colspan="{{ auth()->user()->isMaster() ? 8 : 7 }}" class="text-center text-muted py-4">Belum ada pergerakan stok untuk barang ini.</td>
                             </tr>
                         @endforelse
                     </tbody>
