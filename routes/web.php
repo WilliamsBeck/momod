@@ -20,6 +20,11 @@ Route::middleware('auth')->group(function () {
     require __DIR__.'/master.php';
     require __DIR__.'/transaksi.php';
     require __DIR__.'/stok.php';
+
+    // Laporan hanya untuk master (pemilik toko)
+    Route::middleware('role:master')->group(function () {
+        require __DIR__.'/laporan.php';
+    });
 });
 
 // SEMENTARA: halaman uji layout dan komponen. Hapus setelah halaman modul pertama jadi.
