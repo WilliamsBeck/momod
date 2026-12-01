@@ -6,12 +6,11 @@ use Tests\TestCase;
 
 class ExampleTest extends TestCase
 {
-    // Halaman utama (/) sementara diarahkan ke halaman Barang (lihat routes/web.php).
-    // Kalau nanti / diarahkan ke dashboard, ganti '/items' di bawah.
-    public function test_halaman_utama_diarahkan_ke_barang(): void
+    // Halaman utama (/) diarahkan ke dashboard (lihat routes/web.php).
+    public function test_halaman_utama_diarahkan_ke_dashboard(): void
     {
         $response = $this->get('/');
 
-        $response->assertRedirect('/items');
+        $response->assertRedirect('/dashboard');
     }
 }
