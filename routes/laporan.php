@@ -7,6 +7,8 @@
 use App\Http\Controllers\OpnameReportController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\StockReportController;
+use App\Http\Controllers\PurchaseReportController;
+use App\Http\Controllers\SalesReportController;
 use Illuminate\Support\Facades\Route;
 
 // Halaman menu laporan
@@ -20,3 +22,10 @@ Route::get('reports/opnames', [OpnameReportController::class, 'index'])->name('r
 // ===== Gilbert (Dev A): laporan laba kotor dan kerugian =====
 
 // ===== Ruben (Dev B): laporan penjualan dan pembelian =====
+Route::get('/reports/sales', [SalesReportController::class, 'index'])
+    ->name('reports.sales')
+    ->middleware('role:master');
+
+Route::get('/reports/purchases', [PurchaseReportController::class, 'index'])
+    ->name('reports.purchases')
+    ->middleware('role:master');
