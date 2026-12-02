@@ -5,13 +5,17 @@
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\SupplierController;
+use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 // ===== Williams (Lead): kategori, barang =====
 Route::resource('categories', CategoryController::class);
 Route::resource('items', ItemController::class);
 
-// ===== Ruben (Dev B): supplier =====
+// ===== Ruben (Dev B): supplier, pengguna =====
 Route::resource('suppliers', SupplierController::class);
+Route::resource('users', UserController::class)
+    ->except('show')
+    ->middleware('role:master');
 
 // Alasan penyesuaian bukan Data Master: route-nya di routes/stok.php (blok Ruben), bersama Penyesuaian Stok.
