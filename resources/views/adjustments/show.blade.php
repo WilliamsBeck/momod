@@ -11,7 +11,10 @@
     @endphp
 
     <x-page-header :title="$adjustment->code" :subtitle="\Carbon\Carbon::parse($adjustment->adjustment_date)->format('d/m/Y H:i') . ' · ' . $adjustment->reasonSummary()">
-        @if (auth()->user()->isMaster())
+        {{-- Terkunci kalau sudah ada stock opname sesudah penyesuaian ini (BR-19) --}}
+        @if (\App\Support\PeriodLock::isLocked($adjustment->adjustment_date))
+            <x-locked-badge :text="'Terkunci (opname ' . \App\Support\PeriodLock::lockedUntil()->format('d/m/Y') . ')'" />
+        @elseif (auth()->user()->isMaster())
             <x-delete-button :action="route('adjustments.destroy', $adjustment)" />
         @endif
         <a href="{{ route('adjustments.index') }}" class="btn btn-outline-secondary">Kembali</a>

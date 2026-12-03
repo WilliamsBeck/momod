@@ -8,9 +8,14 @@
         <a href="{{ route('sales.receipt', $sale) }}" target="_blank" class="btn btn-primary">
             <i class="bi bi-printer me-1"></i>Cetak Struk
         </a>
-        <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#refund-modal">
-            <i class="bi bi-arrow-counterclockwise me-1"></i>Refund
-        </button>
+        {{-- Refund terkunci kalau sudah ada stock opname sesudah penjualan ini (BR-19) --}}
+        @if (\App\Support\PeriodLock::isLocked($sale->sale_date))
+            <x-locked-badge :text="'Terkunci (opname ' . \App\Support\PeriodLock::lockedUntil()->format('d/m/Y') . ')'" />
+        @else
+            <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#refund-modal">
+                <i class="bi bi-arrow-counterclockwise me-1"></i>Refund
+            </button>
+        @endif
     </x-page-header>
 
     {{-- Modal refund: master dan admin bisa membuka, tetapi harus memasukkan password master --}}
