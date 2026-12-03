@@ -18,13 +18,13 @@ class LoginController extends Controller
     public function login(Request $request)
     {
         $credentials = $request->validate([
-            'email' => 'required|email',
+            'username' => 'required|string',
             'password' => 'required',
         ]);
 
-        // Login hanya berhasil kalau email dan password cocok DAN akun masih aktif
+        // Login hanya berhasil kalau username dan password cocok DAN akun masih aktif
         if (Auth::attempt([
-            'email' => $credentials['email'],
+            'username' => $credentials['username'],
             'password' => $credentials['password'],
             'is_active' => true,
         ])) {
@@ -36,8 +36,8 @@ class LoginController extends Controller
         }
 
         return back()
-            ->withErrors(['email' => 'Email atau password salah, atau akun nonaktif.'])
-            ->onlyInput('email');
+            ->withErrors(['username' => 'Username atau password salah, atau akun nonaktif.'])
+            ->onlyInput('username');
     }
 
     // Keluar

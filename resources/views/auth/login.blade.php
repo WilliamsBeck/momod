@@ -32,7 +32,7 @@
 
                     <form method="POST" action="{{ route('login') }}">
                         @csrf
-                        <x-input name="email" label="Email" type="email" required autofocus autocomplete="username" />
+                        <x-input name="username" label="Username" type="text" required autofocus autocomplete="username" autocapitalize="none" spellcheck="false" />
                         <x-input name="password" label="Password" type="password" required autocomplete="current-password" />
 
                         <button type="submit" class="btn btn-primary w-100">
