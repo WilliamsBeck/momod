@@ -21,7 +21,7 @@ Login memakai **username** dan password, bukan email. Akun bawaan dari seeder:
 | master | password | Master (pemilik toko, akses penuh) |
 | admin | password | Admin (karyawan) |
 
-Pengguna lain dibuat master lewat Pengaturan > Pengguna. Username 3 sampai 30 huruf kecil, tanpa angka, spasi, atau simbol; email opsional.
+Pengguna lain dibuat master lewat Pengaturan > Pengguna. Username 3 sampai 30 huruf (besar atau kecil), tanpa angka, spasi, atau simbol; email opsional.
 
 ---
 

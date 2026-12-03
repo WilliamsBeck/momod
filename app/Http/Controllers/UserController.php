@@ -121,13 +121,13 @@ class UserController extends Controller
     {
         $data = $request->validate([
             'name'     => 'required|string|max:255',
-            // Username dipakai untuk login: huruf kecil saja, tanpa angka, spasi, atau simbol
-            'username' => ['required', 'string', 'min:3', 'max:30', 'regex:/^[a-z]+$/', Rule::unique('users', 'username')->ignore($user?->id)],
+            // Username dipakai untuk login: huruf saja (besar atau kecil), tanpa angka, spasi, atau simbol
+            'username' => ['required', 'string', 'min:3', 'max:30', 'regex:/^[a-zA-Z]+$/', Rule::unique('users', 'username')->ignore($user?->id)],
             'email'    => ['nullable', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user?->id)],
             'role'     => 'required|in:master,admin',
             'password' => [$user ? 'nullable' : 'required', 'string', 'min:8'],
         ], [
-            'username.regex'    => 'Username hanya boleh berisi huruf kecil, tanpa angka, spasi, atau simbol.',
+            'username.regex'    => 'Username hanya boleh berisi huruf, tanpa angka, spasi, atau simbol.',
             'username.unique'   => 'Username sudah dipakai pengguna lain.',
             'email.unique'      => 'Email sudah dipakai pengguna lain.',
             'role.required'     => 'Pilih peran pengguna.',

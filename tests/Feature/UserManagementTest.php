@@ -42,13 +42,14 @@ class UserManagementTest extends TestCase
         $this->store(['username' => ''])->assertSessionHasErrors('username');
         $this->store(['username' => 'bd'])->assertSessionHasErrors('username');
         $this->store(['username' => str_repeat('a', 31)])->assertSessionHasErrors('username');
-        $pesan = 'Username hanya boleh berisi huruf kecil, tanpa angka, spasi, atau simbol.';
-        foreach (['Budi', 'budi santoso', 'budi01', 'budi.s', 'budi_s', 'budi-s'] as $salah) {
+        $pesan = 'Username hanya boleh berisi huruf, tanpa angka, spasi, atau simbol.';
+        foreach (['budi santoso', 'budi01', 'budi.s', 'budi_s', 'budi-s'] as $salah) {
             $this->store(['username' => $salah])->assertSessionHasErrors(['username' => $pesan]);
         }
         $this->store(['username' => 'master'])->assertSessionHasErrors(['username' => 'Username sudah dipakai pengguna lain.']);
 
         $this->store(['username' => 'budisantoso'])->assertSessionHasNoErrors();
+        $this->store(['username' => 'BudiHartono'])->assertSessionHasNoErrors();
     }
 
     public function test_email_opsional_tapi_harus_valid_dan_unik(): void
