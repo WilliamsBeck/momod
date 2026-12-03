@@ -41,7 +41,7 @@ Jangan pakai (terlalu advance untuk mata kuliah ini):
 - Jumlah dan stok bertipe decimal 2 angka di belakang koma. Uang decimal(15,2).
 - Kode dokumen dibuat sistem: BRG-0001, PB-/PJ-/PY-/SO-YYYYMMDD-001 lewat CodeGenerator.
 - Penjualan tanpa data customer. Pembayaran: cash (ada kembalian), qris dan card (nomor referensi tidak wajib dan tidak ditampilkan di POS, kembalian 0).
-- Role: master (pemilik toko, akses penuh) dan admin (karyawan). Halaman khusus master memakai middleware role:master. Di view cek dengan auth()->user()->isMaster(). Akun seeder: master@momod.test dan admin@momod.test, password "password". Rincian per fitur ada di tabel Hak akses di bawah.
+- Role: master (pemilik toko, akses penuh) dan admin (karyawan). Halaman khusus master memakai middleware role:master. Di view cek dengan auth()->user()->isMaster(). Login memakai username dan password (bukan email). Akun seeder: username master dan admin, password "password". Rincian per fitur ada di tabel Hak akses di bawah.
 
 ## Hak akses
 | Fitur | Master | Admin |
