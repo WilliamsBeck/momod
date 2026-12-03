@@ -3,16 +3,14 @@
 namespace App\Services\Payment;
 
 use App\Contracts\PaymentMethodInterface;
-use InvalidArgumentException;
 
-// Pembayaran QRIS dan kartu: wajib nomor referensi, tidak ada kembalian.
+// Pembayaran QRIS dan kartu: dianggap pas (uang diterima = grand total), tidak ada kembalian.
+// Nomor referensi tidak wajib. Kalau ada, disimpan dan dicetak di struk.
 class NonCashPayment implements PaymentMethodInterface
 {
     public function validate(float $grandTotal, float $paid, ?string $reference): void
     {
-        if (empty($reference)) {
-            throw new InvalidArgumentException('Nomor referensi pembayaran wajib diisi.');
-        }
+        // Tidak ada syarat tambahan. Method ini tetap ada karena wajib menurut PaymentMethodInterface.
     }
 
     public function change(float $grandTotal, float $paid): float

@@ -251,30 +251,25 @@ class SaleTransactionTest extends TestCase
         $this->assertSame(10.0, (float) $item->fresh()->stock);
     }
 
-    public function test_non_cash_tanpa_reference_ditolak(): void
+    // Nomor referensi tidak wajib: kartu tanpa referensi tetap tersimpan, kembalian 0.
+    public function test_non_cash_tanpa_reference_tetap_berhasil(): void
     {
         $user = $this->createUser();
         $item = $this->createItem(['stock' => 10]);
 
-        try {
-            $this->processSale(
-                $user,
-                [['item_id' => $item->id, 'quantity' => 2, 'price' => 65000]],
-                0,
-                'card',
-                0,
-                null
-            );
+        $sale = $this->processSale(
+            $user,
+            [['item_id' => $item->id, 'quantity' => 2, 'price' => 65000]],
+            0,
+            'card',
+            0,
+            null
+        );
 
-            $this->fail('Pembayaran non-cash tanpa reference seharusnya ditolak.');
-        } catch (InvalidArgumentException $e) {
-            $this->assertSame('Nomor referensi pembayaran wajib diisi.', $e->getMessage());
-        }
-
-        $this->assertSame(0, Sale::count());
-        $this->assertSame(0, SaleItem::count());
-        $this->assertSame(0, StockMovement::count());
-        $this->assertSame(10.0, (float) $item->fresh()->stock);
+        $this->assertNull($sale->payment_reference);
+        $this->assertSame(0.0, (float) $sale->change_amount);
+        $this->assertSame(1, Sale::count());
+        $this->assertSame(8.0, (float) $item->fresh()->stock);
     }
 
     public function test_stok_tidak_cukup_melempar_insufficient_stock_exception(): void

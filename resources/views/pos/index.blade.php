@@ -219,9 +219,26 @@
                 </div>
 
                 <div class="card-body">
+                    {{-- Filter kategori: disaring JavaScript tanpa reload, bisa digabung dengan pencarian di atas --}}
+                    @if ($items->isNotEmpty())
+                        <div class="d-flex flex-wrap gap-2 mb-3" id="category-filter" role="group" aria-label="Filter kategori">
+                            <button type="button" class="btn btn-sm rounded-pill btn-primary" data-category-filter="">Semua</button>
+                            @foreach ($categories as $category)
+                                <button type="button" class="btn btn-sm rounded-pill btn-outline-secondary" data-category-filter="{{ $category->id }}">
+                                    {{ $category->name }}
+                                </button>
+                            @endforeach
+                        </div>
+                    @endif
+
+                    <div class="text-center text-muted py-5 d-none" id="category-empty">
+                        <i class="bi bi-funnel d-block mb-2 opacity-50" style="font-size: 2rem;"></i>
+                        Tidak ada barang di kategori ini{{ $q !== '' ? ' yang cocok dengan pencarian' : '' }}.
+                    </div>
+
                     <div class="row g-3" id="product-grid">
                         @forelse ($items as $item)
-                            <div class="col-6 col-md-4 col-xl-3">
+                            <div class="col-6 col-md-4 col-xl-3" data-product data-category="{{ $item->category_id }}">
                                 <button type="button" class="product-card" data-add-item
                                         data-id="{{ $item->id }}"
                                         data-name="{{ $item->name }}"
@@ -349,12 +366,9 @@
                             </div>
                         </div>
 
-                        <div class="mt-3 d-none" id="non-cash-panel">
-                            <label for="reference" class="form-label">Nomor referensi</label>
-                            <input type="text" name="reference" id="reference"
-                                   class="form-control @error('reference') is-invalid @enderror"
-                                   maxlength="50" value="{{ old('reference') }}" placeholder="Contoh: QRIS-2026-001">
-                            <div class="form-text">Nomor referensi dari mesin EDC atau aplikasi pembayaran.</div>
+                        {{-- QRIS dan kartu: nomor referensi tidak wajib, jadi input-nya tidak ditampilkan --}}
+                        <div class="mt-3 d-none text-muted small" id="non-cash-panel">
+                            <i class="bi bi-info-circle me-1"></i>Pembayaran QRIS atau kartu dianggap pas, tanpa kembalian.
                         </div>
 
                         <div class="small mt-3" id="payment-hint"></div>
@@ -412,7 +426,6 @@
         const grandTotalEl = document.getElementById('summary-grand-total');
         const discountInput = document.getElementById('discount');
         const paidInput = document.getElementById('paid');
-        const referenceInput = document.getElementById('reference');
         const changeEl = document.getElementById('change-amount');
         const cashPanel = document.getElementById('cash-panel');
         const nonCashPanel = document.getElementById('non-cash-panel');
@@ -518,8 +531,6 @@
                 hint = 'Diskon tidak boleh melebihi subtotal.';
             } else if (method === 'cash' && toNumber(paidInput.value) < total) {
                 hint = 'Uang yang diterima masih kurang dari grand total.';
-            } else if (method !== 'cash' && referenceInput.value.trim() === '') {
-                hint = 'Nomor referensi wajib diisi untuk pembayaran QRIS atau kartu.';
             }
 
             showHint(hint);
@@ -599,8 +610,6 @@
             // Input yang tidak dipakai dinonaktifkan supaya tidak ikut terkirim.
             paidInput.disabled = !isCash;
             paidInput.required = isCash;
-            referenceInput.disabled = isCash;
-            referenceInput.required = !isCash;
 
             updateSummary();
         }
@@ -679,7 +688,35 @@
 
         discountInput.addEventListener('input', updateSummary);
         paidInput.addEventListener('input', updateSummary);
-        referenceInput.addEventListener('input', updateSummary);
+
+        // Filter kategori: sembunyikan kartu barang yang kategorinya tidak dipilih.
+        // Barang yang tampil sudah disaring pencarian dari server, jadi keduanya bisa dipakai bersamaan.
+        const categoryFilter = document.getElementById('category-filter');
+        const categoryEmpty = document.getElementById('category-empty');
+
+        if (categoryFilter) {
+            categoryFilter.addEventListener('click', function (event) {
+                const pill = event.target.closest('[data-category-filter]');
+                if (!pill) return;
+
+                const selected = pill.dataset.categoryFilter;   // '' = Semua
+
+                categoryFilter.querySelectorAll('[data-category-filter]').forEach(function (button) {
+                    const active = button === pill;
+                    button.classList.toggle('btn-primary', active);
+                    button.classList.toggle('btn-outline-secondary', !active);
+                });
+
+                let visible = 0;
+                catalog.querySelectorAll('[data-product]').forEach(function (product) {
+                    const show = selected === '' || product.dataset.category === selected;
+                    product.classList.toggle('d-none', !show);
+                    if (show) visible++;
+                });
+
+                categoryEmpty.classList.toggle('d-none', visible > 0);
+            });
+        }
 
         methodInputs.forEach(function (input) {
             input.addEventListener('change', updatePaymentPanels);

@@ -121,10 +121,11 @@
                 <span>Kembalian</span>
                 <span>{{ number_format($sale->change_amount, 0, ',', '.') }}</span>
             </div>
-        @else
+        @elseif ($sale->payment_reference)
+            {{-- Referensi QRIS/kartu tidak wajib, jadi hanya dicetak kalau ada isinya --}}
             <div class="row">
                 <span>No. ref</span>
-                <span>{{ $sale->payment_reference ?? '-' }}</span>
+                <span>{{ $sale->payment_reference }}</span>
             </div>
         @endif
 

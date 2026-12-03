@@ -40,22 +40,24 @@ class PaymentMethodTest extends TestCase
         (new CashPayment())->validate(100000.0, 99999.0, null);
     }
 
-    // QRIS wajib punya nomor referensi.
-    public function test_qris_menolak_referensi_kosong(): void
+    // QRIS tidak wajib nomor referensi: tanpa referensi tetap diterima, kembalian 0.
+    public function test_qris_menerima_tanpa_referensi(): void
     {
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Nomor referensi pembayaran wajib diisi.');
+        $payment = new NonCashPayment();
 
-        (new NonCashPayment())->validate(100000.0, 100000.0, null);
+        $payment->validate(100000.0, 100000.0, null);
+
+        $this->assertEqualsWithDelta(0.0, $payment->change(100000.0, 100000.0), 0.001);
     }
 
-    // Kartu juga wajib punya nomor referensi.
-    public function test_card_menolak_referensi_kosong(): void
+    // Kartu juga tidak wajib nomor referensi, teks kosong pun diterima.
+    public function test_card_menerima_referensi_kosong(): void
     {
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Nomor referensi pembayaran wajib diisi.');
+        $payment = new NonCashPayment();
 
-        (new NonCashPayment())->validate(100000.0, 100000.0, '');
+        $payment->validate(100000.0, 100000.0, '');
+
+        $this->assertEqualsWithDelta(0.0, $payment->change(100000.0, 100000.0), 0.001);
     }
 
     // QRIS dengan referensi valid tidak menghasilkan kembalian.
