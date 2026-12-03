@@ -21,7 +21,8 @@ Route::post('pos', [\App\Http\Controllers\PosController::class, 'store'])->name(
 Route::get('/sales', [SaleController::class, 'index'])->name('sales.index');
 Route::get('/sales/{sale}', [SaleController::class, 'show'])->name('sales.show');
 Route::get('/sales/{sale}/receipt', [SaleController::class, 'receipt'])->name('sales.receipt');
-// Refund butuh password master. throttle:5,1 = maksimal 5 percobaan per menit, supaya password tidak bisa ditebak terus-menerus.
+// Refund khusus master, dikonfirmasi dengan password master yang sedang login. Admin yang mengakses langsung mendapat 403.
+// throttle:5,1 = maksimal 5 percobaan per menit, supaya password tidak bisa ditebak terus-menerus.
 Route::post('/sales/{sale}/refund', [SaleController::class, 'refund'])
     ->name('sales.refund')
-    ->middleware('throttle:5,1');
+    ->middleware(['role:master', 'throttle:5,1']);

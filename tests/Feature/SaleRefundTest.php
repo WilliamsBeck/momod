@@ -10,7 +10,7 @@ use App\Services\Stock\StockTransactionFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-// Menguji refund penjualan: butuh password master aktif, stok kembali, dan penjualan terhapus.
+// Menguji refund penjualan: khusus master, dikonfirmasi password sendiri, stok kembali, dan penjualan terhapus.
 class SaleRefundTest extends TestCase
 {
     use RefreshDatabase;
@@ -42,12 +42,12 @@ class SaleRefundTest extends TestCase
         ])->process();
     }
 
-    public function test_admin_refund_dengan_password_master_stok_kembali(): void
+    public function test_master_refund_dengan_password_sendiri_stok_kembali(): void
     {
         $sale = $this->sell();
         $this->assertEquals(7, $this->item->fresh()->stock);
 
-        $this->actingAs($this->admin)
+        $this->actingAs($this->master)
             ->post("/sales/{$sale->id}/refund", ['password' => 'rahasia-master', 'reason' => 'Barang salah ambil'])
             ->assertRedirect('/sales')
             ->assertSessionHas('success', "Penjualan {$sale->code} berhasil di-refund.");
@@ -58,38 +58,58 @@ class SaleRefundTest extends TestCase
         $this->assertDatabaseHas('stock_movements', ['type' => 'void', 'reference_code' => 'BATAL-' . $sale->code, 'qty_in' => 3]);
     }
 
-    public function test_password_admin_ditolak(): void
+    public function test_password_salah_ditolak(): void
     {
         $sale = $this->sell();
 
-        $this->actingAs($this->admin)
-            ->post("/sales/{$sale->id}/refund", ['password' => 'rahasia-admin'])
-            ->assertSessionHas('error', 'Password master salah.');
+        $this->actingAs($this->master)
+            ->post("/sales/{$sale->id}/refund", ['password' => 'salah'])
+            ->assertSessionHas('error', 'Password salah.');
 
         $this->assertDatabaseHas('sales', ['id' => $sale->id]);
         $this->assertEquals(7, $this->item->fresh()->stock);
     }
 
-    public function test_password_master_nonaktif_ditolak(): void
+    public function test_password_master_lain_ditolak(): void
     {
+        // Yang dicek hanya password user yang sedang login, bukan password master mana pun
+        User::create(['name' => 'Master Kedua', 'email' => 'master2@example.test', 'password' => 'rahasia-kedua', 'role' => 'master']);
         $sale = $this->sell();
-        $this->master->update(['is_active' => false]);
 
-        $this->actingAs($this->admin)
-            ->post("/sales/{$sale->id}/refund", ['password' => 'rahasia-master'])
-            ->assertSessionHas('error', 'Password master salah.');
+        $this->actingAs($this->master)
+            ->post("/sales/{$sale->id}/refund", ['password' => 'rahasia-kedua'])
+            ->assertSessionHas('error', 'Password salah.');
 
         $this->assertDatabaseHas('sales', ['id' => $sale->id]);
     }
 
-    public function test_halaman_detail_menampilkan_tombol_refund(): void
+    public function test_admin_tidak_boleh_refund_walau_tahu_password_master(): void
     {
         $sale = $this->sell();
 
         $this->actingAs($this->admin)
+            ->post("/sales/{$sale->id}/refund", ['password' => 'rahasia-master'])
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('sales', ['id' => $sale->id]);
+        $this->assertEquals(7, $this->item->fresh()->stock);
+    }
+
+    public function test_tombol_dan_modal_refund_hanya_untuk_master(): void
+    {
+        $sale = $this->sell();
+
+        $this->actingAs($this->master)
             ->get("/sales/{$sale->id}")
             ->assertOk()
-            ->assertSee('Password master')
+            ->assertSee('refund-modal', false)
+            ->assertSee('Masukkan password Anda untuk konfirmasi')
             ->assertDontSee('No. referensi');   // QRIS tanpa referensi: baris referensi tidak tampil
+
+        $this->actingAs($this->admin)
+            ->get("/sales/{$sale->id}")
+            ->assertOk()
+            ->assertDontSee('refund-modal', false)
+            ->assertDontSee('Masukkan password Anda untuk konfirmasi');
     }
 }
