@@ -3,9 +3,15 @@
 @section('title', $opname->code)
 
 @section('content')
-    @php $isFinal = $opname->status === 'final'; @endphp
+    @php
+        $isFinal = $opname->status === 'final';
+        $values = $opname->valueSummary();   // nilai sistem, fisik, dan selisih (jumlah x HPP)
+    @endphp
 
     <x-page-header :title="'Stock opname ' . $opname->code" :subtitle="$opname->category->name ?? 'Semua barang'">
+        @if (auth()->user()->isMaster())
+            <x-delete-button :action="route('opnames.destroy', $opname)" />
+        @endif
         <a href="{{ route('opnames.index') }}" class="btn btn-outline-secondary">Kembali</a>
     </x-page-header>
 
@@ -40,9 +46,39 @@
         </div>
     </div>
 
+    <div class="row g-3 mb-3">
+        <div class="col-md-4">
+            <div class="card h-100"><div class="card-body">
+                <div class="text-muted small">Total nilai stok sistem</div>
+                <div class="fs-5 fw-semibold">Rp {{ number_format($values['system'], 0, ',', '.') }}</div>
+            </div></div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100"><div class="card-body">
+                <div class="text-muted small">Total nilai fisik</div>
+                <div class="fs-5 fw-semibold">Rp {{ number_format($values['physical'], 0, ',', '.') }}</div>
+            </div></div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100"><div class="card-body">
+                <div class="text-muted small">Total nilai selisih</div>
+                <div class="fs-5 fw-semibold {{ $values['difference'] < 0 ? 'text-danger' : ($values['difference'] > 0 ? 'text-success' : '') }}">
+                    Rp {{ number_format($values['difference'], 0, ',', '.') }}
+                </div>
+            </div></div>
+        </div>
+    </div>
+    <p class="text-muted small mb-3">
+        @if ($isFinal)
+            Nilai memakai HPP yang tersimpan saat finalisasi.
+        @else
+            Nilai memakai HPP barang saat ini dan jumlah fisik yang sudah disimpan. Barang yang jumlah fisiknya belum diisi tidak ikut dihitung di nilai fisik dan selisih.
+        @endif
+    </p>
+
     @if ($isFinal)
         {{-- Sudah final: hanya dibaca --}}
-        @php $totalValue = $opname->items->sum(fn ($row) => $row->difference * $row->cost_price); @endphp
+        @php $totalValue = $values['difference']; @endphp
         <div class="card">
             <div class="card-header">Hasil opname ({{ $opname->items->count() }} barang)</div>
             <div class="table-responsive">

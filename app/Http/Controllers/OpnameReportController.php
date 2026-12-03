@@ -6,7 +6,7 @@ use App\Models\StockOpname;
 use App\Services\Export\PdfExporter;
 use Illuminate\Http\Request;
 
-// Laporan Hasil Opname: selisih hitung fisik dan nilainya untuk satu sesi opname yang sudah final.
+// Laporan Hasil Opname: nilai stok sistem, nilai fisik, dan selisihnya untuk satu sesi opname yang sudah final.
 // Kalau belum memilih sesi, yang ditampilkan sesi final terbaru.
 class OpnameReportController extends Controller
 {
@@ -31,10 +31,15 @@ class OpnameReportController extends Controller
         }
 
         $rows = [];
-        $summary = ['plus' => 0, 'minus' => 0, 'total' => 0];
+        $summary = ['system' => 0, 'physical' => 0, 'plus' => 0, 'minus' => 0, 'total' => 0];
 
         if ($opname) {
             $opname->load('items.item', 'user', 'finalizer');
+
+            // Total nilai stok sistem dan nilai fisik (jumlah x HPP tersimpan), dihitung di model
+            $values = $opname->valueSummary();
+            $summary['system'] = $values['system'];
+            $summary['physical'] = $values['physical'];
 
             foreach ($opname->items->sortBy('item.name') as $line) {
                 $value = $line->difference * $line->cost_price;
@@ -83,6 +88,8 @@ class OpnameReportController extends Controller
             . ', final ' . $opname->finalized_at->format('d/m/Y');
 
         $exporter = new PdfExporter($period, [
+            'Total nilai stok sistem' => $this->rupiah($summary['system']),
+            'Total nilai fisik' => $this->rupiah($summary['physical']),
             'Nilai selisih plus' => $this->rupiah($summary['plus']),
             'Nilai selisih minus' => $this->rupiah($summary['minus']),
             'Total nilai selisih' => $this->rupiah($summary['total']),

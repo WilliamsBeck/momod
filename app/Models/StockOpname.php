@@ -43,4 +43,26 @@ class StockOpname extends Model
     {
         return $this->hasMany(StockOpnameItem::class);
     }
+
+    // Total nilai stok sistem, nilai fisik, dan nilai selisih (jumlah x HPP).
+    // Draft memakai HPP barang saat ini, yang final memakai HPP yang tersimpan saat finalisasi.
+    // Baris draft yang jumlah fisiknya belum diisi tidak ikut dihitung di nilai fisik dan selisih.
+    // Pastikan relasi items.item sudah di-load.
+    public function valueSummary(): array
+    {
+        $summary = ['system' => 0, 'physical' => 0, 'difference' => 0];
+
+        foreach ($this->items as $row) {
+            $cost = $this->status === 'final' ? $row->cost_price : $row->item->avg_cost;
+
+            $summary['system'] += $row->system_qty * $cost;
+
+            if ($row->physical_qty !== null) {
+                $summary['physical'] += $row->physical_qty * $cost;
+                $summary['difference'] += ($row->physical_qty - $row->system_qty) * $cost;
+            }
+        }
+
+        return $summary;
+    }
 }
