@@ -23,8 +23,8 @@ class SaleRefundTest extends TestCase
     {
         parent::setUp();
 
-        $this->master = User::create(['name' => 'Master Toko', 'email' => 'master@example.test', 'password' => 'rahasia-master', 'role' => 'master']);
-        $this->admin = User::create(['name' => 'Admin Toko', 'email' => 'admin@example.test', 'password' => 'rahasia-admin', 'role' => 'admin']);
+        $this->master = User::create(['name' => 'Master Toko', 'username' => 'master', 'email' => 'master@example.test', 'password' => 'rahasia-master', 'role' => 'master']);
+        $this->admin = User::create(['name' => 'Admin Toko', 'username' => 'admin', 'email' => 'admin@example.test', 'password' => 'rahasia-admin', 'role' => 'admin']);
 
         $category = Category::create(['name' => 'Semen & Pasir']);
         $this->item = Item::create([
@@ -73,7 +73,7 @@ class SaleRefundTest extends TestCase
     public function test_password_master_lain_ditolak(): void
     {
         // Yang dicek hanya password user yang sedang login, bukan password master mana pun
-        User::create(['name' => 'Master Kedua', 'email' => 'master2@example.test', 'password' => 'rahasia-kedua', 'role' => 'master']);
+        User::create(['name' => 'Master Kedua', 'username' => 'master2', 'email' => 'master2@example.test', 'password' => 'rahasia-kedua', 'role' => 'master']);
         $sale = $this->sell();
 
         $this->actingAs($this->master)

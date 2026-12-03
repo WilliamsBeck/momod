@@ -116,7 +116,7 @@ class SaleController extends Controller
 
         // Tabel sales tidak punya kolom alasan, jadi siapa dan kenapa refund dicatat di log Laravel (storage/logs)
         Log::info("Refund {$sale->code}", [
-            'oleh'   => $request->user()->email,
+            'oleh'   => $request->user()->username,
             'alasan' => $data['reason'] ?? '-',
         ]);
 

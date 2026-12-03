@@ -31,14 +31,14 @@ class StoreIdentityTest extends TestCase
     {
         $this->get('/login')->assertSee('PT Uji Jaya');
 
-        $master = User::create(['name' => 'Master Toko', 'email' => 'master@example.test', 'password' => 'password', 'role' => 'master']);
+        $master = User::create(['name' => 'Master Toko', 'username' => 'master', 'email' => 'master@example.test', 'password' => 'password', 'role' => 'master']);
         $this->actingAs($master)->get('/dashboard')
             ->assertSee('<div class="brand-sub">PT Uji Jaya</div>', false);
     }
 
     public function test_struk_berisi_nama_alamat_telepon_dan_penutup(): void
     {
-        $admin = User::create(['name' => 'Admin Toko', 'email' => 'admin@example.test', 'password' => 'password', 'role' => 'admin']);
+        $admin = User::create(['name' => 'Admin Toko', 'username' => 'admin', 'email' => 'admin@example.test', 'password' => 'password', 'role' => 'admin']);
         $category = Category::create(['name' => 'Semen & Pasir']);
         $item = Item::create([
             'code' => 'BRG-0001', 'name' => 'Semen Portland 50 kg', 'category_id' => $category->id, 'unit' => 'sak',

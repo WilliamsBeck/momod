@@ -24,7 +24,7 @@ class PurchaseDestroyTest extends TestCase
     {
         parent::setUp();
 
-        $this->master = User::create(['name' => 'Master Toko', 'email' => 'master@example.test', 'password' => 'password', 'role' => 'master']);
+        $this->master = User::create(['name' => 'Master Toko', 'username' => 'master', 'email' => 'master@example.test', 'password' => 'password', 'role' => 'master']);
         $category = Category::create(['name' => 'Semen & Pasir']);
 
         // Stok awal 20 dengan HPP 65.000
@@ -66,7 +66,7 @@ class PurchaseDestroyTest extends TestCase
     public function test_admin_tidak_bisa_menghapus_pembelian(): void
     {
         $purchase = $this->purchase();
-        $admin = User::create(['name' => 'Admin Toko', 'email' => 'admin@example.test', 'password' => 'password', 'role' => 'admin']);
+        $admin = User::create(['name' => 'Admin Toko', 'username' => 'admin', 'email' => 'admin@example.test', 'password' => 'password', 'role' => 'admin']);
 
         $this->actingAs($admin)->delete("/purchases/{$purchase->id}")->assertForbidden();
         $this->assertDatabaseHas('purchases', ['id' => $purchase->id]);

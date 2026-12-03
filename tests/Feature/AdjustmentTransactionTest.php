@@ -28,7 +28,7 @@ class AdjustmentTransactionTest extends TestCase
     {
         parent::setUp();
 
-        $this->admin = User::create(['name' => 'Admin Toko', 'email' => 'admin@example.test', 'password' => 'password', 'role' => 'admin']);
+        $this->admin = User::create(['name' => 'Admin Toko', 'username' => 'admin', 'email' => 'admin@example.test', 'password' => 'password', 'role' => 'admin']);
         $category = Category::create(['name' => 'Semen & Pasir']);
         $this->item = Item::create([
             'code' => 'BRG-0001', 'name' => 'Semen Portland 50 kg', 'category_id' => $category->id, 'unit' => 'sak',
@@ -104,7 +104,7 @@ class AdjustmentTransactionTest extends TestCase
 
     private function master(): User
     {
-        return User::create(['name' => 'Pemilik', 'email' => 'master@example.test', 'password' => 'password', 'role' => 'master']);
+        return User::create(['name' => 'Pemilik', 'username' => 'master', 'email' => 'master@example.test', 'password' => 'password', 'role' => 'master']);
     }
 
     public function test_master_menghapus_penyesuaian_stok_dikembalikan_dan_foto_dihapus(): void

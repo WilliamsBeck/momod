@@ -33,8 +33,8 @@ class DummyTransactionSeeder extends Seeder
         mt_srand(2026);
 
         $this->today = Carbon::today();
-        $this->master = User::where('email', 'master@momod.test')->firstOrFail();
-        $this->admin = User::where('email', 'admin@momod.test')->firstOrFail();
+        $this->master = User::where('username', 'master')->firstOrFail();
+        $this->admin = User::where('username', 'admin')->firstOrFail();
 
         // 30 hari lalu: isi stok semua barang
         $this->purchaseAllItems();
