@@ -126,9 +126,32 @@ class DashboardPageTest extends TestCase
             $response = $this->actingAs($user)->get('/dashboard');
 
             $response->assertOk();
-            $response->assertSee('stock-movement-chart', false);
+            $response->assertSee('sales-chart', false);
             $response->assertSee('chart.umd.min.js', false);
+            $response->assertSee('Penjualan 30 hari terakhir');
+            $this->assertCount(30, $response->viewData('salesChart'));
         }
+    }
+
+    public function test_grafik_admin_tanpa_omzet_master_dengan_omzet(): void
+    {
+        $admin = $this->createUser('admin');
+        $master = $this->createUser('master');
+        $this->createTodaySale($admin, $this->createItem(), 1, 70000);
+
+        // Admin: data grafik tidak berisi revenue, ringkasan hanya jumlah nota
+        $adminChart = $this->actingAs($admin)->get('/dashboard')->viewData('salesChart');
+        $this->assertArrayNotHasKey('revenue', $adminChart[29]);
+        $this->assertSame(1, $adminChart[29]['count']);
+        $this->actingAs($admin)->get('/dashboard')
+            ->assertDontSee('"revenue"', false)
+            ->assertDontSee('Omzet <strong>', false);
+
+        // Master: omzet ada di data grafik dan ringkasan kepala kartu
+        $response = $this->actingAs($master)->get('/dashboard');
+        $this->assertSame(70000.0, $response->viewData('salesChart')[29]['revenue']);
+        $response->assertSee('"revenue"', false);
+        $response->assertSeeInOrder(['Penjualan 30 hari terakhir', '1</strong> nota', 'Omzet <strong>Rp 70.000'], false);
     }
 
     public function test_tabel_barang_menipis_menautkan_ke_kartu_stok(): void

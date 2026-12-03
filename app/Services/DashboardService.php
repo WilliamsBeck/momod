@@ -6,7 +6,6 @@ use App\Models\Item;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\StockAdjustmentItem;
-use App\Models\StockMovement;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -81,29 +80,31 @@ class DashboardService
         return $margin - $discount;
     }
 
-    // 7 hari kalender terakhir termasuk hari ini. Hari tanpa pergerakan tetap
-    // dikembalikan dengan nilai 0 supaya grafik selalu punya 7 titik.
-    public function movementsLast7Days(): array
+    // Penjualan 30 hari kalender terakhir (29 hari lalu sampai hari ini), dari tabel sales berdasarkan sale_date.
+    // Hari tanpa penjualan tetap dikembalikan dengan nilai 0 supaya grafik selalu punya 30 titik.
+    // Setiap baris: ['date' => '2026-11-04', 'label' => '4 Nov', 'revenue' => 1250000.0, 'count' => 12]
+    public function salesLast30Days(): array
     {
         $today = Carbon::today();
+        $start = $today->copy()->subDays(29);
 
-        $rows = StockMovement::query()
-            ->whereBetween('created_at', [$today->copy()->subDays(6)->startOfDay(), $today->copy()->endOfDay()])
-            ->selectRaw('date(created_at) as movement_date, sum(qty_in) as total_in, sum(qty_out) as total_out')
-            ->groupByRaw('date(created_at)')
+        $rows = Sale::query()
+            ->whereBetween('sale_date', [$start->copy()->startOfDay(), $today->copy()->endOfDay()])
+            ->selectRaw('date(sale_date) as day, sum(grand_total) as revenue, count(*) as sale_count')
+            ->groupByRaw('date(sale_date)')
             ->get()
-            ->keyBy('movement_date');
+            ->keyBy('day');
 
         $days = [];
-        for ($i = 6; $i >= 0; $i--) {
+        for ($i = 29; $i >= 0; $i--) {
             $date = $today->copy()->subDays($i);
             $row = $rows->get($date->toDateString());
 
             $days[] = [
                 'date' => $date->toDateString(),
-                'label' => $date->format('d/m'),
-                'qty_in' => (float) ($row->total_in ?? 0),
-                'qty_out' => (float) ($row->total_out ?? 0),
+                'label' => $date->locale('id')->translatedFormat('j M'),   // 4 Nov, 3 Des
+                'revenue' => (float) ($row->revenue ?? 0),
+                'count' => (int) ($row->sale_count ?? 0),
             ];
         }
 

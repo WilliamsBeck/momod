@@ -369,10 +369,32 @@ body {
     color: var(--muted);
 }
 
-/* Tinggi grafik diatur di sini, bukan di atribut style */
+/* Tinggi grafik diatur di sini, bukan di atribut style. Lebarnya mengikuti kartu. */
 .chart-box {
     position: relative;
-    height: 320px;
+    height: 300px;
+}
+
+/* Kepala kartu grafik: judul di kiri, ringkasan kecil di kanan (turun ke bawah di layar sempit) */
+.chart-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+}
+
+.chart-summary {
+    display: flex;
+    gap: 1rem;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--muted);
+}
+
+.chart-summary strong {
+    color: var(--text);
+    font-weight: 700;
 }
 
 /* ---------- Kartu angka ringkasan (komponen x-stat-card) ---------- */
@@ -460,10 +482,6 @@ body {
 @media (max-width: 767.98px) {
     .content {
         padding: 1.25rem 1rem 2rem;
-    }
-
-    .chart-box {
-        height: 240px;
     }
 
     .stat-card .stat-value {

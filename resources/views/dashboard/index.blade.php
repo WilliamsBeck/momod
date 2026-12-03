@@ -57,14 +57,22 @@
         </div>
     </section>
 
-    {{-- Grafik dan dua tabel memakai judul bagian dan kepala kartu yang sama gayanya --}}
+    {{-- Grafik penjualan 30 hari. Master: omzet (batang) dan jumlah nota (garis). Admin: jumlah nota saja. --}}
     <section class="dashboard-section">
-        <h2 class="section-title">Pergerakan barang</h2>
+        <h2 class="section-title">Tren penjualan</h2>
         <div class="card">
-            <div class="card-header card-header-icon"><i class="bi bi-activity"></i>Barang masuk dan keluar 7 hari terakhir</div>
+            <div class="card-header chart-header">
+                <span class="card-header-icon"><i class="bi bi-bar-chart-line"></i>Penjualan 30 hari terakhir</span>
+                <span class="chart-summary">
+                    <span><strong>{{ number_format(collect($salesChart)->sum('count'), 0, ',', '.') }}</strong> nota</span>
+                    @if ($isMaster)
+                        <span>Omzet <strong>{{ $rupiah(collect($salesChart)->sum('revenue')) }}</strong></span>
+                    @endif
+                </span>
+            </div>
             <div class="card-body">
                 <div class="chart-box">
-                    <canvas id="stock-movement-chart"></canvas>
+                    <canvas id="sales-chart"></canvas>
                 </div>
             </div>
         </div>
@@ -160,45 +168,85 @@
         <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
         <script>
             document.addEventListener('DOMContentLoaded', function () {
-                const canvas = document.getElementById('stock-movement-chart');
+                const canvas = document.getElementById('sales-chart');
                 if (!canvas) return;
 
-                const movements = @json($movements);
+                // Untuk admin, data dari controller tidak berisi revenue sama sekali
+                const days = @json($salesChart);
+                const isMaster = @json($isMaster);
+
+                // Warna mengikuti aksen biru di public/css/app.css
+                const styles = getComputedStyle(document.documentElement);
+                const accent = styles.getPropertyValue('--accent').trim() || '#2f5bd3';
+                const accentRgb = styles.getPropertyValue('--bs-primary-rgb').trim() || '47, 91, 211';
+
+                const rupiah = value => 'Rp ' + Number(value).toLocaleString('id-ID', { maximumFractionDigits: 0 });
+                // Sumbu kiri dibuat ringkas: Rp 1,2 jt
+                const shortRupiah = value => 'Rp ' + new Intl.NumberFormat('id-ID', { notation: 'compact', maximumFractionDigits: 1 }).format(value);
+                // Di layar sempit label tanggal dikurangi supaya tidak menumpuk
+                const tickLimit = width => width < 576 ? 6 : 10;
+
+                const countLine = {
+                    type: 'line',
+                    label: 'Nota',
+                    data: days.map(day => day.count),
+                    borderColor: accent,
+                    backgroundColor: isMaster ? accent : `rgba(${accentRgb}, 0.12)`,
+                    borderWidth: 2,
+                    pointRadius: 2,
+                    pointHoverRadius: 4,
+                    tension: 0.3,
+                    fill: !isMaster,
+                    yAxisID: isMaster ? 'yCount' : 'y',
+                    order: 0,   // garis digambar di atas batang
+                };
+
+                const datasets = isMaster
+                    ? [{
+                        type: 'bar',
+                        label: 'Omzet',
+                        data: days.map(day => day.revenue),
+                        backgroundColor: `rgba(${accentRgb}, 0.25)`,
+                        hoverBackgroundColor: `rgba(${accentRgb}, 0.4)`,
+                        borderRadius: 4,
+                        yAxisID: 'y',
+                        order: 1,
+                    }, countLine]
+                    : [countLine];
+
+                const scales = {
+                    x: {
+                        grid: { display: false },
+                        ticks: { autoSkip: true, maxRotation: 0, maxTicksLimit: tickLimit(canvas.parentElement.clientWidth) },
+                    },
+                    y: isMaster
+                        ? { position: 'left', beginAtZero: true, ticks: { callback: shortRupiah } }
+                        : { beginAtZero: true, ticks: { precision: 0 } },
+                };
+                if (isMaster) {
+                    // Sumbu kanan untuk jumlah nota. Garis bantunya tidak digambar supaya tidak dobel.
+                    scales.yCount = { position: 'right', beginAtZero: true, ticks: { precision: 0 }, grid: { drawOnChartArea: false } };
+                }
 
                 new Chart(canvas, {
-                    type: 'line',
-                    data: {
-                        labels: movements.map(row => row.label),
-                        datasets: [
-                            {
-                                label: 'Masuk',
-                                data: movements.map(row => row.qty_in),
-                                borderColor: '#198754',
-                                backgroundColor: 'rgba(25, 135, 84, 0.12)',
-                                borderWidth: 2,
-                                tension: 0.3,
-                                fill: true,
-                            },
-                            {
-                                label: 'Keluar',
-                                data: movements.map(row => row.qty_out),
-                                borderColor: '#dc3545',
-                                backgroundColor: 'rgba(220, 53, 69, 0.12)',
-                                borderWidth: 2,
-                                tension: 0.3,
-                                fill: true,
-                            },
-                        ],
-                    },
+                    data: { labels: days.map(day => day.label), datasets: datasets },
                     options: {
                         responsive: true,
                         maintainAspectRatio: false,
                         interaction: { mode: 'index', intersect: false },
-                        scales: {
-                            y: {
-                                beginAtZero: true,
-                                ticks: { precision: 0 },
+                        scales: scales,
+                        plugins: {
+                            legend: { display: isMaster },
+                            tooltip: {
+                                callbacks: {
+                                    label: ctx => ctx.dataset.label === 'Omzet'
+                                        ? 'Omzet: ' + rupiah(ctx.parsed.y)
+                                        : 'Nota: ' + ctx.parsed.y,
+                                },
                             },
+                        },
+                        onResize: (chart, size) => {
+                            chart.options.scales.x.ticks.maxTicksLimit = tickLimit(size.width);
                         },
                     },
                 });
