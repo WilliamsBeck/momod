@@ -127,6 +127,11 @@ class OpnameController extends Controller
     // Yang sudah final, selisihnya dibalik dulu lewat StockReversal (delta = -selisih per barang).
     public function destroy(Request $request, StockOpname $opname)
     {
+        // BR-19: opname final hanya boleh dihapus kalau itu yang terakhir dan belum ada mutasi sesudahnya
+        if (! $opname->canBeDeleted()) {
+            return back()->with('error', 'Stock opname tidak bisa dihapus karena sudah ada transaksi setelahnya. Buat opname baru atau penyesuaian stok untuk koreksi.');
+        }
+
         $opname->load('items');
 
         // Barang tanpa selisih tidak mengubah stok, jadi tidak perlu dibalik

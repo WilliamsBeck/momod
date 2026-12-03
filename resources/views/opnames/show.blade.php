@@ -9,7 +9,10 @@
     @endphp
 
     <x-page-header :title="'Stock opname ' . $opname->code" :subtitle="$opname->category->name ?? 'Semua barang'">
-        @if (auth()->user()->isMaster())
+        {{-- BR-19: opname final hanya bisa dihapus kalau itu yang terakhir dan belum ada mutasi sesudahnya --}}
+        @if (! $opname->canBeDeleted())
+            <x-locked-badge text="Terkunci, sudah ada transaksi setelah opname ini" />
+        @elseif (auth()->user()->isMaster())
             <x-delete-button :action="route('opnames.destroy', $opname)" />
         @endif
         <a href="{{ route('opnames.index') }}" class="btn btn-outline-secondary">Kembali</a>
