@@ -63,6 +63,8 @@
                 <span class="brand-mark">M</span>
                 <div>
                     <div class="brand-name">MOMOD</div>
+                    {{-- Nama perusahaan dari config/store.php (diisi lewat STORE_NAME di .env) --}}
+                    <div class="brand-sub">{{ config('store.name') }}</div>
                 </div>
                 <button type="button" class="btn-close d-lg-none ms-auto" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Tutup"></button>
             </div>

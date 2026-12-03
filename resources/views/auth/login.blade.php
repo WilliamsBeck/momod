@@ -21,7 +21,7 @@
                 <span class="brand-mark">M</span>
                 <div>
                     <div class="brand-name">MOMOD</div>
-                    <div class="brand-sub">Toko Bangunan XYZ</div>
+                    <div class="brand-sub">{{ config('store.name') }}</div>
                 </div>
             </div>
 
