@@ -572,7 +572,7 @@ public function store(Request $request)
 
 ## 4.5 Pembatalan transaksi
 
-Transaksi yang boleh dibatalkan: pembelian dihapus (khusus master), penjualan di-refund (butuh password master), penyesuaian stok dihapus (khusus master), dan stock opname dihapus (khusus master). Draft opname belum mengubah stok, jadi langsung dihapus tanpa StockReversal. Semua pembatalan ini tunduk pada kunci periode BR-19 (bagian 4.6).
+Transaksi yang boleh dibatalkan: pembelian dihapus (khusus master), penjualan di-refund (khusus master, dikonfirmasi dengan password master yang sedang login), penyesuaian stok dihapus (khusus master), dan stock opname dihapus (khusus master). Draft opname belum mengubah stok, jadi langsung dihapus tanpa StockReversal. Semua pembatalan ini tunduk pada kunci periode BR-19 (bagian 4.6).
 
 Pembatalan tidak menghapus jejak di kartu stok. Kelas StockReversal mengubah stok ke arah sebaliknya, lalu mencatat baris baru di stock_movements dengan type `void` (tampil sebagai "Pembatalan") dan kode `BATAL-<kode dokumen>`. Setelah itu controller menghapus dokumen dan barisnya.
 
@@ -635,7 +635,8 @@ DB::transaction(function () use ($request, $purchase) {
     $purchase->delete();
 });
 
-// SaleController@refund: stok dikembalikan, HPP tidak berubah
+// SaleController@refund (khusus master, route role:master): password dicek dengan
+// Hash::check($request->password, $request->user()->password). Stok dikembalikan, HPP tidak berubah.
 StockReversal::run($request->user(), $sale->code, $sale->items->map(fn ($line) => [
     'item_id' => $line->item_id,
     'delta'   => $line->quantity,
@@ -701,7 +702,7 @@ Tempat pemakaiannya:
 | Tempat | Cara |
 |---|---|
 | PurchaseController@destroy | PeriodLock::ensureOpen($purchase->purchase_date, 'Pembelian') sebelum StockReversal, InvalidArgumentException ditangkap jadi pesan error |
-| SaleController@refund | PeriodLock::ensureOpen($sale->sale_date, 'Penjualan') sebelum mengecek password master |
+| SaleController@refund | PeriodLock::ensureOpen($sale->sale_date, 'Penjualan') sebelum mengecek password master yang sedang login |
 | AdjustmentController@destroy | PeriodLock::ensureOpen($adjustment->adjustment_date, 'Penyesuaian') |
 | PurchaseController@store | aturan validasi after:lockedUntil() untuk purchase_date |
 | AdjustmentController@store | aturan validasi after_or_equal: hari setelah kunci. Penyesuaian bertanggal hari ini selalu boleh, karena jamnya jam simpan (pasti setelah opname) |

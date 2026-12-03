@@ -34,14 +34,30 @@ Jangan pakai (terlalu advance untuk mata kuliah ini):
 ## Aturan bisnis yang tidak boleh dilanggar
 - Stok barang HANYA berubah lewat kelas transaksi di app/Services/Stock (PurchaseTransaction, SaleTransaction, AdjustmentTransaction, OpnameTransaction). Controller tidak boleh mengubah $item->stock langsung. Form barang tidak punya input stok.
 - Setiap perubahan stok dicatat di tabel stock_movements lewat StockMovement::record(). Kelas transaksi sudah melakukannya.
-- Stok tidak boleh negatif. Transaksi yang tersimpan tidak bisa diedit atau dihapus, kecuali hapus pembelian (khusus master), refund penjualan (dengan password master), hapus penyesuaian (khusus master), dan hapus stock opname (khusus master; draft langsung dihapus). Semuanya lewat StockReversal, yang mencatat kartu stok dengan type void ("Pembatalan") dan kode BATAL-<kode dokumen>.
+- Stok tidak boleh negatif. Transaksi yang tersimpan tidak bisa diedit atau dihapus, kecuali hapus pembelian (khusus master), refund penjualan (khusus master, konfirmasi password sendiri), hapus penyesuaian (khusus master), dan hapus stock opname (khusus master; draft langsung dihapus). Semuanya lewat StockReversal, yang mencatat kartu stok dengan type void ("Pembatalan") dan kode BATAL-<kode dokumen>.
 - BR-19 (kunci periode setelah stock opname): transaksi bertanggal sebelum atau sama dengan finalisasi stock opname terakhir tidak bisa dibuat, dihapus, atau di-refund. Koreksinya lewat penyesuaian stok bertanggal hari ini. Cek lewat app/Support/PeriodLock (lockedUntil, isLocked, ensureOpen). Stock opname final hanya bisa dihapus kalau itu opname terakhir dan barangnya belum ada mutasi sesudahnya (StockOpname::canBeDeleted()).
 - HPP memakai rata-rata tertimbang (HppCalculator::newAverage), hanya berubah saat pembelian.
 - Setiap baris transaksi menyimpan harga dan cost_price saat itu.
 - Jumlah dan stok bertipe decimal 2 angka di belakang koma. Uang decimal(15,2).
 - Kode dokumen dibuat sistem: BRG-0001, PB-/PJ-/PY-/SO-YYYYMMDD-001 lewat CodeGenerator.
 - Penjualan tanpa data customer. Pembayaran: cash (ada kembalian), qris dan card (nomor referensi tidak wajib dan tidak ditampilkan di POS, kembalian 0).
-- Role: master (pemilik toko, akses penuh) dan admin (karyawan). Halaman khusus master memakai middleware role:master. Di view cek dengan auth()->user()->isMaster(). Akun seeder: master@momod.test dan admin@momod.test, password "password".
+- Role: master (pemilik toko, akses penuh) dan admin (karyawan). Halaman khusus master memakai middleware role:master. Di view cek dengan auth()->user()->isMaster(). Akun seeder: master@momod.test dan admin@momod.test, password "password". Rincian per fitur ada di tabel Hak akses di bawah.
+
+## Hak akses
+| Fitur | Master | Admin |
+|---|---|---|
+| Dashboard | Semua kartu dan grafik omzet/laba kotor | Kartu stok dan jumlah nota, tanpa angka keuangan dan grafik |
+| Data Master (barang, kategori, supplier) | Ya | Ya |
+| Kelola Satuan, Kelola Alasan, Pengguna | Ya | Tidak |
+| POS dan riwayat penjualan | Ya | Ya |
+| Refund penjualan | Ya, konfirmasi dengan password sendiri | Tidak (route role:master, 403) |
+| Pembelian | Buat dan hapus | Buat saja |
+| Stok Barang, Kartu Stok | Ya, termasuk ubah stok minimum | Ya, stok minimum hanya dilihat |
+| Penyesuaian Stok | Buat dan hapus | Buat saja |
+| Stock Opname | Buat, isi, finalisasi, hapus | Buat dan isi jumlah fisik |
+| Laporan penjualan dan pembelian | Ya | Ya |
+| Laporan stok | Ya, dengan HPP dan nilai stok | Ya, tanpa HPP, nilai, subtotal, dan total nilai |
+| Laporan laba kotor, kerugian, hasil opname | Ya | Tidak (route role:master, 403) |
 
 ## Database (16 tabel)
 users, categories, suppliers, adjustment_reasons, units, items,
@@ -74,7 +90,7 @@ Hanya ubah file milik sendiri. Kalau perlu perubahan di file orang lain, minta p
 - Lead (Williams): app/Contracts (kecuali PaymentMethodInterface), app/Services/Stock (kecuali Adjustment dan Sale), app/Support, app/Exceptions, HppCalculator, RoleMiddleware, database/migrations, app/Models, database/seeders (data dasar), database/data, layouts, components (kecuali transaction-lines, search, sort-link), auth, categories, items, units (Kelola Satuan), purchases, opnames, users, ReportController dan views reports (menu laporan dan template PDF), laporan stok dan opname, routes/web.php
 - Dev A (Gilbert): SaleTransaction, PaymentMethodInterface, app/Services/Payment, LowStockNotifier, LowStockAlert, DummyTransactionSeeder, views pos, notifications, stocks (Stok Barang), stock-cards (Kartu Stok), StockController, StockCardController, laporan laba kotor dan kerugian
 - Dev B (Ruben): AdjustmentTransaction, app/Services/Export, DashboardService, components transaction-lines, search, dan sort-link, views suppliers, sales (riwayat dan struk), adjustments, adjustment-reasons, dashboard, cetak nota, laporan penjualan dan pembelian
-- File route: routes/master.php (Data Master), routes/transaksi.php (pembelian, POS, riwayat penjualan dan struk), routes/stok.php (stok barang, kartu stok, penyesuaian, opname), routes/laporan.php (semua laporan, khusus master; nama route laporan lihat ReportController). Setiap orang hanya menambah route modulnya sendiri di blok yang diberi komentar nama pemilik.
+- File route: routes/master.php (Data Master), routes/transaksi.php (pembelian, POS, riwayat penjualan dan struk), routes/stok.php (stok barang, kartu stok, penyesuaian, opname), routes/laporan.php (semua laporan; penjualan, pembelian, dan stok untuk semua user, laba kotor, kerugian, dan hasil opname khusus master; nama route laporan lihat ReportController). Setiap orang hanya menambah route modulnya sendiri di blok yang diberi komentar nama pemilik.
 
 ## Cara kerja dengan AI
 1. Satu sesi AI = satu kartu Trello. Kerja selalu di branch nama sendiri: williams, gilbert, atau ruben.
