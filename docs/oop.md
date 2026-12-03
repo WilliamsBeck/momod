@@ -16,7 +16,7 @@ Karena tiap modul punya tabel sendiri, nama kelas transaksi diberi akhiran Trans
 | Polymorphism (overriding) | Tiap turunan punya createHeader(), createLine(), dan apply() sendiri; CashPayment dan NonCashPayment punya change() berbeda; PdfExporter dan ExcelExporter punya download() berbeda |
 | Encapsulation | Properti private di AbstractStockTransaction, diakses lewat getter protected |
 | Constructor | Semua kelas transaksi menerima user, daftar barang, dan catatan lewat constructor |
-| Static method | CodeGenerator::next(), HppCalculator::newAverage(), HppCalculator::reverseAverage(), StockReversal::run(), StockMovement::record(), StockTransactionFactory::make(), PaymentFactory::make() |
+| Static method | CodeGenerator::next(), HppCalculator::newAverage(), HppCalculator::reverseAverage(), StockReversal::run(), PeriodLock::ensureOpen(), StockMovement::record(), StockTransactionFactory::make(), PaymentFactory::make() |
 | Exception | InsufficientStockException, InvalidOpnameException, ditangkap dengan try-catch di controller |
 | Namespace | App\Contracts, App\Services\Stock, App\Services\Payment, App\Support, App\Exceptions |
 
@@ -572,7 +572,7 @@ public function store(Request $request)
 
 ## 4.5 Pembatalan transaksi
 
-Transaksi yang boleh dibatalkan: pembelian dihapus (khusus master), penjualan di-refund (butuh password master), penyesuaian stok dihapus (khusus master), dan stock opname dihapus (khusus master). Draft opname belum mengubah stok, jadi langsung dihapus tanpa StockReversal.
+Transaksi yang boleh dibatalkan: pembelian dihapus (khusus master), penjualan di-refund (butuh password master), penyesuaian stok dihapus (khusus master), dan stock opname dihapus (khusus master). Draft opname belum mengubah stok, jadi langsung dihapus tanpa StockReversal. Semua pembatalan ini tunduk pada kunci periode BR-19 (bagian 4.6).
 
 Pembatalan tidak menghapus jejak di kartu stok. Kelas StockReversal mengubah stok ke arah sebaliknya, lalu mencatat baris baru di stock_movements dengan type `void` (tampil sebagai "Pembatalan") dan kode `BATAL-<kode dokumen>`. Setelah itu controller menghapus dokumen dan barisnya.
 
@@ -657,3 +657,78 @@ StockReversal::run($request->user(), $opname->code, $opname->items->filter(fn ($
 ```
 
 Kalau stok tidak cukup untuk dibatalkan (misalnya barang pembelian, tambahan penyesuaian, atau kelebihan opname itu sudah terjual), StockReversal melempar InsufficientStockException dan semua perubahan dibatalkan.
+
+## 4.6 Kunci periode setelah stock opname (BR-19)
+
+Stok yang sudah dihitung fisik dan difinalisasi dianggap benar. Karena itu transaksi bertanggal sebelum atau sama dengan finalisasi stock opname terakhir tidak bisa dibuat, dihapus, atau di-refund. Kalau ternyata ada kesalahan di periode itu, koreksinya lewat penyesuaian stok bertanggal hari ini, bukan dengan mengubah transaksi lama.
+
+Aturannya dipusatkan di satu kelas dengan static method, app/Support/PeriodLock:
+
+```php
+namespace App\Support;
+
+class PeriodLock
+{
+    // Waktu finalisasi stock opname final yang paling baru, atau null kalau belum ada
+    public static function lockedUntil(): ?Carbon
+    {
+        $finalizedAt = StockOpname::where('status', 'final')->max('finalized_at');
+
+        return $finalizedAt ? Carbon::parse($finalizedAt) : null;
+    }
+
+    public static function isLocked(Carbon $date): bool
+    {
+        $lockedUntil = self::lockedUntil();
+
+        return $lockedUntil !== null && $date->lessThanOrEqualTo($lockedUntil);
+    }
+
+    public static function ensureOpen(Carbon $date, string $label): void
+    {
+        if (self::isLocked($date)) {
+            throw new InvalidArgumentException(
+                "{$label} tanggal {$date->format('d/m/Y')} sudah terkunci oleh stock opname "
+                . self::lockedUntil()->format('d/m/Y') . '. Buat penyesuaian stok untuk koreksi.'
+            );
+        }
+    }
+}
+```
+
+Tempat pemakaiannya:
+
+| Tempat | Cara |
+|---|---|
+| PurchaseController@destroy | PeriodLock::ensureOpen($purchase->purchase_date, 'Pembelian') sebelum StockReversal, InvalidArgumentException ditangkap jadi pesan error |
+| SaleController@refund | PeriodLock::ensureOpen($sale->sale_date, 'Penjualan') sebelum mengecek password master |
+| AdjustmentController@destroy | PeriodLock::ensureOpen($adjustment->adjustment_date, 'Penyesuaian') |
+| PurchaseController@store | aturan validasi after:lockedUntil() untuk purchase_date |
+| AdjustmentController@store | aturan validasi after_or_equal: hari setelah kunci. Penyesuaian bertanggal hari ini selalu boleh, karena jamnya jam simpan (pasti setelah opname) |
+| Detail pembelian, penjualan, penyesuaian | kalau isLocked(), tombol Hapus atau Refund diganti komponen x-locked-badge "Terkunci (opname dd/mm/yyyy)" |
+
+Stock opname sendiri punya syarat hapus di model, StockOpname::canBeDeleted():
+
+```php
+public function canBeDeleted(): bool
+{
+    if ($this->status !== 'final') {
+        return true;   // draft belum mengubah stok
+    }
+
+    // (a) tidak ada opname final yang lebih baru
+    $hasNewerOpname = static::where('status', 'final')
+        ->where('finalized_at', '>', $this->finalized_at)
+        ->exists();
+    if ($hasNewerOpname) {
+        return false;
+    }
+
+    // (b) barang-barang opname ini belum punya mutasi stok setelah finalisasi
+    return ! StockMovement::whereIn('item_id', $this->items()->select('item_id'))
+        ->where('created_at', '>', $this->finalized_at)
+        ->exists();
+}
+```
+
+OpnameController@destroy menolak dengan pesan "Stock opname tidak bisa dihapus karena sudah ada transaksi setelahnya. Buat opname baru atau penyesuaian stok untuk koreksi." kalau canBeDeleted() false. Di detail opname, tombol Hapus hanya tampil kalau canBeDeleted() true; kalau tidak, tampil badge "Terkunci, sudah ada transaksi setelah opname ini".

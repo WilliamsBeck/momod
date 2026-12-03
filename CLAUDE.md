@@ -35,6 +35,7 @@ Jangan pakai (terlalu advance untuk mata kuliah ini):
 - Stok barang HANYA berubah lewat kelas transaksi di app/Services/Stock (PurchaseTransaction, SaleTransaction, AdjustmentTransaction, OpnameTransaction). Controller tidak boleh mengubah $item->stock langsung. Form barang tidak punya input stok.
 - Setiap perubahan stok dicatat di tabel stock_movements lewat StockMovement::record(). Kelas transaksi sudah melakukannya.
 - Stok tidak boleh negatif. Transaksi yang tersimpan tidak bisa diedit atau dihapus, kecuali hapus pembelian (khusus master), refund penjualan (dengan password master), hapus penyesuaian (khusus master), dan hapus stock opname (khusus master; draft langsung dihapus). Semuanya lewat StockReversal, yang mencatat kartu stok dengan type void ("Pembatalan") dan kode BATAL-<kode dokumen>.
+- BR-19 (kunci periode setelah stock opname): transaksi bertanggal sebelum atau sama dengan finalisasi stock opname terakhir tidak bisa dibuat, dihapus, atau di-refund. Koreksinya lewat penyesuaian stok bertanggal hari ini. Cek lewat app/Support/PeriodLock (lockedUntil, isLocked, ensureOpen). Stock opname final hanya bisa dihapus kalau itu opname terakhir dan barangnya belum ada mutasi sesudahnya (StockOpname::canBeDeleted()).
 - HPP memakai rata-rata tertimbang (HppCalculator::newAverage), hanya berubah saat pembelian.
 - Setiap baris transaksi menyimpan harga dan cost_price saat itu.
 - Jumlah dan stok bertipe decimal 2 angka di belakang koma. Uang decimal(15,2).
@@ -57,7 +58,7 @@ Kode lengkapnya ada di `docs/oop.md` (salinan Panduan Teknis bagian 4). Baca fil
 - Turunan: PurchaseTransaction, OpnameTransaction (Lead), SaleTransaction (Dev A), AdjustmentTransaction (Dev B)
 - StockTransactionFactory::make($type, $user, $data)
 - StockReversal::run($user, $code, $changes): membatalkan pengaruh transaksi ke stok (lihat docs/oop.md bagian 4.5)
-- app/Support/CodeGenerator, app/Services/HppCalculator
+- app/Support/CodeGenerator, app/Support/PeriodLock (BR-19, lihat docs/oop.md bagian 4.6), app/Services/HppCalculator
 - app/Exceptions: InsufficientStockException, InvalidOpnameException
 Kelas turunan baru cukup meng-override method abstract. Jangan menyalin ulang logika process().
 
