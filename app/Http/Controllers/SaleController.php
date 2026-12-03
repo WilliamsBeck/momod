@@ -75,8 +75,9 @@ class SaleController extends Controller
     // Boleh dilakukan master dan admin, tetapi harus memasukkan password salah satu master yang aktif.
     public function refund(Request $request, Sale $sale)
     {
+        // Refund khusus master (route dijaga role:master).
         // BR-19: penjualan yang tanggalnya sudah dikunci stock opname tidak bisa di-refund.
-        // Dicek sebelum password, supaya tidak perlu meminta password master untuk hal yang pasti ditolak.
+        // Dicek sebelum password, supaya tidak perlu meminta password untuk hal yang pasti ditolak.
         try {
             PeriodLock::ensureOpen($sale->sale_date, 'Penjualan');
         } catch (InvalidArgumentException $e) {
@@ -87,16 +88,14 @@ class SaleController extends Controller
             'password' => 'required|string',
             'reason'   => 'nullable|string|max:255',
         ], [], [
-            'password' => 'password master',
+            'password' => 'password',
             'reason'   => 'alasan',
         ]);
 
-        // Hash::check membandingkan password yang diketik dengan hash password di database
-        $masters = User::where('role', 'master')->where('is_active', true)->get();
-        $approvedBy = $masters->first(fn (User $master) => Hash::check($data['password'], $master->password));
-
-        if (! $approvedBy) {
-            return back()->with('error', 'Password master salah.');
+        // Konfirmasi dengan password master yang sedang login.
+        // Hash::check membandingkan password yang diketik dengan hash password user ini di database.
+        if (! Hash::check($data['password'], $request->user()->password)) {
+            return back()->with('error', 'Password salah.');
         }
 
         $sale->load('items');
@@ -117,9 +116,8 @@ class SaleController extends Controller
 
         // Tabel sales tidak punya kolom alasan, jadi siapa dan kenapa refund dicatat di log Laravel (storage/logs)
         Log::info("Refund {$sale->code}", [
-            'oleh'      => $request->user()->email,
-            'disetujui' => $approvedBy->email,
-            'alasan'    => $data['reason'] ?? '-',
+            'oleh'   => $request->user()->email,
+            'alasan' => $data['reason'] ?? '-',
         ]);
 
         return redirect()->route('sales.index')->with('success', "Penjualan {$sale->code} berhasil di-refund.");

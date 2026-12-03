@@ -84,12 +84,17 @@ class PeriodLockRulesTest extends TestCase
         ])->process();
         $this->lockAt('2026-11-26 19:30:00');
 
-        $this->actingAs($this->admin)
+        $this->actingAs($this->master)
             ->get("/sales/{$sale->id}")
             ->assertSee('Terkunci (opname 26/11/2026)');
 
-        // Password salah pun pesannya tetap soal kunci, karena kunci dicek lebih dulu
+        // Refund khusus master, jadi admin tidak melihat tombol maupun badge kunci
         $this->actingAs($this->admin)
+            ->get("/sales/{$sale->id}")
+            ->assertDontSee('Terkunci (opname 26/11/2026)');
+
+        // Password salah pun pesannya tetap soal kunci, karena kunci dicek lebih dulu
+        $this->actingAs($this->master)
             ->post("/sales/{$sale->id}/refund", ['password' => 'salah'])
             ->assertSessionHas('error', 'Penjualan tanggal 20/11/2026 sudah terkunci oleh stock opname 26/11/2026. Buat penyesuaian stok untuk koreksi.');
 
