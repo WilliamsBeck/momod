@@ -14,6 +14,7 @@ class DatabaseSeeder extends Seeder
             CategorySeeder::class,
             SupplierSeeder::class,
             AdjustmentReasonSeeder::class,
+            UnitSeeder::class,               // satuan harus ada sebelum barang
             ItemSeeder::class,
             DummyTransactionSeeder::class,   // transaksi contoh 30 hari terakhir, butuh user, supplier, dan barang
         ]);

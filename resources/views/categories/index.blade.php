@@ -10,7 +10,7 @@
             <span>Daftar kategori</span>
             <form method="GET" action="{{ route('categories.index') }}" class="d-flex gap-2">
                 <input type="search" name="q" value="{{ request('q') }}" class="form-control form-control-sm" placeholder="Cari nama kategori">
-                <button type="submit" class="btn btn-sm btn-outline-secondary">Cari</button>
+                <button type="submit" class="btn btn-sm btn-outline-secondary">Terapkan</button>
             </form>
         </div>
 

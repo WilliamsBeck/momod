@@ -40,7 +40,7 @@
                 </div>
 
                 <div class="col-md-3 d-flex gap-2">
-                    <button type="submit" class="btn btn-sm btn-outline-secondary">Filter</button>
+                    <button type="submit" class="btn btn-sm btn-outline-secondary">Terapkan</button>
                     <a href="{{ route('stock-cards.index') }}" class="btn btn-sm btn-link">Reset</a>
                 </div>
             </form>

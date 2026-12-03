@@ -45,13 +45,9 @@
         <label for="unit" class="form-label">Satuan</label>
         <select name="unit" id="unit" class="form-select @error('unit') is-invalid @enderror" required>
             <option value="">Pilih satuan</option>
-            {{-- $units berisi kelompok => daftar satuan (UNITS di ItemController) --}}
-            @foreach ($units as $group => $groupUnits)
-                <optgroup label="{{ $group }}">
-                    @foreach ($groupUnits as $unit)
-                        <option value="{{ $unit }}" @selected($selectedUnit === $unit)>{{ $unit }}</option>
-                    @endforeach
-                </optgroup>
+            {{-- $units = isi tabel units. Yang disimpan ke items.unit adalah nama satuannya. --}}
+            @foreach ($units as $unit)
+                <option value="{{ $unit->name }}" @selected($selectedUnit === $unit->name)>{{ $unit->name }}</option>
             @endforeach
         </select>
         @error('unit')

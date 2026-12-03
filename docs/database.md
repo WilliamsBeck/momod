@@ -21,6 +21,7 @@ Salinan SRS bagian 7. Ini sumber kebenaran untuk migration dan model. Nama kolom
 | 13 | stock_opname_items | Hasil hitung fisik per barang | Stock opname |
 | 14 | stock_movements | Kartu stok: setiap perubahan stok | Semua modul transaksi |
 | 15 | item_supplier | Supplier mana saja yang bisa memasok tiap barang | Data master |
+| 16 | units | Daftar satuan barang (pilihan di form barang) | Data master |
 
 Tabel bawaan Laravel yang ikut dibuat tetapi tidak dihitung: notifications, sessions, cache, jobs, password_reset_tokens. Semua tabel memakai engine InnoDB dengan charset utf8mb4.
 
@@ -38,6 +39,7 @@ Tabel bawaan Laravel yang ikut dibuat tetapi tidak dihitung: notifications, sess
 | stock_adjustments | stock_adjustment_items | Satu ke banyak | Dokumen dan baris barangnya |
 | stock_opnames | stock_opname_items | Satu ke banyak | Sesi dan hasil hitung per barang |
 | categories | stock_opnames | Satu ke banyak (opsional) | Kosong berarti opname semua barang |
+| units | items | Satu ke banyak, lewat nama (units.name = items.unit) | Bukan foreign key: items.unit menyimpan teks nama satuan |
 | items | purchase_items, sale_items, stock_adjustment_items, stock_opname_items, stock_movements | Satu ke banyak | Barang yang terlibat di setiap baris |
 
 ## 7.3 Tabel users
@@ -102,7 +104,7 @@ Data barang. Kolom stock dan avg_cost hanya diubah oleh kelas transaksi, tidak l
 | code | VARCHAR(20) | NOT NULL, UNIQUE | Kode otomatis BRG-0001 |
 | name | VARCHAR(150) | NOT NULL | Nama barang |
 | category_id | BIGINT UNSIGNED | NOT NULL, FK ke categories.id | Kategori barang |
-| unit | VARCHAR(20) | NOT NULL | Satuan terkecil, misalnya sak, batang, kg, meter |
+| unit | VARCHAR(20) | NOT NULL | Nama satuan terkecil dari tabel units, misalnya sak, batang, kg, meter |
 | stock | DECIMAL(12,2) | NOT NULL, DEFAULT 0 | Stok saat ini |
 | min_stock | DECIMAL(12,2) | NOT NULL, DEFAULT 0 | Batas stok menipis |
 | buy_price | DECIMAL(15,2) | NOT NULL, DEFAULT 0 | Harga beli terakhir (BR-12) |
@@ -268,3 +270,15 @@ Tabel penghubung barang dan supplier (banyak ke banyak). Barang hanya bisa dibel
 | created_at, updated_at | TIMESTAMP | NULL | Diisi otomatis oleh Laravel |
 
 Pasangan (item_id, supplier_id) bersifat UNIQUE.
+
+## 7.18 Tabel units
+
+Daftar satuan yang bisa dipilih di form barang. Dikelola master lewat tombol "Kelola Satuan" di halaman Barang (url /units).
+
+| Kolom | Tipe data | Properti | Keterangan |
+|---|---|---|---|
+| id | BIGINT UNSIGNED | PK, auto increment | Primary key |
+| name | VARCHAR(20) | NOT NULL, UNIQUE | Nama satuan, misalnya sak, kg, batang |
+| created_at, updated_at | TIMESTAMP | NULL | Diisi otomatis oleh Laravel |
+
+items.unit tetap menyimpan teks nama satuan, bukan id. Satuan yang masih dipakai barang tidak bisa dihapus. Kalau nama satuan diubah, items.unit yang memakai nama lama ikut diganti.

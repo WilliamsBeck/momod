@@ -23,7 +23,8 @@
             ['Dashboard', 'bi-grid', 'dashboard', []],
         ],
         'Data Master' => [
-            ['Barang', 'bi-box-seam', 'items', []],
+            // Kelola Satuan (/units) dibuka dari halaman Barang, jadi menu ini ikut aktif
+            ['Barang', 'bi-box-seam', 'items', ['units']],
             ['Kategori', 'bi-tags', 'categories', []],
             ['Supplier', 'bi-truck', 'suppliers', []],
         ],
@@ -62,7 +63,6 @@
                 <span class="brand-mark">M</span>
                 <div>
                     <div class="brand-name">MOMOD</div>
-                    <div class="brand-sub">Toko Bangunan XYZ</div>
                 </div>
                 <button type="button" class="btn-close d-lg-none ms-auto" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Tutup"></button>
             </div>

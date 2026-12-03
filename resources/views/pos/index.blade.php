@@ -209,9 +209,7 @@
                     <form method="GET" action="{{ route('pos.index') }}" class="d-flex gap-2">
                         <input type="search" name="q" value="{{ $q }}" class="form-control form-control-sm"
                                placeholder="Cari nama atau kode" aria-label="Cari barang">
-                        <button type="submit" class="btn btn-sm btn-outline-secondary" title="Cari">
-                            <i class="bi bi-search"></i>
-                        </button>
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">Terapkan</button>
                         @if ($q !== '')
                             <a href="{{ route('pos.index') }}" class="btn btn-sm btn-outline-secondary" title="Reset pencarian">
                                 <i class="bi bi-x-lg"></i>

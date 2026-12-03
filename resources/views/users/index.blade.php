@@ -10,7 +10,7 @@
             <span>Daftar pengguna</span>
             <form method="GET" action="{{ route('users.index') }}" class="d-flex gap-2">
                 <input type="search" name="q" value="{{ request('q') }}" class="form-control form-control-sm" placeholder="Cari nama atau email">
-                <button type="submit" class="btn btn-sm btn-outline-secondary">Cari</button>
+                <button type="submit" class="btn btn-sm btn-outline-secondary">Terapkan</button>
             </form>
         </div>
 

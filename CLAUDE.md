@@ -40,13 +40,14 @@ Jangan pakai (terlalu advance untuk mata kuliah ini):
 - Jumlah dan stok bertipe decimal 2 angka di belakang koma. Uang decimal(15,2).
 - Kode dokumen dibuat sistem: BRG-0001, PB-/PJ-/PY-/SO-YYYYMMDD-001 lewat CodeGenerator.
 - Penjualan tanpa data customer. Pembayaran: cash (ada kembalian), qris dan card (wajib nomor referensi, kembalian 0).
-- Role: master (pemilik toko, akses penuh) dan admin (karyawan). Halaman khusus master memakai middleware role:master. Di view cek dengan auth()->user()->isMaster(). Akun seeder: master@xyz.test dan admin@xyz.test, password "password".
+- Role: master (pemilik toko, akses penuh) dan admin (karyawan). Halaman khusus master memakai middleware role:master. Di view cek dengan auth()->user()->isMaster(). Akun seeder: master@momod.test dan admin@momod.test, password "password".
 
-## Database (15 tabel)
-users, categories, suppliers, adjustment_reasons, items,
+## Database (16 tabel)
+users, categories, suppliers, adjustment_reasons, units, items,
 purchases + purchase_items, sales + sale_items,
 stock_adjustments + stock_adjustment_items, stock_opnames + stock_opname_items,
 stock_movements, item_supplier (penghubung barang dan supplier, banyak ke banyak).
+items.unit menyimpan teks nama satuan dari tabel units (bukan id).
 Detail kolom, tipe, dan properti ada di `docs/database.md` (salinan SRS bagian 7). Baca file itu sebelum membuat migration, model, seeder, atau query. Jangan menambah atau mengganti nama kolom tanpa Lead.
 
 ## Lapisan OOP inti (milik Lead, jangan diubah tanpa Lead)
@@ -63,11 +64,12 @@ Kelas turunan baru cukup meng-override method abstract. Jangan menyalin ulang lo
 - Halaman Master Data (Barang, Kategori, Supplier) hanya berisi data dasar. Jangan menampilkan stok saat ini, status stok, HPP, atau nilai stok di sana.
 - Semua informasi stok tampil di modul Stok: Stok Barang (/stocks), Kartu Stok (/stock-cards), Penyesuaian Stok, Stock Opname.
 - Alasan Penyesuaian tidak punya menu sendiri. Dikelola dari tombol "Kelola Alasan" di halaman Penyesuaian Stok (url /adjustment-reasons), dan menu Penyesuaian Stok tetap aktif saat halaman itu dibuka.
+- Satuan juga tidak punya menu sendiri. Dikelola master dari tombol "Kelola Satuan" di halaman Barang (url /units), dan menu Barang tetap aktif saat halaman itu dibuka.
 - Kolom items.stock dan items.avg_cost tetap ada di database dan hanya diubah oleh kelas transaksi.
 
 ## Pemilik file
 Hanya ubah file milik sendiri. Kalau perlu perubahan di file orang lain, minta pemiliknya.
-- Lead (Williams): app/Contracts (kecuali PaymentMethodInterface), app/Services/Stock (kecuali Adjustment dan Sale), app/Support, app/Exceptions, HppCalculator, RoleMiddleware, database/migrations, app/Models, database/seeders (data dasar), database/data, layouts, components (kecuali transaction-lines, search, sort-link), auth, categories, items, purchases, opnames, users, ReportController dan views reports (menu laporan dan template PDF), laporan stok dan opname, routes/web.php
+- Lead (Williams): app/Contracts (kecuali PaymentMethodInterface), app/Services/Stock (kecuali Adjustment dan Sale), app/Support, app/Exceptions, HppCalculator, RoleMiddleware, database/migrations, app/Models, database/seeders (data dasar), database/data, layouts, components (kecuali transaction-lines, search, sort-link), auth, categories, items, units (Kelola Satuan), purchases, opnames, users, ReportController dan views reports (menu laporan dan template PDF), laporan stok dan opname, routes/web.php
 - Dev A (Gilbert): SaleTransaction, PaymentMethodInterface, app/Services/Payment, LowStockNotifier, LowStockAlert, DummyTransactionSeeder, views pos, notifications, stocks (Stok Barang), stock-cards (Kartu Stok), StockController, StockCardController, laporan laba kotor dan kerugian
 - Dev B (Ruben): AdjustmentTransaction, app/Services/Export, DashboardService, components transaction-lines, search, dan sort-link, views suppliers, sales (riwayat dan struk), adjustments, adjustment-reasons, dashboard, cetak nota, laporan penjualan dan pembelian
 - File route: routes/master.php (Data Master), routes/transaksi.php (pembelian, POS, riwayat penjualan dan struk), routes/stok.php (stok barang, kartu stok, penyesuaian, opname), routes/laporan.php (semua laporan, khusus master; nama route laporan lihat ReportController). Setiap orang hanya menambah route modulnya sendiri di blok yang diberi komentar nama pemilik.

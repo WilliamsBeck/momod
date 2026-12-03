@@ -31,7 +31,7 @@
                         </select>
                     </div>
                     <div class="col-auto">
-                        <button type="submit" class="btn btn-outline-primary">Tampilkan</button>
+                        <button type="submit" class="btn btn-outline-primary">Terapkan</button>
                     </div>
                 </form>
             </div>
