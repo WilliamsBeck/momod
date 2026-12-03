@@ -3,7 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Sale;
+use App\Models\User;
+use App\Services\Stock\StockReversal;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 
 class SaleController extends Controller
 {
@@ -62,6 +67,52 @@ class SaleController extends Controller
             'sale'    => $sale,
             'methods' => self::METHODS,
         ]);
+    }
+
+    // Refund: penjualan dibatalkan, stok dikembalikan, lalu penjualan dihapus.
+    // Boleh dilakukan master dan admin, tetapi harus memasukkan password salah satu master yang aktif.
+    public function refund(Request $request, Sale $sale)
+    {
+        $data = $request->validate([
+            'password' => 'required|string',
+            'reason'   => 'nullable|string|max:255',
+        ], [], [
+            'password' => 'password master',
+            'reason'   => 'alasan',
+        ]);
+
+        // Hash::check membandingkan password yang diketik dengan hash password di database
+        $masters = User::where('role', 'master')->where('is_active', true)->get();
+        $approvedBy = $masters->first(fn (User $master) => Hash::check($data['password'], $master->password));
+
+        if (! $approvedBy) {
+            return back()->with('error', 'Password master salah.');
+        }
+
+        $sale->load('items');
+
+        // Setiap baris penjualan dibalik: barang kembali masuk ke stok, HPP tidak berubah
+        $changes = $sale->items->map(fn ($line) => [
+            'item_id' => $line->item_id,
+            'delta'   => $line->quantity,
+        ])->all();
+
+        // Pengembalian stok dan penghapusan dokumen berhasil semua atau batal semua
+        DB::transaction(function () use ($request, $sale, $changes) {
+            StockReversal::run($request->user(), $sale->code, $changes);
+
+            $sale->items()->delete();   // baris dulu, karena foreign key menahan header
+            $sale->delete();
+        });
+
+        // Tabel sales tidak punya kolom alasan, jadi siapa dan kenapa refund dicatat di log Laravel (storage/logs)
+        Log::info("Refund {$sale->code}", [
+            'oleh'      => $request->user()->email,
+            'disetujui' => $approvedBy->email,
+            'alasan'    => $data['reason'] ?? '-',
+        ]);
+
+        return redirect()->route('sales.index')->with('success', "Penjualan {$sale->code} berhasil di-refund.");
     }
 
     // Halaman struk: tanpa layout utama, siap dicetak
