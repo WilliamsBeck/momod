@@ -39,10 +39,7 @@ class PurchaseReportController extends Controller
             ->orderBy('id')
             ->get();
 
-        $summary = [
-            'count' => $purchases->count(),
-            'total' => $purchases->sum('total'),
-        ];
+        $summary = $this->summary($purchases);
 
         if ($request->input('export') === 'pdf') {
             return $this->exportPdf($purchases, $summary, $dateFrom, $dateTo);
@@ -55,6 +52,32 @@ class PurchaseReportController extends Controller
             'dateFrom'  => $dateFrom,
             'dateTo'    => $dateTo,
         ]);
+    }
+
+    // Jumlah transaksi, total pembelian, dan rekap per supplier (urut dari total belanja terbesar)
+    private function summary(Collection $purchases): array
+    {
+        $total = $purchases->sum('total');
+
+        $perSupplier = $purchases->groupBy('supplier_id')
+            ->map(function ($group) use ($total) {
+                $supplierTotal = $group->sum('total');
+
+                return [
+                    'name'    => $group->first()->supplier->name,
+                    'count'   => $group->count(),
+                    'total'   => $supplierTotal,
+                    'percent' => $total > 0 ? $supplierTotal / $total * 100 : 0,
+                ];
+            })
+            ->sortByDesc('total')
+            ->values();
+
+        return [
+            'count'        => $purchases->count(),
+            'total'        => $total,
+            'per_supplier' => $perSupplier,
+        ];
     }
 
     private function exportPdf(Collection $purchases, array $summary, string $dateFrom, string $dateTo)
@@ -77,6 +100,12 @@ class PurchaseReportController extends Controller
         $rows[] = ['Ringkasan', '', '', '', '', ''];
         $rows[] = ['Jumlah transaksi', '', '', '', '', (string) $summary['count']];
         $rows[] = ['Total pembelian', '', '', '', '', $this->rupiah($summary['total'])];
+        foreach ($summary['per_supplier'] as $row) {
+            $rows[] = [
+                'Rekap ' . $row['name'] . ' (' . $row['count'] . ' transaksi, ' . $this->percent($row['percent']) . ')',
+                '', '', '', '', $this->rupiah($row['total']),
+            ];
+        }
 
         $exporter = new PdfExporter();
 
@@ -86,6 +115,12 @@ class PurchaseReportController extends Controller
     private function formatDate($value): string
     {
         return Carbon::parse($value)->format('d/m/Y');
+    }
+
+    // 45.25 -> "45,3%"
+    private function percent(float $value): string
+    {
+        return number_format($value, 1, ',', '.') . '%';
     }
 
     private function rupiah($value): string

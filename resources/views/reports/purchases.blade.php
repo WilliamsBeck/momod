@@ -58,6 +58,38 @@
         </div>
     </div>
 
+    {{-- Rekap per supplier, urut dari total belanja terbesar --}}
+    <div class="card mb-3">
+        <div class="card-header">Rekap per supplier</div>
+
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Supplier</th>
+                        <th class="text-end">Jumlah transaksi</th>
+                        <th class="text-end">Total belanja</th>
+                        <th class="text-end">Persentase</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($summary['per_supplier'] as $row)
+                        <tr>
+                            <td class="fw-semibold">{{ $row['name'] }}</td>
+                            <td class="text-end">{{ number_format($row['count'], 0, ',', '.') }} transaksi</td>
+                            <td class="text-end text-nowrap">Rp {{ number_format($row['total'], 0, ',', '.') }}</td>
+                            <td class="text-end">{{ number_format($row['percent'], 1, ',', '.') }}%</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="4" class="text-center text-muted py-4">Tidak ada pembelian pada periode ini.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
     <div class="card">
         <div class="card-header">
             Pembelian {{ \Carbon\Carbon::parse($dateFrom)->format('d/m/Y') }} - {{ \Carbon\Carbon::parse($dateTo)->format('d/m/Y') }}
