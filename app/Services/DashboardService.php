@@ -80,31 +80,43 @@ class DashboardService
         return $margin - $discount;
     }
 
-    // Penjualan 30 hari kalender terakhir (29 hari lalu sampai hari ini), dari tabel sales berdasarkan sale_date.
+    // Omzet dan laba kotor 30 hari kalender terakhir (29 hari lalu sampai hari ini), berdasarkan sale_date.
     // Hari tanpa penjualan tetap dikembalikan dengan nilai 0 supaya grafik selalu punya 30 titik.
-    // Setiap baris: ['date' => '2026-11-04', 'label' => '4 Nov', 'revenue' => 1250000.0, 'count' => 12]
+    // Rumus laba kotor sama dengan monthGrossProfit(): (harga jual - HPP) x jumlah, dikurangi diskon nota.
+    // Setiap baris: ['date' => '2026-11-04', 'label' => '4 Nov', 'revenue' => 1250000.0, 'gross_profit' => 310000.0]
     public function salesLast30Days(): array
     {
         $today = Carbon::today();
-        $start = $today->copy()->subDays(29);
+        $range = [$today->copy()->subDays(29)->startOfDay(), $today->copy()->endOfDay()];
 
-        $rows = Sale::query()
-            ->whereBetween('sale_date', [$start->copy()->startOfDay(), $today->copy()->endOfDay()])
-            ->selectRaw('date(sale_date) as day, sum(grand_total) as revenue, count(*) as sale_count')
+        // Omzet dan diskon per hari dari header nota
+        $sales = Sale::query()
+            ->whereBetween('sale_date', $range)
+            ->selectRaw('date(sale_date) as day, sum(grand_total) as revenue, sum(discount) as discount')
             ->groupByRaw('date(sale_date)')
+            ->get()
+            ->keyBy('day');
+
+        // Selisih harga jual dan HPP per hari dari baris nota
+        $margins = SaleItem::query()
+            ->join('sales', 'sales.id', '=', 'sale_items.sale_id')
+            ->whereBetween('sales.sale_date', $range)
+            ->selectRaw('date(sales.sale_date) as day, sum((sale_items.price - sale_items.cost_price) * sale_items.quantity) as margin')
+            ->groupByRaw('date(sales.sale_date)')
             ->get()
             ->keyBy('day');
 
         $days = [];
         for ($i = 29; $i >= 0; $i--) {
             $date = $today->copy()->subDays($i);
-            $row = $rows->get($date->toDateString());
+            $sale = $sales->get($date->toDateString());
+            $margin = $margins->get($date->toDateString());
 
             $days[] = [
                 'date' => $date->toDateString(),
                 'label' => $date->locale('id')->translatedFormat('j M'),   // 4 Nov, 3 Des
-                'revenue' => (float) ($row->revenue ?? 0),
-                'count' => (int) ($row->sale_count ?? 0),
+                'revenue' => (float) ($sale->revenue ?? 0),
+                'gross_profit' => (float) ($margin->margin ?? 0) - (float) ($sale->discount ?? 0),
             ];
         }
 

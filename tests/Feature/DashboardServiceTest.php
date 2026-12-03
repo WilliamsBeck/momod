@@ -190,28 +190,28 @@ class DashboardServiceTest extends TestCase
         $this->assertSame(45000.0, $this->service->monthGrossProfit());
     }
 
-    public function test_sales_last_30_days_selalu_tiga_puluh_hari_dan_hari_kosong_nol(): void
+    public function test_sales_last_30_days_berisi_omzet_dan_laba_kotor_tiga_puluh_hari(): void
     {
         $user = $this->createUser();
         $item = $this->createItem();
         $line = fn (float $price) => [['item_id' => $item->id, 'quantity' => 1, 'price' => $price, 'cost_price' => 50000]];
 
-        $this->createSale($user, $line(70000));                                     // hari ini
-        $this->createSale($user, $line(30000), 5000);                               // hari ini, diskon 5.000
-        $this->createSale($user, $line(100000), 0, Carbon::now()->subDays(29));     // hari pertama grafik
+        $this->createSale($user, $line(70000));                                     // hari ini, laba 20.000
+        $this->createSale($user, $line(80000), 5000);                               // hari ini, laba 30.000 - diskon 5.000
+        $this->createSale($user, $line(100000), 0, Carbon::now()->subDays(29));     // hari pertama grafik, laba 50.000
         $this->createSale($user, $line(999000), 0, Carbon::now()->subDays(30));     // di luar rentang
 
         $days = $this->service->salesLast30Days();
 
         $this->assertCount(30, $days);
-        $this->assertSame('16 Apr', $days[0]['label']);    // 29 hari sebelum 15/05
-        $this->assertSame('15 Mei', $days[29]['label']);   // hari ini, nama bulan bahasa Indonesia
-        $this->assertSame(95000.0, $days[29]['revenue']);  // grand_total: 70.000 + 25.000
-        $this->assertSame(2, $days[29]['count']);
+        $this->assertSame('16 Apr', $days[0]['label']);       // 29 hari sebelum 15/05
+        $this->assertSame('15 Mei', $days[29]['label']);      // hari ini, nama bulan bahasa Indonesia
+        $this->assertSame(145000.0, $days[29]['revenue']);    // grand_total: 70.000 + 75.000
+        $this->assertSame(45000.0, $days[29]['gross_profit']); // 20.000 + 30.000 - 5.000
         $this->assertSame(100000.0, $days[0]['revenue']);
-        $this->assertSame(1, $days[0]['count']);
-        $this->assertSame(0.0, $days[10]['revenue']);       // hari tanpa penjualan tetap 0
-        $this->assertSame(0, $days[10]['count']);
+        $this->assertSame(50000.0, $days[0]['gross_profit']);
+        $this->assertSame(0.0, $days[10]['revenue']);          // hari tanpa penjualan tetap 0
+        $this->assertSame(0.0, $days[10]['gross_profit']);
     }
 
     public function test_top_selling_items_mengambil_lima_dengan_jumlah_terbanyak(): void
