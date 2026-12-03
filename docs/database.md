@@ -50,7 +50,7 @@ Akun yang bisa login ke MOMOD. Login memakai username dan password. Kolom userna
 |---|---|---|---|
 | id | BIGINT UNSIGNED | PK, auto increment | Primary key |
 | name | VARCHAR(255) | NOT NULL | Nama pengguna |
-| username | VARCHAR(30) | NOT NULL, UNIQUE | Dipakai untuk login. 3 sampai 30 karakter: huruf kecil, angka, titik, atau garis bawah |
+| username | VARCHAR(30) | NOT NULL, UNIQUE | Dipakai untuk login. 3 sampai 30 huruf kecil, tanpa angka, spasi, atau simbol |
 | email | VARCHAR(255) | NULL, UNIQUE | Opsional, tidak dipakai untuk login |
 | email_verified_at | TIMESTAMP | NULL | Bawaan Laravel, tidak dipakai |
 | password | VARCHAR(255) | NOT NULL | Hash bcrypt |

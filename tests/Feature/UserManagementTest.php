@@ -42,21 +42,20 @@ class UserManagementTest extends TestCase
         $this->store(['username' => ''])->assertSessionHasErrors('username');
         $this->store(['username' => 'bd'])->assertSessionHasErrors('username');
         $this->store(['username' => str_repeat('a', 31)])->assertSessionHasErrors('username');
-        $this->store(['username' => 'Budi'])->assertSessionHasErrors([
-            'username' => 'Username hanya boleh berisi huruf kecil, angka, titik, atau garis bawah.',
-        ]);
-        $this->store(['username' => 'budi santoso'])->assertSessionHasErrors('username');
-        $this->store(['username' => 'budi-01'])->assertSessionHasErrors('username');
+        $pesan = 'Username hanya boleh berisi huruf kecil, tanpa angka, spasi, atau simbol.';
+        foreach (['Budi', 'budi santoso', 'budi01', 'budi.s', 'budi_s', 'budi-s'] as $salah) {
+            $this->store(['username' => $salah])->assertSessionHasErrors(['username' => $pesan]);
+        }
         $this->store(['username' => 'master'])->assertSessionHasErrors(['username' => 'Username sudah dipakai pengguna lain.']);
 
-        $this->store(['username' => 'budi.s_01'])->assertSessionHasNoErrors();
+        $this->store(['username' => 'budisantoso'])->assertSessionHasNoErrors();
     }
 
     public function test_email_opsional_tapi_harus_valid_dan_unik(): void
     {
         $this->store(['email' => 'bukan-email'])->assertSessionHasErrors('email');
         $this->store(['username' => 'budi', 'email' => 'budi@example.test'])->assertSessionHasNoErrors();
-        $this->store(['username' => 'budi2', 'email' => 'budi@example.test'])
+        $this->store(['username' => 'budidua', 'email' => 'budi@example.test'])
             ->assertSessionHasErrors(['email' => 'Email sudah dipakai pengguna lain.']);
     }
 
@@ -73,12 +72,12 @@ class UserManagementTest extends TestCase
 
     public function test_daftar_menampilkan_username_dan_bisa_dicari(): void
     {
-        User::create(['name' => 'Siti Aminah', 'username' => 'kasir.pagi', 'password' => 'password', 'role' => 'admin']);
+        User::create(['name' => 'Siti Aminah', 'username' => 'kasirpagi', 'password' => 'password', 'role' => 'admin']);
         User::create(['name' => 'Joko', 'username' => 'gudang', 'password' => 'password', 'role' => 'admin']);
 
         $this->actingAs($this->master)->get('/users')
             ->assertSee('Username')
-            ->assertSee('kasir.pagi');
+            ->assertSee('kasirpagi');
 
         $this->actingAs($this->master)->get('/users?q=kasir')
             ->assertSee('Siti Aminah')->assertDontSee('Joko');
