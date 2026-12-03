@@ -13,14 +13,14 @@ class UserSeeder extends Seeder
     {
         User::create([
             'name' => 'Master Toko',
-            'email' => 'master@xyz.test',
+            'email' => 'master@momod.test',
             'password' => 'password',
             'role' => 'master',
         ]);
 
         User::create([
             'name' => 'Admin Toko',
-            'email' => 'admin@xyz.test',
+            'email' => 'admin@momod.test',
             'password' => 'password',
             'role' => 'admin',
         ]);

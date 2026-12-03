@@ -23,7 +23,7 @@
                     @enderror
                 </div>
                 <div class="col-auto">
-                    <button type="submit" class="btn btn-outline-primary">Tampilkan</button>
+                    <button type="submit" class="btn btn-outline-primary">Terapkan</button>
                     @if (request('date'))
                         <a href="{{ route('reports.stock') }}" class="btn btn-link">Posisi saat ini</a>
                     @endif
