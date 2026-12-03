@@ -48,7 +48,7 @@ class DashboardService
     }
 
     // Kerugian = nilai barang keluar lewat alasan penyesuaian bertanda is_loss.
-    // quantity selalu positif (arah masuk/keluar diatur oleh reason->direction),
+    // quantity selalu positif (arah masuk/keluar diatur oleh direction alasan di baris itu),
     // jadi nilainya tetap quantity x cost_price.
     public function monthLoss(): float
     {
@@ -56,7 +56,8 @@ class DashboardService
 
         return (float) StockAdjustmentItem::query()
             ->join('stock_adjustments', 'stock_adjustments.id', '=', 'stock_adjustment_items.stock_adjustment_id')
-            ->join('adjustment_reasons', 'adjustment_reasons.id', '=', 'stock_adjustments.adjustment_reason_id')
+            // Alasan ada di setiap baris penyesuaian, bukan di dokumen
+            ->join('adjustment_reasons', 'adjustment_reasons.id', '=', 'stock_adjustment_items.adjustment_reason_id')
             ->where('adjustment_reasons.is_loss', true)
             ->whereBetween('stock_adjustments.adjustment_date', [$start, $end])
             ->selectRaw('coalesce(sum(stock_adjustment_items.quantity * stock_adjustment_items.cost_price), 0) as total')

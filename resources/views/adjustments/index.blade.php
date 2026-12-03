@@ -60,7 +60,8 @@
                         <tr>
                             <td class="fw-semibold">{{ $adjustment->code }}</td>
                             <td>{{ \Carbon\Carbon::parse($adjustment->adjustment_date)->format('d/m/Y H:i') }}</td>
-                            <td>{{ $adjustment->adjustmentReason->name }}</td>
+                            {{-- Ringkasan alasan per baris, misalnya "Rusak (2), Hilang (1)" --}}
+                            <td>{{ $adjustment->reasonSummary() }}</td>
                             <td class="text-end">{{ $adjustment->items_count }}</td>
                             <td>{{ $adjustment->user->name }}</td>
                             <td class="text-end text-nowrap">

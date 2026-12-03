@@ -96,7 +96,6 @@ class DashboardServiceTest extends TestCase
     {
         $adjustment = StockAdjustment::create([
             'code' => 'PY-' . strtoupper(uniqid()),
-            'adjustment_reason_id' => $reason->id,
             'user_id' => $this->createUser()->id,
             'adjustment_date' => $date ?? Carbon::now(),
             'note' => 'Penyesuaian uji',
@@ -104,6 +103,7 @@ class DashboardServiceTest extends TestCase
 
         $adjustment->items()->create([
             'item_id' => $item->id,
+            'adjustment_reason_id' => $reason->id,   // alasan ada di setiap baris
             'quantity' => $quantity,
             'cost_price' => $item->avg_cost,
         ]);

@@ -10,6 +10,7 @@ class StockAdjustmentItem extends Model
     protected $fillable = [
         'stock_adjustment_id',
         'item_id',
+        'adjustment_reason_id',
         'quantity',
         'cost_price',
     ];
@@ -27,5 +28,11 @@ class StockAdjustmentItem extends Model
     public function item(): BelongsTo
     {
         return $this->belongsTo(Item::class);
+    }
+
+    // Alasan baris ini. Arah stok (in/out) diambil dari alasan.
+    public function adjustmentReason(): BelongsTo
+    {
+        return $this->belongsTo(AdjustmentReason::class);
     }
 }
