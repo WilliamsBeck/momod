@@ -7,7 +7,6 @@ use App\Models\Category;
 use App\Models\Item;
 use App\Models\Sale;
 use App\Models\StockAdjustment;
-use App\Models\StockMovement;
 use App\Models\User;
 use App\Services\DashboardService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -109,28 +108,6 @@ class DashboardServiceTest extends TestCase
         ]);
     }
 
-    // created_at tidak termasuk fillable, jadi tanggalnya diubah lewat query builder.
-    private function createMovement(array $attributes, ?Carbon $date = null): StockMovement
-    {
-        $movement = StockMovement::create(array_merge([
-            'item_id' => $this->createItem()->id,
-            'user_id' => $this->createUser()->id,
-            'type' => 'purchase',
-            'reference_code' => 'PB-UJI',
-            'qty_in' => 0,
-            'qty_out' => 0,
-            'stock_before' => 0,
-            'stock_after' => 0,
-            'cost_price' => 50000,
-        ], $attributes));
-
-        if ($date) {
-            StockMovement::whereKey($movement->id)->update(['created_at' => $date]);
-        }
-
-        return $movement;
-    }
-
     public function test_total_items_menghitung_semua_barang(): void
     {
         $this->createItem();
@@ -213,22 +190,28 @@ class DashboardServiceTest extends TestCase
         $this->assertSame(45000.0, $this->service->monthGrossProfit());
     }
 
-    public function test_movements_last_7_days_selalu_tujuh_hari_dan_hari_kosong_nol(): void
+    public function test_sales_last_30_days_selalu_tiga_puluh_hari_dan_hari_kosong_nol(): void
     {
-        $this->createMovement(['qty_in' => 5], Carbon::now());                  // hari ini
-        $this->createMovement(['qty_out' => 2], Carbon::now()->subDays(3));     // 3 hari lalu
-        $this->createMovement(['qty_in' => 100], Carbon::now()->subDays(8));    // di luar rentang
+        $user = $this->createUser();
+        $item = $this->createItem();
+        $line = fn (float $price) => [['item_id' => $item->id, 'quantity' => 1, 'price' => $price, 'cost_price' => 50000]];
 
-        $days = $this->service->movementsLast7Days();
+        $this->createSale($user, $line(70000));                                     // hari ini
+        $this->createSale($user, $line(30000), 5000);                               // hari ini, diskon 5.000
+        $this->createSale($user, $line(100000), 0, Carbon::now()->subDays(29));     // hari pertama grafik
+        $this->createSale($user, $line(999000), 0, Carbon::now()->subDays(30));     // di luar rentang
 
-        $this->assertCount(7, $days);
-        $this->assertSame('09/05', $days[0]['label']);   // 6 hari lalu
-        $this->assertSame('15/05', $days[6]['label']);   // hari ini
-        $this->assertSame(5.0, $days[6]['qty_in']);
-        $this->assertSame(0.0, $days[6]['qty_out']);
-        $this->assertSame(2.0, $days[3]['qty_out']);     // 12/05
-        $this->assertSame(0.0, $days[0]['qty_in']);      // hari tanpa pergerakan tetap 0
-        $this->assertSame(0.0, $days[0]['qty_out']);
+        $days = $this->service->salesLast30Days();
+
+        $this->assertCount(30, $days);
+        $this->assertSame('16 Apr', $days[0]['label']);    // 29 hari sebelum 15/05
+        $this->assertSame('15 Mei', $days[29]['label']);   // hari ini, nama bulan bahasa Indonesia
+        $this->assertSame(95000.0, $days[29]['revenue']);  // grand_total: 70.000 + 25.000
+        $this->assertSame(2, $days[29]['count']);
+        $this->assertSame(100000.0, $days[0]['revenue']);
+        $this->assertSame(1, $days[0]['count']);
+        $this->assertSame(0.0, $days[10]['revenue']);       // hari tanpa penjualan tetap 0
+        $this->assertSame(0, $days[10]['count']);
     }
 
     public function test_top_selling_items_mengambil_lima_dengan_jumlah_terbanyak(): void
