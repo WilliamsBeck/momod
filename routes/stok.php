@@ -15,6 +15,8 @@ Route::post('opnames/{opname}/finalize', [OpnameController::class, 'finalize'])
     ->name('opnames.finalize');
 
 // ===== Gilbert (Dev A): stok barang dan kartu stok =====
+Route::get('stocks', [\App\Http\Controllers\StockController::class, 'index'])->name('stocks.index');
+Route::get('stock-cards', [\App\Http\Controllers\StockCardController::class, 'index'])->name('stock-cards.index');
 
 // ===== Ruben (Dev B): penyesuaian stok dan alasan =====
 Route::resource('adjustments', AdjustmentController::class)
