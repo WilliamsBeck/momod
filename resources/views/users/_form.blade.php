@@ -6,9 +6,9 @@
     <label for="username" class="form-label">Username</label>
     <input type="text" id="username" name="username" value="{{ old('username', $user->username ?? '') }}"
            class="form-control @error('username') is-invalid @enderror"
-           required minlength="3" maxlength="30" pattern="[a-z]+" autocomplete="off" autocapitalize="none" spellcheck="false">
+           required minlength="3" maxlength="30" pattern="[a-zA-Z]+" autocomplete="off" autocapitalize="none" spellcheck="false">
     @error('username')<div class="invalid-feedback">{{ $message }}</div>@enderror
-    <div class="form-text">Dipakai untuk login. 3 sampai 30 huruf kecil, tanpa angka, spasi, atau simbol.</div>
+    <div class="form-text">Dipakai untuk login. 3 sampai 30 huruf, tanpa angka, spasi, atau simbol.</div>
 </div>
 
 <div class="mb-3">
