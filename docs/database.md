@@ -35,7 +35,7 @@ Tabel bawaan Laravel yang ikut dibuat tetapi tidak dihitung: notifications, sess
 | users | purchases, sales, stock_adjustments, stock_opnames, stock_movements | Satu ke banyak | Petugas yang mencatat |
 | purchases | purchase_items | Satu ke banyak | Dokumen dan baris barangnya |
 | sales | sale_items | Satu ke banyak | Dokumen dan baris barangnya |
-| adjustment_reasons | stock_adjustments | Satu ke banyak | Alasan setiap penyesuaian |
+| adjustment_reasons | stock_adjustment_items | Satu ke banyak | Alasan setiap baris penyesuaian |
 | stock_adjustments | stock_adjustment_items | Satu ke banyak | Dokumen dan baris barangnya |
 | stock_opnames | stock_opname_items | Satu ke banyak | Sesi dan hasil hitung per barang |
 | categories | stock_opnames | Satu ke banyak (opsional) | Kosong berarti opname semua barang |
@@ -181,28 +181,28 @@ Baris barang pada satu penjualan. cost_price dipakai untuk menghitung HPP dan la
 
 ## 7.12 Tabel stock_adjustments
 
-Dokumen penyesuaian stok di luar jual beli.
+Dokumen penyesuaian stok di luar jual beli. Alasan tidak disimpan di dokumen, tetapi di setiap baris (7.13), jadi satu dokumen bisa berisi beberapa alasan.
 
 | Kolom | Tipe data | Properti | Keterangan |
 |---|---|---|---|
 | id | BIGINT UNSIGNED | PK, auto increment | Primary key |
 | code | VARCHAR(30) | NOT NULL, UNIQUE | Kode PY-YYYYMMDD-001 |
-| adjustment_reason_id | BIGINT UNSIGNED | NOT NULL, FK ke adjustment_reasons.id | Alasan penyesuaian |
 | user_id | BIGINT UNSIGNED | NOT NULL, FK ke users.id | Petugas |
-| adjustment_date | DATETIME | NOT NULL | Tanggal penyesuaian |
+| adjustment_date | DATETIME | NOT NULL | Tanggal penyesuaian (dipilih di form, jamnya jam simpan) |
 | note | TEXT | NOT NULL | Catatan wajib (BR-10) |
 | evidence_image | VARCHAR(255) | NULL | Lokasi foto bukti |
 | created_at, updated_at | TIMESTAMP | NULL | Diisi otomatis oleh Laravel |
 
 ## 7.13 Tabel stock_adjustment_items
 
-Baris barang pada satu penyesuaian. Nilai kerugian = quantity x cost_price.
+Baris barang pada satu penyesuaian. Arah (tambah atau kurang) diambil dari alasan di baris itu. Nilai kerugian = quantity x cost_price untuk baris yang alasannya is_loss.
 
 | Kolom | Tipe data | Properti | Keterangan |
 |---|---|---|---|
 | id | BIGINT UNSIGNED | PK, auto increment | Primary key |
 | stock_adjustment_id | BIGINT UNSIGNED | NOT NULL, FK ke stock_adjustments.id | Dokumen penyesuaian |
 | item_id | BIGINT UNSIGNED | NOT NULL, FK ke items.id | Barang |
+| adjustment_reason_id | BIGINT UNSIGNED | NOT NULL, FK ke adjustment_reasons.id | Alasan baris ini |
 | quantity | DECIMAL(12,2) | NOT NULL | Jumlah yang ditambah atau dikurangi, lebih dari 0 |
 | cost_price | DECIMAL(15,2) | NOT NULL | HPP per satuan saat itu |
 | created_at, updated_at | TIMESTAMP | NULL | Diisi otomatis oleh Laravel |
@@ -247,7 +247,7 @@ Kartu stok. Satu baris untuk setiap perubahan stok dari modul mana pun (BR-18). 
 | id | BIGINT UNSIGNED | PK, auto increment | Primary key |
 | item_id | BIGINT UNSIGNED | NOT NULL, FK ke items.id | Barang |
 | user_id | BIGINT UNSIGNED | NOT NULL, FK ke users.id | Petugas |
-| type | VARCHAR(20) | NOT NULL | Isi: purchase, sale, adjustment, opname, atau void (pembatalan pembelian atau refund penjualan) |
+| type | VARCHAR(20) | NOT NULL | Isi: purchase, sale, adjustment, opname, atau void (pembatalan: hapus pembelian, refund penjualan, hapus penyesuaian, atau hapus opname final) |
 | reference_code | VARCHAR(30) | NOT NULL | Kode dokumen sumber, misalnya PJ-20261125-001 |
 | qty_in | DECIMAL(12,2) | NOT NULL, DEFAULT 0 | Jumlah masuk |
 | qty_out | DECIMAL(12,2) | NOT NULL, DEFAULT 0 | Jumlah keluar |

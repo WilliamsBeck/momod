@@ -256,19 +256,20 @@ class SaleTransaction extends AbstractStockTransaction
 }
 ```
 
-AdjustmentTransaction (Dev B): menambah atau mengurangi stok sesuai arah alasan.
+AdjustmentTransaction (Dev B): alasan ada di setiap baris, bukan di dokumen. Satu dokumen bisa berisi beberapa alasan (misalnya Rusak dan Hilang). Arah setiap baris diambil dari alasannya, dan stok dicek berjalan per barang.
 
 ```php
 class AdjustmentTransaction extends AbstractStockTransaction
 {
-    private AdjustmentReason $reason;
     private ?string $evidencePath;
+    private ?string $adjustmentDate;    // tanggal dari form (Y-m-d), kosong = waktu sekarang
+    private array $reasons = [];        // alasan yang sudah diambil dari database, [id => AdjustmentReason]
 
-    public function __construct(User $user, array $lines, AdjustmentReason $reason, ?string $note, ?string $evidencePath = null)
+    public function __construct(User $user, array $lines, ?string $note, ?string $evidencePath = null, ?string $adjustmentDate = null)
     {
         parent::__construct($user, $lines, $note);
-        $this->reason       = $reason;
-        $this->evidencePath = $evidencePath;
+        $this->evidencePath   = $evidencePath;
+        $this->adjustmentDate = $adjustmentDate;
     }
 
     protected function type(): string { return 'adjustment'; }
@@ -279,49 +280,71 @@ class AdjustmentTransaction extends AbstractStockTransaction
         if (empty($this->getNote())) {
             throw new InvalidArgumentException('Catatan penyesuaian wajib diisi.');
         }
-        if ($this->reason->direction === 'out') {
-            foreach ($this->getLines() as $line) {
-                $item = Item::findOrFail($line['item_id']);
-                if ($line['quantity'] > $item->stock) {
-                    throw new InsufficientStockException($item->name, $item->stock);
-                }
+
+        // Stok dihitung berjalan per barang, karena satu barang boleh muncul di beberapa baris
+        // dengan alasan berbeda (misalnya Rusak 2 dan Hilang 1).
+        $remaining = [];
+        foreach ($this->getLines() as $line) {
+            $item = Item::findOrFail($line['item_id']);
+            $remaining[$item->id] ??= $item->stock;
+            $remaining[$item->id] += $this->delta($line);
+
+            if ($remaining[$item->id] < 0) {
+                throw new InsufficientStockException($item->name, $item->stock);
             }
         }
     }
 
     protected function createHeader(): Model
     {
+        // Tanggal dari form memakai jam saat disimpan, supaya urutannya tetap jelas
+        $date = $this->adjustmentDate
+            ? Carbon::parse($this->adjustmentDate)->setTimeFrom(now())
+            : now();
+
         return StockAdjustment::create([
-            'code'                 => CodeGenerator::next('PY', StockAdjustment::class),
-            'adjustment_reason_id' => $this->reason->id,
-            'user_id'              => $this->getUser()->id,
-            'adjustment_date'      => now(),
-            'note'                 => $this->getNote(),
-            'evidence_image'       => $this->evidencePath,
+            'code'            => CodeGenerator::next('PY', StockAdjustment::class),
+            'user_id'         => $this->getUser()->id,
+            'adjustment_date' => $date,
+            'note'            => $this->getNote(),
+            'evidence_image'  => $this->evidencePath,
         ]);
     }
 
     protected function apply(Item $item, array $line): void
     {
-        if ($this->reason->direction === 'in') {
-            $item->stock += $line['quantity'];
-        } else {
-            $item->stock -= $line['quantity'];
-        }
+        $item->stock += $this->delta($line);
     }
 
     protected function createLine(Model $adjustment, Item $item, array $line): void
     {
         $adjustment->items()->create([
-            'item_id'    => $item->id,
-            'quantity'   => $line['quantity'],
-            'cost_price' => $item->avg_cost,
+            'item_id'              => $item->id,
+            'adjustment_reason_id' => $line['adjustment_reason_id'],
+            'quantity'             => $line['quantity'],
+            'cost_price'           => $item->avg_cost,
         ]);
+    }
+
+    // Perubahan stok satu baris: plus kalau alasannya menambah, minus kalau mengurangi
+    private function delta(array $line): float
+    {
+        $reason = $this->reason($line['adjustment_reason_id']);
+
+        return $reason->direction === 'in' ? $line['quantity'] : -$line['quantity'];
+    }
+
+    // Ambil alasan sekali saja dari database, lalu simpan untuk baris berikutnya
+    private function reason(int $id): AdjustmentReason
+    {
+        return $this->reasons[$id] ??= AdjustmentReason::findOrFail($id);
     }
 }
 ```
 
 OpnameTransaction (Lead): tidak membuat dokumen baru. Draft opname sudah ada (dibuat controller saat admin atau master mengisi jumlah fisik), kelas ini memfinalkannya. Finalisasi hanya untuk master. Perbedaannya cukup di createHeader(), createLine(), dan afterLines().
+
+Total nilai di detail opname dan Laporan Hasil Opname dihitung oleh StockOpname::valueSummary(): nilai stok sistem (system_qty x HPP), nilai fisik (physical_qty x HPP), dan nilai selisih. Draft memakai avg_cost barang saat ini, yang final memakai cost_price yang tersimpan saat finalisasi.
 
 ```php
 class OpnameTransaction extends AbstractStockTransaction
@@ -455,9 +478,8 @@ class StockTransactionFactory
                                 $data['supplier_invoice'] ?? null, $data['purchase_date'] ?? null),
             'sale'       => new SaleTransaction($user, $data['lines'], $data['discount'] ?? 0,
                                 $data['payment_method'], $data['paid_amount'] ?? 0, $data['payment_reference'] ?? null),
-            'adjustment' => new AdjustmentTransaction($user, $data['lines'],
-                                AdjustmentReason::findOrFail($data['adjustment_reason_id']),
-                                $data['note'] ?? null, $data['evidence_image'] ?? null),
+            'adjustment' => new AdjustmentTransaction($user, $data['lines'], $data['note'] ?? null,
+                                $data['evidence_image'] ?? null, $data['adjustment_date'] ?? null),
             'opname'     => new OpnameTransaction($user,
                                 StockOpname::with('items')->findOrFail($data['stock_opname_id'])),
             default      => throw new InvalidArgumentException("Jenis transaksi tidak dikenal: {$type}"),
@@ -550,7 +572,7 @@ public function store(Request $request)
 
 ## 4.5 Pembatalan transaksi
 
-Dua transaksi boleh dibatalkan: pembelian dihapus (khusus master) dan penjualan di-refund (butuh password master). Transaksi lain tetap tidak bisa diedit atau dihapus. Kalau ada kesalahan di sana, gunakan Penyesuaian Stok.
+Transaksi yang boleh dibatalkan: pembelian dihapus (khusus master), penjualan di-refund (butuh password master), penyesuaian stok dihapus (khusus master), dan stock opname dihapus (khusus master). Draft opname belum mengubah stok, jadi langsung dihapus tanpa StockReversal.
 
 Pembatalan tidak menghapus jejak di kartu stok. Kelas StockReversal mengubah stok ke arah sebaliknya, lalu mencatat baris baru di stock_movements dengan type `void` (tampil sebagai "Pembatalan") dan kode `BATAL-<kode dokumen>`. Setelah itu controller menghapus dokumen dan barisnya.
 
@@ -562,7 +584,7 @@ namespace App\Services\Stock;
 class StockReversal
 {
     // $changes: [['item_id' => 1, 'delta' => -30, 'price' => 67000], ...]
-    // delta minus = stok berkurang (hapus pembelian), plus = stok bertambah (refund penjualan).
+    // delta minus = stok berkurang (misalnya hapus pembelian), plus = stok bertambah (misalnya refund penjualan).
     // price hanya diisi saat membatalkan pembelian, untuk menghitung HPP mundur.
     public static function run(User $user, string $code, array $changes): void
     {
@@ -618,6 +640,20 @@ StockReversal::run($request->user(), $sale->code, $sale->items->map(fn ($line) =
     'item_id' => $line->item_id,
     'delta'   => $line->quantity,
 ])->all());
+
+// AdjustmentController@destroy: setiap baris dibalik sesuai arah alasannya, mulai dari baris terakhir.
+// Alasan yang menambah stok jadi delta minus, yang mengurangi jadi delta plus. HPP tidak berubah.
+StockReversal::run($request->user(), $adjustment->code, $adjustment->items->reverse()->map(fn ($line) => [
+    'item_id' => $line->item_id,
+    'delta'   => $line->adjustmentReason->direction === 'in' ? -$line->quantity : $line->quantity,
+])->values()->all());
+// lalu baris, dokumen, dan foto buktinya dihapus
+
+// OpnameController@destroy (opname final): selisih setiap barang dibalik, barang tanpa selisih dilewati
+StockReversal::run($request->user(), $opname->code, $opname->items->filter(fn ($row) => $row->difference != 0)->map(fn ($row) => [
+    'item_id' => $row->item_id,
+    'delta'   => -$row->difference,
+])->values()->all());
 ```
 
-Kalau stok tidak cukup untuk dibatalkan (misalnya barang pembelian itu sudah terjual), StockReversal melempar InsufficientStockException dan semua perubahan dibatalkan.
+Kalau stok tidak cukup untuk dibatalkan (misalnya barang pembelian, tambahan penyesuaian, atau kelebihan opname itu sudah terjual), StockReversal melempar InsufficientStockException dan semua perubahan dibatalkan.

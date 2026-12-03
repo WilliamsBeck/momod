@@ -9,18 +9,23 @@ use App\Models\StockAdjustment;
 use App\Models\User;
 use App\Support\CodeGenerator;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use InvalidArgumentException;
 
+// Penyesuaian stok. Alasan ada di setiap baris, bukan di dokumen:
+// lines = [['item_id' => 1, 'adjustment_reason_id' => 2, 'quantity' => 3], ...]
+// Arah (menambah atau mengurangi) diambil dari alasan di baris itu.
 class AdjustmentTransaction extends AbstractStockTransaction
 {
-    private AdjustmentReason $reason;
     private ?string $evidencePath;
+    private ?string $adjustmentDate;    // tanggal dari form (Y-m-d), kosong = waktu sekarang
+    private array $reasons = [];        // alasan yang sudah diambil dari database, [id => AdjustmentReason]
 
-    public function __construct(User $user, array $lines, AdjustmentReason $reason, ?string $note, ?string $evidencePath = null)
+    public function __construct(User $user, array $lines, ?string $note, ?string $evidencePath = null, ?string $adjustmentDate = null)
     {
         parent::__construct($user, $lines, $note);
-        $this->reason       = $reason;
-        $this->evidencePath = $evidencePath;
+        $this->evidencePath   = $evidencePath;
+        $this->adjustmentDate = $adjustmentDate;
     }
 
     protected function type(): string { return 'adjustment'; }
@@ -31,43 +36,63 @@ class AdjustmentTransaction extends AbstractStockTransaction
         if (empty($this->getNote())) {
             throw new InvalidArgumentException('Catatan penyesuaian wajib diisi.');
         }
-        if ($this->reason->direction === 'out') {
-            foreach ($this->getLines() as $line) {
-                $item = Item::findOrFail($line['item_id']);
-                if ($line['quantity'] > $item->stock) {
-                    throw new InsufficientStockException($item->name, $item->stock);
-                }
+
+        // Stok dihitung berjalan per barang, karena satu barang boleh muncul di beberapa baris
+        // dengan alasan berbeda (misalnya Rusak 2 dan Hilang 1).
+        $remaining = [];
+        foreach ($this->getLines() as $line) {
+            $item = Item::findOrFail($line['item_id']);
+            $remaining[$item->id] ??= $item->stock;
+            $remaining[$item->id] += $this->delta($line);
+
+            if ($remaining[$item->id] < 0) {
+                throw new InsufficientStockException($item->name, $item->stock);
             }
         }
     }
 
     protected function createHeader(): Model
     {
+        // Tanggal dari form memakai jam saat disimpan, supaya urutannya tetap jelas
+        $date = $this->adjustmentDate
+            ? Carbon::parse($this->adjustmentDate)->setTimeFrom(now())
+            : now();
+
         return StockAdjustment::create([
-            'code'                 => CodeGenerator::next('PY', StockAdjustment::class),
-            'adjustment_reason_id' => $this->reason->id,
-            'user_id'              => $this->getUser()->id,
-            'adjustment_date'      => now(),
-            'note'                 => $this->getNote(),
-            'evidence_image'       => $this->evidencePath,
+            'code'            => CodeGenerator::next('PY', StockAdjustment::class),
+            'user_id'         => $this->getUser()->id,
+            'adjustment_date' => $date,
+            'note'            => $this->getNote(),
+            'evidence_image'  => $this->evidencePath,
         ]);
     }
 
     protected function apply(Item $item, array $line): void
     {
-        if ($this->reason->direction === 'in') {
-            $item->stock += $line['quantity'];
-        } else {
-            $item->stock -= $line['quantity'];
-        }
+        $item->stock += $this->delta($line);
     }
 
     protected function createLine(Model $adjustment, Item $item, array $line): void
     {
         $adjustment->items()->create([
-            'item_id'    => $item->id,
-            'quantity'   => $line['quantity'],
-            'cost_price' => $item->avg_cost,
+            'item_id'              => $item->id,
+            'adjustment_reason_id' => $line['adjustment_reason_id'],
+            'quantity'             => $line['quantity'],
+            'cost_price'           => $item->avg_cost,
         ]);
+    }
+
+    // Perubahan stok satu baris: plus kalau alasannya menambah, minus kalau mengurangi
+    private function delta(array $line): float
+    {
+        $reason = $this->reason($line['adjustment_reason_id']);
+
+        return $reason->direction === 'in' ? $line['quantity'] : -$line['quantity'];
+    }
+
+    // Ambil alasan sekali saja dari database, lalu simpan untuk baris berikutnya
+    private function reason(int $id): AdjustmentReason
+    {
+        return $this->reasons[$id] ??= AdjustmentReason::findOrFail($id);
     }
 }

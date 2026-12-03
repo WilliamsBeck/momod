@@ -34,7 +34,7 @@ Jangan pakai (terlalu advance untuk mata kuliah ini):
 ## Aturan bisnis yang tidak boleh dilanggar
 - Stok barang HANYA berubah lewat kelas transaksi di app/Services/Stock (PurchaseTransaction, SaleTransaction, AdjustmentTransaction, OpnameTransaction). Controller tidak boleh mengubah $item->stock langsung. Form barang tidak punya input stok.
 - Setiap perubahan stok dicatat di tabel stock_movements lewat StockMovement::record(). Kelas transaksi sudah melakukannya.
-- Stok tidak boleh negatif. Transaksi yang tersimpan tidak bisa diedit atau dihapus, kecuali hapus pembelian (khusus master) dan refund penjualan (dengan password master). Keduanya lewat StockReversal, yang mencatat kartu stok dengan type void ("Pembatalan") dan kode BATAL-<kode dokumen>.
+- Stok tidak boleh negatif. Transaksi yang tersimpan tidak bisa diedit atau dihapus, kecuali hapus pembelian (khusus master), refund penjualan (dengan password master), hapus penyesuaian (khusus master), dan hapus stock opname (khusus master; draft langsung dihapus). Semuanya lewat StockReversal, yang mencatat kartu stok dengan type void ("Pembatalan") dan kode BATAL-<kode dokumen>.
 - HPP memakai rata-rata tertimbang (HppCalculator::newAverage), hanya berubah saat pembelian.
 - Setiap baris transaksi menyimpan harga dan cost_price saat itu.
 - Jumlah dan stok bertipe decimal 2 angka di belakang koma. Uang decimal(15,2).

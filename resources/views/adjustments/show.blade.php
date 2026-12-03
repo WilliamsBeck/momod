@@ -3,7 +3,17 @@
 @section('title', $adjustment->code)
 
 @section('content')
-    <x-page-header :title="$adjustment->code" :subtitle="\Carbon\Carbon::parse($adjustment->adjustment_date)->format('d/m/Y H:i') . ' · ' . $adjustment->adjustmentReason->name">
+    @php
+        // Kerugian = baris yang alasannya bertanda is_loss
+        $lossTotal = $adjustment->items
+            ->filter(fn ($line) => $line->adjustmentReason->is_loss)
+            ->sum(fn ($line) => $line->quantity * $line->cost_price);
+    @endphp
+
+    <x-page-header :title="$adjustment->code" :subtitle="\Carbon\Carbon::parse($adjustment->adjustment_date)->format('d/m/Y H:i') . ' · ' . $adjustment->reasonSummary()">
+        @if (auth()->user()->isMaster())
+            <x-delete-button :action="route('adjustments.destroy', $adjustment)" />
+        @endif
         <a href="{{ route('adjustments.index') }}" class="btn btn-outline-secondary">Kembali</a>
     </x-page-header>
 
@@ -18,6 +28,7 @@
                             <tr>
                                 <th>Kode</th>
                                 <th>Nama</th>
+                                <th>Alasan</th>
                                 <th class="text-end">Jumlah</th>
                                 <th class="text-end">HPP per satuan</th>
                                 <th class="text-end">Nilai</th>
@@ -25,24 +36,29 @@
                         </thead>
                         <tbody>
                             @foreach ($adjustment->items as $line)
+                                @php($isIn = $line->adjustmentReason->direction === 'in')
                                 <tr>
                                     <td>{{ $line->item->code }}</td>
                                     <td class="fw-semibold">{{ $line->item->name }}</td>
-                                    <td class="text-end">
-                                        {{ $adjustment->adjustmentReason->direction === 'in' ? '+' : '-' }}{{ number_format($line->quantity, 2, ',', '.') }} {{ $line->item->unit }}
+                                    <td>
+                                        {{ $line->adjustmentReason->name }}
+                                        <span class="badge {{ $isIn ? 'text-bg-success' : 'text-bg-danger' }} ms-1">{{ $isIn ? '+ Tambah' : '- Kurang' }}</span>
                                     </td>
-                                    <td class="text-end">Rp {{ number_format($line->cost_price, 0, ',', '.') }}</td>
-                                    <td class="text-end">Rp {{ number_format($line->quantity * $line->cost_price, 0, ',', '.') }}</td>
+                                    <td class="text-end text-nowrap {{ $isIn ? 'text-success' : 'text-danger' }}">
+                                        {{ $isIn ? '+' : '-' }}{{ number_format($line->quantity, 2, ',', '.') }} {{ $line->item->unit }}
+                                    </td>
+                                    <td class="text-end text-nowrap">Rp {{ number_format($line->cost_price, 0, ',', '.') }}</td>
+                                    <td class="text-end text-nowrap">Rp {{ number_format($line->quantity * $line->cost_price, 0, ',', '.') }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
                     </table>
                 </div>
 
-                @if ($adjustment->adjustmentReason->is_loss)
+                @if ($lossTotal > 0)
                     <div class="card-body border-top d-flex justify-content-between">
                         <span class="fw-semibold">Total kerugian</span>
-                        <span class="fw-bold">Rp {{ number_format($adjustment->items->sum(fn ($line) => $line->quantity * $line->cost_price), 0, ',', '.') }}</span>
+                        <span class="fw-bold">Rp {{ number_format($lossTotal, 0, ',', '.') }}</span>
                     </div>
                 @endif
             </div>
@@ -54,16 +70,7 @@
                 <div class="card-body">
                     <dl class="row mb-0">
                         <dt class="col-5">Alasan</dt>
-                        <dd class="col-7">{{ $adjustment->adjustmentReason->name }}</dd>
-
-                        <dt class="col-5">Arah stok</dt>
-                        <dd class="col-7">
-                            @if ($adjustment->adjustmentReason->direction === 'in')
-                                <span class="badge text-bg-success">Menambah stok</span>
-                            @else
-                                <span class="badge text-bg-danger">Mengurangi stok</span>
-                            @endif
-                        </dd>
+                        <dd class="col-7">{{ $adjustment->reasonSummary() }}</dd>
 
                         <dt class="col-5">Petugas</dt>
                         <dd class="col-7">{{ $adjustment->user->name }}</dd>

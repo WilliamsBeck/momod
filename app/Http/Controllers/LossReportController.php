@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
 // Laporan Kerugian: nilai barang keluar dari penyesuaian stok yang alasannya bertanda is_loss.
-// Nilai kerugian = quantity x cost_price. Quantity selalu positif (arah diatur reason->direction).
+// Nilai kerugian = quantity x cost_price. Quantity selalu positif (arah diatur direction alasan di baris itu).
 class LossReportController extends Controller
 {
     public function index(Request $request)
@@ -28,7 +28,8 @@ class LossReportController extends Controller
         // Dasar query: baris penyesuaian dengan alasan kerugian pada rentang tanggal penyesuaian.
         $base = StockAdjustmentItem::query()
             ->join('stock_adjustments', 'stock_adjustments.id', '=', 'stock_adjustment_items.stock_adjustment_id')
-            ->join('adjustment_reasons', 'adjustment_reasons.id', '=', 'stock_adjustments.adjustment_reason_id')
+            // Alasan ada di setiap baris, bukan di dokumen
+            ->join('adjustment_reasons', 'adjustment_reasons.id', '=', 'stock_adjustment_items.adjustment_reason_id')
             ->join('items', 'items.id', '=', 'stock_adjustment_items.item_id')
             ->where('adjustment_reasons.is_loss', true)
             ->whereBetween('stock_adjustments.adjustment_date', [$from, $to]);

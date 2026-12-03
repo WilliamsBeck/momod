@@ -3,99 +3,114 @@
 @section('title', 'Tambah Penyesuaian Stok')
 
 @section('content')
-    <x-page-header title="Tambah penyesuaian stok" />
+    <x-page-header title="Tambah penyesuaian stok" subtitle="Setiap baris punya alasan sendiri, arah stok mengikuti alasannya" />
 
-    <div class="row">
-        <div class="col-lg-8">
-            <div class="card">
-                <div class="card-body">
-                    <form method="POST" action="{{ route('adjustments.store') }}" enctype="multipart/form-data">
-                        @csrf
+    <form method="POST" action="{{ route('adjustments.store') }}" enctype="multipart/form-data">
+        @csrf
 
-                        <div class="mb-3">
-                            <label for="adjustment_reason_id" class="form-label">Alasan</label>
-                            <select id="adjustment_reason_id" name="adjustment_reason_id" class="form-select @error('adjustment_reason_id') is-invalid @enderror" required>
-                                <option value="">Pilih alasan</option>
-                                @foreach ($reasons as $reason)
-                                    <option value="{{ $reason->id }}" @selected(old('adjustment_reason_id') == $reason->id)>
-                                        {{ $reason->name }} ({{ $reason->direction === 'in' ? 'menambah stok' : 'mengurangi stok' }})
-                                    </option>
-                                @endforeach
-                            </select>
-                            @error('adjustment_reason_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="note" class="form-label">Catatan</label>
-                            <textarea id="note" name="note" rows="3" class="form-control @error('note') is-invalid @enderror" required>{{ old('note') }}</textarea>
-                            @error('note')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="evidence_image" class="form-label">Foto bukti (opsional)</label>
-                            <input type="file" id="evidence_image" name="evidence_image" accept="image/*" class="form-control @error('evidence_image') is-invalid @enderror">
-                            @error('evidence_image')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                            <div class="form-text">Format gambar, maksimal 2 MB.</div>
-                        </div>
-
-                        <h6 class="mt-4">Barang</h6>
-
-                        @php($lineErrors = collect($errors->get('lines.*'))->flatten()->unique())
-                        @if ($errors->has('lines') || $lineErrors->isNotEmpty())
-                            <div class="alert alert-danger py-2">
-                                @foreach ($errors->get('lines') as $message)
-                                    <div>{{ $message }}</div>
-                                @endforeach
-                                @foreach ($lineErrors as $message)
-                                    <div>{{ $message }}</div>
-                                @endforeach
-                            </div>
-                        @endif
-
-                        <div class="table-responsive">
-                            <table class="table align-middle">
-                                <thead>
-                                    <tr>
-                                        <th>Barang</th>
-                                        <th class="text-end" style="width: 180px;">Jumlah</th>
-                                        <th style="width: 50px;"></th>
-                                    </tr>
-                                </thead>
-                                <tbody id="lines-body"></tbody>
-                            </table>
-                        </div>
-
-                        <button type="button" id="add-line" class="btn btn-sm btn-outline-secondary mb-1">
-                            <i class="bi bi-plus-lg me-1"></i>Tambah barang
-                        </button>
-                        <div class="form-text mb-4">Jumlah memakai satuan barang. Pengurangan tidak boleh melebihi stok.</div>
-
-                        <div class="d-flex gap-2">
-                            <button type="submit" class="btn btn-primary">Simpan</button>
-                            <a href="{{ route('adjustments.index') }}" class="btn btn-outline-secondary">Batal</a>
-                        </div>
-                    </form>
+        {{-- Bagian atas: data dokumen --}}
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label for="adjustment_date" class="form-label">Tanggal</label>
+                        <input type="date" id="adjustment_date" name="adjustment_date" max="{{ now()->toDateString() }}" required
+                               value="{{ old('adjustment_date', now()->toDateString()) }}"
+                               class="form-control @error('adjustment_date') is-invalid @enderror">
+                        @error('adjustment_date')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    </div>
+                    <div class="col-md-5">
+                        <label for="note" class="form-label">Catatan</label>
+                        <textarea id="note" name="note" rows="1" class="form-control @error('note') is-invalid @enderror" required
+                                  placeholder="Contoh: hasil cek gudang pagi">{{ old('note') }}</textarea>
+                        @error('note')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    </div>
+                    <div class="col-md-4">
+                        <label for="evidence_image" class="form-label">Foto bukti <span class="text-muted">(opsional)</span></label>
+                        <input type="file" id="evidence_image" name="evidence_image" accept="image/*" class="form-control @error('evidence_image') is-invalid @enderror">
+                        @error('evidence_image')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        <div class="form-text">Format gambar, maksimal 2 MB.</div>
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
 
-    {{-- Contoh satu baris barang. Disalin oleh JavaScript setiap kali tombol Tambah barang ditekan --}}
+        {{-- Tabel baris barang --}}
+        <div class="card mb-3">
+            <div class="card-header">Barang</div>
+
+            @php($lineErrors = collect($errors->get('lines.*'))->flatten()->unique())
+            @if ($errors->has('lines') || $lineErrors->isNotEmpty())
+                <div class="alert alert-danger py-2 m-3 mb-0">
+                    @foreach ($errors->get('lines') as $message)
+                        <div>{{ $message }}</div>
+                    @endforeach
+                    @foreach ($lineErrors as $message)
+                        <div>{{ $message }}</div>
+                    @endforeach
+                </div>
+            @endif
+
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th style="min-width: 220px;">Barang</th>
+                            <th style="min-width: 170px;">Alasan</th>
+                            <th>Arah</th>
+                            <th class="text-end">Stok saat ini</th>
+                            <th class="text-end" style="width: 130px;">Jumlah</th>
+                            <th class="text-end">Stok setelah</th>
+                            <th style="width: 50px;"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="lines-body"></tbody>
+                </table>
+            </div>
+
+            <div class="card-body border-top">
+                <button type="button" id="add-line" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-plus-lg me-1"></i>Tambah baris
+                </button>
+                <div class="form-text">Satu barang boleh dipakai di beberapa baris dengan alasan berbeda. Pengurangan tidak boleh melebihi stok.</div>
+            </div>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Simpan</button>
+            <a href="{{ route('adjustments.index') }}" class="btn btn-outline-secondary">Batal</a>
+        </div>
+    </form>
+
+    {{-- Contoh satu baris. Disalin oleh JavaScript setiap kali tombol Tambah baris ditekan --}}
     <template id="line-template">
         <tr>
             <td>
-                <select class="form-select" data-field="item_id" required>
+                <select class="form-select form-select-sm" data-field="item_id" required>
                     <option value="">Pilih barang</option>
                     @foreach ($items as $item)
-                        <option value="{{ $item->id }}">{{ $item->code }} - {{ $item->name }} (stok {{ number_format($item->stock, 2, ',', '.') }} {{ $item->unit }})</option>
+                        <option value="{{ $item->id }}" data-stock="{{ (float) $item->stock }}" data-unit="{{ $item->unit }}">
+                            {{ $item->code }} - {{ $item->name }}
+                        </option>
                     @endforeach
                 </select>
             </td>
             <td>
-                <input type="number" class="form-control text-end" data-field="quantity" step="0.01" min="0.01" required>
+                <select class="form-select form-select-sm" data-field="adjustment_reason_id" required>
+                    <option value="">Pilih alasan</option>
+                    @foreach ($reasons as $reason)
+                        <option value="{{ $reason->id }}" data-direction="{{ $reason->direction }}">{{ $reason->name }}</option>
+                    @endforeach
+                </select>
             </td>
+            <td class="text-nowrap" data-direction>-</td>
+            <td class="text-end text-nowrap" data-current>-</td>
+            <td>
+                <input type="number" class="form-control form-control-sm text-end" data-field="quantity" step="0.01" min="0.01" required>
+            </td>
+            <td class="text-end text-nowrap" data-after>-</td>
             <td class="text-end">
-                <button type="button" class="btn btn-sm btn-outline-secondary" data-remove title="Hapus baris"><i class="bi bi-x-lg"></i></button>
+                <button type="button" class="btn btn-sm btn-outline-danger" data-remove title="Hapus baris"><i class="bi bi-x-lg"></i></button>
             </td>
         </tr>
     </template>
@@ -107,16 +122,72 @@
             const oldLines = Object.values(@json(old('lines', [])));
             let index = 0;
 
+            // 12.5 -> "12,5"
+            function number(value) {
+                return value.toLocaleString('id-ID', { maximumFractionDigits: 2 });
+            }
+
+            // Hitung ulang arah, stok saat ini, dan stok setelah di setiap baris.
+            // Stok dihitung berjalan per barang: baris kedua untuk barang yang sama mulai dari stok setelah baris pertama.
+            function refresh() {
+                const running = {};
+
+                body.querySelectorAll('tr').forEach(function (row) {
+                    const itemOption = row.querySelector('[data-field="item_id"]').selectedOptions[0];
+                    const reasonOption = row.querySelector('[data-field="adjustment_reason_id"]').selectedOptions[0];
+                    const quantityInput = row.querySelector('[data-field="quantity"]');
+                    const directionCell = row.querySelector('[data-direction]');
+                    const currentCell = row.querySelector('[data-current]');
+                    const afterCell = row.querySelector('[data-after]');
+
+                    const itemId = itemOption ? itemOption.value : '';
+                    const direction = reasonOption ? reasonOption.dataset.direction : undefined;
+
+                    // Badge arah otomatis dari alasan yang dipilih
+                    if (direction === 'in') {
+                        directionCell.innerHTML = '<span class="badge text-bg-success">+ Tambah</span>';
+                    } else if (direction === 'out') {
+                        directionCell.innerHTML = '<span class="badge text-bg-danger">- Kurang</span>';
+                    } else {
+                        directionCell.textContent = '-';
+                    }
+
+                    if (!itemId) {
+                        currentCell.textContent = '-';
+                        afterCell.textContent = '-';
+                        quantityInput.classList.remove('is-invalid');
+                        return;
+                    }
+
+                    const unit = itemOption.dataset.unit;
+                    const current = itemId in running ? running[itemId] : parseFloat(itemOption.dataset.stock);
+                    currentCell.textContent = number(current) + ' ' + unit;
+
+                    const quantity = parseFloat(quantityInput.value) || 0;
+                    let after = current;
+                    if (direction === 'in') after = current + quantity;
+                    if (direction === 'out') after = current - quantity;
+
+                    running[itemId] = after;
+                    afterCell.textContent = number(after) + ' ' + unit;
+                    afterCell.classList.toggle('text-danger', after < 0);
+                    quantityInput.classList.toggle('is-invalid', after < 0);
+                });
+            }
+
             function addRow(line) {
                 const row = template.content.firstElementChild.cloneNode(true);
-                const select = row.querySelector('[data-field="item_id"]');
+                const item = row.querySelector('[data-field="item_id"]');
+                const reason = row.querySelector('[data-field="adjustment_reason_id"]');
                 const quantity = row.querySelector('[data-field="quantity"]');
 
-                select.name = 'lines[' + index + '][item_id]';
+                item.name = 'lines[' + index + '][item_id]';
+                reason.name = 'lines[' + index + '][adjustment_reason_id]';
                 quantity.name = 'lines[' + index + '][quantity]';
 
                 if (line) {
-                    select.value = line.item_id || '';
+                    item.value = line.item_id || '';
+                    reason.value = line.adjustment_reason_id || '';
                     quantity.value = line.quantity || '';
                 }
 
@@ -126,6 +197,7 @@
 
             document.getElementById('add-line').addEventListener('click', function () {
                 addRow();
+                refresh();
             });
 
             body.addEventListener('click', function (event) {
@@ -133,14 +205,19 @@
                 // Minimal satu baris harus tersisa
                 if (button && body.children.length > 1) {
                     button.closest('tr').remove();
+                    refresh();
                 }
             });
+
+            body.addEventListener('input', refresh);
+            body.addEventListener('change', refresh);
 
             if (oldLines.length > 0) {
                 oldLines.forEach(function (line) { addRow(line); });
             } else {
                 addRow();
             }
+            refresh();
         })();
     </script>
 @endsection

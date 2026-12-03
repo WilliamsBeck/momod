@@ -68,7 +68,6 @@ class LossReportTest extends TestCase
     {
         $adjustment = StockAdjustment::create([
             'code' => 'PY-' . strtoupper(uniqid()),
-            'adjustment_reason_id' => $reason->id,
             'user_id' => $user->id,
             'adjustment_date' => $date ? Carbon::parse($date) : Carbon::now(),
             'note' => 'Penyesuaian uji',
@@ -77,6 +76,7 @@ class LossReportTest extends TestCase
         foreach ($lines as $line) {
             $adjustment->items()->create([
                 'item_id' => $line['item_id'],
+                'adjustment_reason_id' => $reason->id,   // alasan ada di setiap baris
                 'quantity' => $line['quantity'],
                 'cost_price' => $line['cost_price'],
             ]);
