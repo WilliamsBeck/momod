@@ -19,6 +19,7 @@ class DashboardPageTest extends TestCase
     {
         return User::create([
             'name' => ucfirst($role) . ' Toko',
+            'username' => $role . '_' . uniqid(),
             'email' => $role . '-' . uniqid() . '@example.test',
             'password' => 'password',
             'role' => $role,
@@ -189,7 +190,7 @@ class DashboardPageTest extends TestCase
         $user = $this->createUser('admin');
 
         $response = $this->post('/login', [
-            'email' => $user->email,
+            'username' => $user->username,
             'password' => 'password',
         ]);
 
