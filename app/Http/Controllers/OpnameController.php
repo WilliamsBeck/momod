@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\InsufficientStockException;
 use App\Exceptions\InvalidOpnameException;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\StockOpname;
+use App\Services\Stock\StockReversal;
 use App\Services\Stock\StockTransactionFactory;
 use App\Support\CodeGenerator;
 use Illuminate\Http\Request;
@@ -16,6 +18,7 @@ use InvalidArgumentException;
 // 1. store()    : buat draft. Stok sistem setiap barang dicatat saat itu (system_qty).
 // 2. update()   : admin/master mengisi jumlah fisik, bisa disimpan berkali-kali. Status tetap draft.
 // 3. finalize() : master memfinalkan lewat OpnameTransaction. Stok disamakan dengan jumlah fisik.
+// 4. destroy()  : master menghapus. Kalau sudah final, selisihnya dibatalkan lewat StockReversal.
 class OpnameController extends Controller
 {
     // Daftar sesi opname
@@ -118,5 +121,40 @@ class OpnameController extends Controller
 
         return redirect()->route('opnames.show', $opname)
             ->with('success', "Opname {$opname->code} sudah final. Stok barang disamakan dengan jumlah fisik.");
+    }
+
+    // Hapus opname (khusus master). Draft belum mengubah stok, jadi langsung dihapus.
+    // Yang sudah final, selisihnya dibalik dulu lewat StockReversal (delta = -selisih per barang).
+    public function destroy(Request $request, StockOpname $opname)
+    {
+        $opname->load('items');
+
+        // Barang tanpa selisih tidak mengubah stok, jadi tidak perlu dibalik
+        $changes = $opname->status === 'final'
+            ? $opname->items->filter(fn ($row) => $row->difference != 0)->map(fn ($row) => [
+                'item_id' => $row->item_id,
+                'delta'   => -$row->difference,
+            ])->values()->all()
+            : [];
+
+        try {
+            // Pembatalan stok dan penghapusan dokumen berhasil semua atau batal semua
+            DB::transaction(function () use ($request, $opname, $changes) {
+                if ($changes) {
+                    StockReversal::run($request->user(), $opname->code, $changes);
+                }
+
+                $opname->items()->delete();   // baris dulu, karena foreign key menahan header
+                $opname->delete();
+            });
+        } catch (InsufficientStockException $e) {
+            return back()->with('error', 'Opname tidak bisa dihapus karena stok barangnya sudah terpakai. ' . $e->getMessage());
+        }
+
+        $message = $changes
+            ? "Opname {$opname->code} berhasil dihapus. Selisih stoknya sudah dibatalkan."
+            : "Opname {$opname->code} berhasil dihapus.";
+
+        return redirect()->route('opnames.index')->with('success', $message);
     }
 }
