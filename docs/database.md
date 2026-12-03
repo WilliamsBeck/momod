@@ -44,13 +44,14 @@ Tabel bawaan Laravel yang ikut dibuat tetapi tidak dihitung: notifications, sess
 
 ## 7.3 Tabel users
 
-Akun yang bisa login ke MOMOD. Kolom role dan is_active ditambahkan ke tabel bawaan Laravel.
+Akun yang bisa login ke MOMOD. Login memakai username dan password. Kolom username, role, dan is_active ditambahkan ke tabel bawaan Laravel.
 
 | Kolom | Tipe data | Properti | Keterangan |
 |---|---|---|---|
 | id | BIGINT UNSIGNED | PK, auto increment | Primary key |
 | name | VARCHAR(255) | NOT NULL | Nama pengguna |
-| email | VARCHAR(255) | NOT NULL, UNIQUE | Dipakai untuk login |
+| username | VARCHAR(30) | NOT NULL, UNIQUE | Dipakai untuk login. 3 sampai 30 karakter: huruf kecil, angka, titik, atau garis bawah |
+| email | VARCHAR(255) | NULL, UNIQUE | Opsional, tidak dipakai untuk login |
 | email_verified_at | TIMESTAMP | NULL | Bawaan Laravel, tidak dipakai |
 | password | VARCHAR(255) | NOT NULL | Hash bcrypt |
 | role | VARCHAR(20) | NOT NULL, DEFAULT admin | Isi: master (pemilik toko, akses penuh) atau admin (karyawan) |
