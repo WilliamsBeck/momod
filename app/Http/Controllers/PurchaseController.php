@@ -2,14 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\InsufficientStockException;
 use App\Models\Item;
 use App\Models\Purchase;
 use App\Models\Supplier;
+use App\Services\Stock\StockReversal;
 use App\Services\Stock\StockTransactionFactory;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
-// Pembelian tidak punya edit dan hapus: transaksi yang tersimpan tidak boleh diubah (aturan CLAUDE.md).
+// Pembelian tidak punya edit. Hapus hanya untuk master, lewat StockReversal supaya stok dan HPP ikut dibatalkan.
 class PurchaseController extends Controller
 {
     // Daftar pembelian, filter tanggal (dari/sampai) dan supplier
@@ -74,5 +77,34 @@ class PurchaseController extends Controller
         $purchase->load('supplier', 'user', 'items.item');
 
         return view('purchases.show', compact('purchase'));
+    }
+
+    // Hapus pembelian (khusus master). Stok setiap barang dikurangi lagi dan HPP dihitung mundur.
+    // Kalau stoknya sudah terpakai (misalnya sudah terjual), pembelian tidak bisa dihapus.
+    public function destroy(Request $request, Purchase $purchase)
+    {
+        $purchase->load('items');
+
+        // Setiap baris pembelian dibalik: jumlah jadi minus, harga beli dipakai untuk HPP mundur
+        $changes = $purchase->items->map(fn ($line) => [
+            'item_id' => $line->item_id,
+            'delta'   => -$line->quantity,
+            'price'   => $line->price,
+        ])->all();
+
+        try {
+            // Pembatalan stok dan penghapusan dokumen berhasil semua atau batal semua
+            DB::transaction(function () use ($request, $purchase, $changes) {
+                StockReversal::run($request->user(), $purchase->code, $changes);
+
+                $purchase->items()->delete();   // baris dulu, karena foreign key menahan header
+                $purchase->delete();
+            });
+        } catch (InsufficientStockException $e) {
+            return back()->with('error', 'Pembelian tidak bisa dihapus karena stok barangnya sudah terpakai.');
+        }
+
+        return redirect()->route('purchases.index')
+            ->with('success', "Pembelian {$purchase->code} berhasil dihapus. Stok dan HPP sudah dikembalikan.");
     }
 }
