@@ -20,6 +20,7 @@ class UnitTest extends TestCase
     {
         return User::create([
             'name' => ucfirst($role) . ' Toko',
+            'username' => $role,
             'email' => $role . '@example.test',
             'password' => 'password',
             'role' => $role,

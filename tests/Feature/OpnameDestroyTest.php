@@ -27,8 +27,8 @@ class OpnameDestroyTest extends TestCase
     {
         parent::setUp();
 
-        $this->master = User::create(['name' => 'Master Toko', 'email' => 'master@example.test', 'password' => 'password', 'role' => 'master']);
-        $this->admin = User::create(['name' => 'Admin Toko', 'email' => 'admin@example.test', 'password' => 'password', 'role' => 'admin']);
+        $this->master = User::create(['name' => 'Master Toko', 'username' => 'master', 'email' => 'master@example.test', 'password' => 'password', 'role' => 'master']);
+        $this->admin = User::create(['name' => 'Admin Toko', 'username' => 'admin', 'email' => 'admin@example.test', 'password' => 'password', 'role' => 'admin']);
         $category = Category::create(['name' => 'Semen & Pasir']);
 
         $this->cement = Item::create([

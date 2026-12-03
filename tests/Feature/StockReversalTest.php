@@ -24,7 +24,7 @@ class StockReversalTest extends TestCase
 
         $this->user = User::create([
             'name' => 'Master Toko',
-            'email' => 'master@example.test',
+            'username' => 'master', 'email' => 'master@example.test',
             'password' => 'password',
             'role' => 'master',
         ]);

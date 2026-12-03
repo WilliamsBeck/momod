@@ -19,7 +19,7 @@ class PeriodLockTest extends TestCase
     private function opname(string $status, ?string $finalizedAt): StockOpname
     {
         $user = User::firstOrCreate(
-            ['email' => 'master@example.test'],
+            ['username' => 'master', 'email' => 'master@example.test'],
             ['name' => 'Master Toko', 'password' => 'password', 'role' => 'master']
         );
 

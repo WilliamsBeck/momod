@@ -28,6 +28,7 @@ class ProfitReportTest extends TestCase
     {
         return User::create([
             'name' => ucfirst($role) . ' Uji',
+            'username' => $role . '_' . uniqid(),
             'email' => $role . '-' . uniqid() . '@example.test',
             'password' => 'password',
             'role' => $role,

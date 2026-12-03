@@ -23,7 +23,7 @@ class PurchaseReportTest extends TestCase
         parent::setUp();
 
         $this->travelTo(Carbon::parse('2026-12-03 10:00:00'));
-        $this->master = User::create(['name' => 'Master Toko', 'email' => 'master@example.test', 'password' => 'password', 'role' => 'master']);
+        $this->master = User::create(['name' => 'Master Toko', 'username' => 'master', 'email' => 'master@example.test', 'password' => 'password', 'role' => 'master']);
     }
 
     private function buy(Supplier $supplier, Item $item, float $quantity, float $price): void

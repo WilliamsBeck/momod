@@ -28,7 +28,7 @@ class MinStockTest extends TestCase
 
     private function user(string $role): User
     {
-        return User::create(['name' => $role, 'email' => "{$role}@example.test", 'password' => 'password', 'role' => $role]);
+        return User::create(['name' => $role, 'username' => $role, 'email' => "{$role}@example.test", 'password' => 'password', 'role' => $role]);
     }
 
     public function test_master_mengubah_stok_minimum_dan_kembali_dengan_filter(): void

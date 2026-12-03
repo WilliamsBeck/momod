@@ -32,8 +32,8 @@ class PeriodLockRulesTest extends TestCase
         // Transaksi dibuat tanggal 20/11, opname difinalisasi 26/11 19:30, hari ini 03/12
         $this->travelTo(Carbon::parse('2026-11-20 10:00:00'));
 
-        $this->master = User::create(['name' => 'Master Toko', 'email' => 'master@example.test', 'password' => 'rahasia-master', 'role' => 'master']);
-        $this->admin = User::create(['name' => 'Admin Toko', 'email' => 'admin@example.test', 'password' => 'rahasia-admin', 'role' => 'admin']);
+        $this->master = User::create(['name' => 'Master Toko', 'username' => 'master', 'email' => 'master@example.test', 'password' => 'rahasia-master', 'role' => 'master']);
+        $this->admin = User::create(['name' => 'Admin Toko', 'username' => 'admin', 'email' => 'admin@example.test', 'password' => 'rahasia-admin', 'role' => 'admin']);
 
         $category = Category::create(['name' => 'Semen & Pasir']);
         $this->item = Item::create([

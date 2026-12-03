@@ -23,6 +23,7 @@ class SaleTransactionTest extends TestCase
         // role dan is_active tidak diisi: migration memberi default admin (karyawan) dan true.
         return User::create([
             'name' => 'Kasir Test',
+            'username' => 'kasir_' . uniqid(),
             'email' => 'kasir-' . uniqid() . '@example.test',
             'password' => 'password',
         ]);
