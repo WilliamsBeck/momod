@@ -8,6 +8,7 @@ use App\Models\Purchase;
 use App\Models\Supplier;
 use App\Services\Stock\StockReversal;
 use App\Services\Stock\StockTransactionFactory;
+use App\Support\PeriodLock;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -46,10 +47,17 @@ class PurchaseController extends Controller
     // Simpan pembelian. Stok, harga beli, HPP, dan kartu stok diurus PurchaseTransaction.
     public function store(Request $request)
     {
+        // BR-19: tanggal pembelian harus setelah finalisasi stock opname terakhir
+        $dateRule = 'required|date|before_or_equal:today';
+        $lockedUntil = PeriodLock::lockedUntil();
+        if ($lockedUntil) {
+            $dateRule .= '|after:' . $lockedUntil->toDateTimeString();
+        }
+
         $data = $request->validate([
             'supplier_id'       => 'required|exists:suppliers,id',
             'supplier_invoice'  => 'nullable|string|max:50',
-            'purchase_date'     => 'required|date|before_or_equal:today',
+            'purchase_date'     => $dateRule,
             'note'              => 'nullable|string',
             'lines'             => 'required|array|min:1',
             // Pasangan barang dan supplier yang dipilih harus tercatat di tabel item_supplier
@@ -59,6 +67,8 @@ class PurchaseController extends Controller
             'lines.*.price'     => 'required|numeric|min:0',
         ], [
             'lines.*.item_id.exists' => 'Barang ini bukan dari supplier yang dipilih.',
+            'purchase_date.after'    => 'Tanggal pembelian sudah terkunci oleh stock opname '
+                . $lockedUntil?->format('d/m/Y') . '. Pilih tanggal setelahnya, atau buat penyesuaian stok untuk koreksi.',
         ]);
 
         try {
@@ -93,6 +103,9 @@ class PurchaseController extends Controller
         ])->all();
 
         try {
+            // BR-19: pembelian yang tanggalnya sudah dikunci stock opname tidak bisa dihapus
+            PeriodLock::ensureOpen($purchase->purchase_date, 'Pembelian');
+
             // Pembatalan stok dan penghapusan dokumen berhasil semua atau batal semua
             DB::transaction(function () use ($request, $purchase, $changes) {
                 StockReversal::run($request->user(), $purchase->code, $changes);
@@ -102,6 +115,8 @@ class PurchaseController extends Controller
             });
         } catch (InsufficientStockException $e) {
             return back()->with('error', 'Pembelian tidak bisa dihapus karena stok barangnya sudah terpakai.');
+        } catch (InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
         }
 
         return redirect()->route('purchases.index')

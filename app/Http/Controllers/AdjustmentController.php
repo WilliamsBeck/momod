@@ -8,6 +8,7 @@ use App\Models\Item;
 use App\Models\StockAdjustment;
 use App\Services\Stock\StockReversal;
 use App\Services\Stock\StockTransactionFactory;
+use App\Support\PeriodLock;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -61,10 +62,20 @@ class AdjustmentController extends Controller
 
     public function store(Request $request)
     {
+        // BR-19: tanggal penyesuaian harus setelah finalisasi stock opname terakhir.
+        // Jam penyesuaian memakai jam simpan, jadi penyesuaian bertanggal hari ini selalu boleh
+        // (pasti setelah opname). Tanggal lain harus setelah hari finalisasi opname.
+        $dateRule = 'required|date|before_or_equal:today';
+        $lockedUntil = PeriodLock::lockedUntil();
+        if ($lockedUntil) {
+            $firstOpenDate = $lockedUntil->copy()->addDay()->startOfDay()->min(today());
+            $dateRule .= '|after_or_equal:' . $firstOpenDate->toDateString();
+        }
+
         // Setiap baris punya barang, alasan, dan jumlah sendiri.
         // Satu barang boleh muncul di beberapa baris dengan alasan berbeda (misalnya Rusak 2 dan Hilang 1).
         $data = $request->validate([
-            'adjustment_date'              => 'required|date|before_or_equal:today',
+            'adjustment_date'              => $dateRule,
             'note'                         => 'required|string',
             'evidence_image'               => 'nullable|image|max:2048',
             'lines'                        => 'required|array|min:1',
@@ -72,6 +83,8 @@ class AdjustmentController extends Controller
             'lines.*.adjustment_reason_id' => 'required|exists:adjustment_reasons,id',
             'lines.*.quantity'             => 'required|numeric|decimal:0,2|gt:0|max:9999999999',
         ], [
+            'adjustment_date.after_or_equal'        => 'Tanggal penyesuaian sudah terkunci oleh stock opname '
+                . $lockedUntil?->format('d/m/Y') . '. Pakai tanggal hari ini untuk koreksi.',
             'note.required'                         => 'Catatan wajib diisi.',
             'evidence_image.image'                  => 'Foto bukti harus berupa gambar.',
             'evidence_image.max'                    => 'Foto bukti maksimal 2 MB.',
@@ -133,6 +146,9 @@ class AdjustmentController extends Controller
         ])->values()->all();
 
         try {
+            // BR-19: penyesuaian yang tanggalnya sudah dikunci stock opname tidak bisa dihapus
+            PeriodLock::ensureOpen($adjustment->adjustment_date, 'Penyesuaian');
+
             // Pembatalan stok dan penghapusan dokumen berhasil semua atau batal semua
             DB::transaction(function () use ($request, $adjustment, $changes) {
                 StockReversal::run($request->user(), $adjustment->code, $changes);
@@ -142,6 +158,8 @@ class AdjustmentController extends Controller
             });
         } catch (InsufficientStockException $e) {
             return back()->with('error', 'Penyesuaian tidak bisa dihapus karena stok barangnya sudah terpakai. ' . $e->getMessage());
+        } catch (InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
         }
 
         // Foto bukti dihapus setelah data di database benar-benar terhapus

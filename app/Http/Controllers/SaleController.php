@@ -5,10 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\Sale;
 use App\Models\User;
 use App\Services\Stock\StockReversal;
+use App\Support\PeriodLock;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use InvalidArgumentException;
 
 class SaleController extends Controller
 {
@@ -73,6 +75,14 @@ class SaleController extends Controller
     // Boleh dilakukan master dan admin, tetapi harus memasukkan password salah satu master yang aktif.
     public function refund(Request $request, Sale $sale)
     {
+        // BR-19: penjualan yang tanggalnya sudah dikunci stock opname tidak bisa di-refund.
+        // Dicek sebelum password, supaya tidak perlu meminta password master untuk hal yang pasti ditolak.
+        try {
+            PeriodLock::ensureOpen($sale->sale_date, 'Penjualan');
+        } catch (InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
         $data = $request->validate([
             'password' => 'required|string',
             'reason'   => 'nullable|string|max:255',
