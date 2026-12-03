@@ -9,9 +9,11 @@ use App\Models\User;
 use App\Services\Stock\StockTransactionFactory;
 use App\Support\CodeGenerator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
-// Menguji hapus stock opname (draft langsung, final dibalik dulu) dan total nilai sistem, fisik, selisih.
+// Menguji hapus stock opname (draft langsung, final dibalik dulu, BR-19 untuk yang sudah ada transaksi sesudahnya)
+// dan total nilai sistem, fisik, selisih.
 class OpnameDestroyTest extends TestCase
 {
     use RefreshDatabase;
@@ -146,5 +148,61 @@ class OpnameDestroyTest extends TestCase
             ->assertSee('Total nilai stok sistem')
             ->assertSee('Rp 800.000')
             ->assertSee('Rp 710.000');
+    }
+    public function test_opname_final_tidak_bisa_dihapus_kalau_ada_mutasi_sesudahnya(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-26 19:00:00'));
+        $opname = $this->draft();
+        $this->finalize($opname);
+
+        // Satu jam kemudian pasir terjual: ada mutasi setelah opname
+        $this->travelTo(Carbon::parse('2026-11-26 20:30:00'));
+        StockTransactionFactory::make('sale', $this->admin, [
+            'lines' => [['item_id' => $this->sand->id, 'quantity' => 1, 'price' => 15000]],
+            'payment_method' => 'qris',
+        ])->process();
+
+        $this->assertFalse($opname->fresh()->canBeDeleted());
+
+        $this->actingAs($this->master)
+            ->get("/opnames/{$opname->id}")
+            ->assertSee('Terkunci, sudah ada transaksi setelah opname ini')
+            ->assertDontSee('Hapus data ini?');
+
+        $this->actingAs($this->master)
+            ->from("/opnames/{$opname->id}")
+            ->delete("/opnames/{$opname->id}")
+            ->assertSessionHas('error', 'Stock opname tidak bisa dihapus karena sudah ada transaksi setelahnya. Buat opname baru atau penyesuaian stok untuk koreksi.');
+
+        $this->assertDatabaseHas('stock_opnames', ['id' => $opname->id]);
+        $this->assertEquals(8, $this->cement->fresh()->stock);
+    }
+
+    public function test_opname_final_lama_tidak_bisa_dihapus_kalau_ada_opname_final_lebih_baru(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-20 19:00:00'));
+        $old = $this->draft();
+        $this->finalize($old);
+
+        // Opname kedua hanya untuk semen, jadi pasir tidak punya mutasi baru
+        $this->travelTo(Carbon::parse('2026-11-26 19:00:00'));
+        $new = StockOpname::create([
+            'code' => CodeGenerator::next('SO', StockOpname::class),
+            'user_id' => $this->master->id,
+            'status' => 'draft',
+        ]);
+        $new->items()->create(['item_id' => $this->cement->id, 'system_qty' => 8, 'physical_qty' => 8]);
+        $this->finalize($new);
+
+        $this->assertFalse($old->fresh()->canBeDeleted());
+        $this->assertTrue($new->fresh()->canBeDeleted());   // yang terakhir dan tanpa mutasi sesudahnya
+
+        $this->actingAs($this->master)->delete("/opnames/{$old->id}")->assertSessionHas('error');
+        $this->assertDatabaseHas('stock_opnames', ['id' => $old->id]);
+    }
+
+    public function test_draft_selalu_bisa_dihapus(): void
+    {
+        $this->assertTrue($this->draft()->canBeDeleted());
     }
 }
