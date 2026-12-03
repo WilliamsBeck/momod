@@ -33,6 +33,12 @@
         </div>
     </div>
 
+    @php
+        // Admin melihat posisi stok saja, tanpa HPP dan nilai Rupiah
+        $isMaster = auth()->user()->isMaster();
+        $columns = $isMaster ? 6 : 4;
+    @endphp
+
     <div class="card">
         <div class="table-responsive">
             <table class="table">
@@ -42,14 +48,16 @@
                         <th>Barang</th>
                         <th class="text-end">Stok</th>
                         <th>Satuan</th>
-                        <th class="text-end">HPP</th>
-                        <th class="text-end">Nilai stok</th>
+                        @if ($isMaster)
+                            <th class="text-end">HPP</th>
+                            <th class="text-end">Nilai stok</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody>
                     @forelse ($groups as $group)
                         <tr class="table-light">
-                            <th colspan="6">{{ $group['name'] }}</th>
+                            <th colspan="{{ $columns }}">{{ $group['name'] }}</th>
                         </tr>
                         @foreach ($group['rows'] as $row)
                             <tr>
@@ -57,26 +65,32 @@
                                 <td>{{ $row['name'] }}</td>
                                 <td class="text-end text-nowrap">{{ number_format($row['stock'], 2, ',', '.') }}</td>
                                 <td>{{ $row['unit'] }}</td>
-                                <td class="text-end text-nowrap">{{ $row['cost'] === null ? '-' : 'Rp ' . number_format($row['cost'], 0, ',', '.') }}</td>
-                                <td class="text-end text-nowrap">Rp {{ number_format($row['value'], 0, ',', '.') }}</td>
+                                @if ($isMaster)
+                                    <td class="text-end text-nowrap">{{ $row['cost'] === null ? '-' : 'Rp ' . number_format($row['cost'], 0, ',', '.') }}</td>
+                                    <td class="text-end text-nowrap">Rp {{ number_format($row['value'], 0, ',', '.') }}</td>
+                                @endif
                             </tr>
                         @endforeach
-                        <tr>
-                            <td colspan="5" class="text-end fw-semibold">Subtotal {{ $group['name'] }}</td>
-                            <td class="text-end text-nowrap fw-semibold">Rp {{ number_format($group['subtotal'], 0, ',', '.') }}</td>
-                        </tr>
+                        @if ($isMaster)
+                            <tr>
+                                <td colspan="5" class="text-end fw-semibold">Subtotal {{ $group['name'] }}</td>
+                                <td class="text-end text-nowrap fw-semibold">Rp {{ number_format($group['subtotal'], 0, ',', '.') }}</td>
+                            </tr>
+                        @endif
                     @empty
                         <tr>
-                            <td colspan="6" class="text-center text-muted py-4">Belum ada barang.</td>
+                            <td colspan="{{ $columns }}" class="text-center text-muted py-4">Belum ada barang.</td>
                         </tr>
                     @endforelse
                 </tbody>
-                <tfoot>
-                    <tr>
-                        <th colspan="5" class="text-end">Total nilai stok</th>
-                        <th class="text-end text-nowrap">Rp {{ number_format($grandTotal, 0, ',', '.') }}</th>
-                    </tr>
-                </tfoot>
+                @if ($isMaster)
+                    <tfoot>
+                        <tr>
+                            <th colspan="5" class="text-end">Total nilai stok</th>
+                            <th class="text-end text-nowrap">Rp {{ number_format($grandTotal, 0, ',', '.') }}</th>
+                        </tr>
+                    </tfoot>
+                @endif
             </table>
         </div>
     </div>

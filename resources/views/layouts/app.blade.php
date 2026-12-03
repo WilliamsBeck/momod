@@ -42,13 +42,14 @@
             ['Penyesuaian Stok', 'bi-sliders', 'adjustments', ['adjustment-reasons']],
             ['Stock Opname', 'bi-clipboard-check', 'opnames', []],
         ],
+        // Master dan admin. Isi halaman laporan menyesuaikan role (lihat ReportController).
+        'Laporan' => [
+            ['Laporan', 'bi-bar-chart-line', 'reports', []],
+        ],
     ];
 
     // Menu khusus master (pemilik toko)
     if (auth()->check() && auth()->user()->isMaster()) {
-        $menu['Laporan'] = [
-            ['Laporan', 'bi-bar-chart-line', 'reports', []],
-        ];
         $menu['Pengaturan'] = [
             ['Pengguna', 'bi-people', 'users', []],
         ];

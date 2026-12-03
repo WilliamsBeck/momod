@@ -1,6 +1,8 @@
 <?php
 
-// Route modul Laporan. Semua route di file ini khusus master (lihat routes/web.php).
+// Route modul Laporan. Semua route di sini sudah di dalam grup auth (lihat routes/web.php).
+// - Untuk master dan admin: menu laporan, laporan stok (admin tanpa HPP dan nilai), penjualan, dan pembelian.
+// - Khusus master (role:master): hasil opname, laba kotor, dan kerugian.
 // Setiap orang hanya menambah route di blok miliknya.
 // Nama route laporan dipakai kartu menu di /reports, lihat daftar CARDS di ReportController.
 
@@ -13,27 +15,26 @@ use App\Http\Controllers\PurchaseReportController;
 use App\Http\Controllers\SalesReportController;
 use Illuminate\Support\Facades\Route;
 
-// Halaman menu laporan
+// Halaman menu laporan (kartu khusus master disembunyikan untuk admin)
 Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
 
 // ===== Williams (Lead): laporan stok dan opname =====
 // Tambah ?export=pdf pada url untuk mengunduh PDF
 Route::get('reports/stock', [StockReportController::class, 'index'])->name('reports.stock');
-Route::get('reports/opnames', [OpnameReportController::class, 'index'])->name('reports.opnames');
+Route::middleware('role:master')->group(function () {
+    Route::get('reports/opnames', [OpnameReportController::class, 'index'])->name('reports.opnames');
+});
 
-// ===== Gilbert (Dev A): laporan laba kotor dan kerugian =====
+// ===== Gilbert (Dev A): laporan laba kotor dan kerugian (khusus master) =====
 // Tambah ?export=pdf pada url untuk mengunduh PDF
-Route::get('reports/profit', [ProfitReportController::class, 'index'])->name('reports.profit');
-// Alias: kartu "Laba Kotor" di /reports memakai nama route reports.gross-profit.
-// Controller dan action sama, hanya alamatnya berbeda.
-Route::get('reports/gross-profit', [ProfitReportController::class, 'index'])->name('reports.gross-profit');
-Route::get('reports/losses', [LossReportController::class, 'index'])->name('reports.losses');
+Route::middleware('role:master')->group(function () {
+    Route::get('reports/profit', [ProfitReportController::class, 'index'])->name('reports.profit');
+    // Alias: kartu "Laba Kotor" di /reports memakai nama route reports.gross-profit.
+    // Controller dan action sama, hanya alamatnya berbeda.
+    Route::get('reports/gross-profit', [ProfitReportController::class, 'index'])->name('reports.gross-profit');
+    Route::get('reports/losses', [LossReportController::class, 'index'])->name('reports.losses');
+});
 
 // ===== Ruben (Dev B): laporan penjualan dan pembelian =====
-Route::get('/reports/sales', [SalesReportController::class, 'index'])
-    ->name('reports.sales')
-    ->middleware('role:master');
-
-Route::get('/reports/purchases', [PurchaseReportController::class, 'index'])
-    ->name('reports.purchases')
-    ->middleware('role:master');
+Route::get('/reports/sales', [SalesReportController::class, 'index'])->name('reports.sales');
+Route::get('/reports/purchases', [PurchaseReportController::class, 'index'])->name('reports.purchases');
