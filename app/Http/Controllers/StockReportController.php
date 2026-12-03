@@ -11,6 +11,7 @@ use Illuminate\Support\Carbon;
 // Laporan Stok: posisi stok dan nilai persediaan per kategori.
 // Tanpa tanggal = posisi saat ini (items.stock dan items.avg_cost).
 // Dengan tanggal = posisi di akhir hari itu, diambil dari kartu stok (stock_movements).
+// Master dan admin boleh membuka. Untuk admin, HPP dan semua nilai Rupiah tidak ditampilkan (halaman dan PDF).
 class StockReportController extends Controller
 {
     public function index(Request $request)
@@ -82,6 +83,19 @@ class StockReportController extends Controller
     // PDF memakai tabel umum PdfExporter, jadi nama kategori dan subtotal ditulis sebagai baris biasa
     private function pdf(array $groups, float $grandTotal, string $period)
     {
+        // Admin: hanya kode, barang, stok, dan satuan, tanpa HPP, nilai, subtotal, dan total
+        if (! auth()->user()->isMaster()) {
+            $rows = [];
+            foreach ($groups as $group) {
+                $rows[] = [$group['name'], '', '', ''];
+                foreach ($group['rows'] as $row) {
+                    $rows[] = [$row['code'], $row['name'], number_format($row['stock'], 2, ',', '.'), $row['unit']];
+                }
+            }
+
+            return (new PdfExporter($period))->download('Laporan Stok', ['Kode', 'Barang', 'Stok', 'Satuan'], $rows);
+        }
+
         $rows = [];
         foreach ($groups as $group) {
             $rows[] = [$group['name'], '', '', '', '', ''];
