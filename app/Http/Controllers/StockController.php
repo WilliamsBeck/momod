@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
 // Halaman Stok Barang: posisi stok saat ini atau per tanggal, HPP, dan nilai stok.
-// Halaman ini hanya membaca data. Stok dan HPP tidak pernah diubah dari sini.
+// Stok dan HPP tidak pernah diubah dari sini. Yang boleh diubah hanya stok minimum (khusus master).
 class StockController extends Controller
 {
     public function index(Request $request)
@@ -115,6 +115,24 @@ class StockController extends Controller
         $suppliers = Supplier::orderBy('name')->get();
 
         return view('stocks.index', compact('items', 'categories', 'suppliers', 'date', 'totalValue'));
+    }
+
+    // Ubah stok minimum satu barang dari tabel Stok Barang (khusus master).
+    // Stok minimum bukan stok, jadi boleh diubah langsung tanpa kelas transaksi.
+    public function updateMinStock(Request $request, Item $item)
+    {
+        $data = $request->validate([
+            'min_stock' => 'required|numeric|min:0',
+        ], [], [
+            'min_stock' => 'stok minimum',
+        ]);
+
+        $item->update([
+            'min_stock' => $data['min_stock'],
+        ]);
+
+        // back() = kembali ke alamat sebelumnya, termasuk filter dan halaman tabelnya
+        return back()->with('success', "Stok minimum {$item->name} disimpan.");
     }
 
     // Aturan sama persis dengan Item::stockStatus(), dipakai untuk stok historis.

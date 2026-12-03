@@ -96,7 +96,21 @@
                                 {{ number_format($item->display_stock, 2, ',', '.') }} {{ $item->unit }}
                             </td>
                             <td class="text-end text-nowrap">
-                                {{ number_format($item->min_stock, 2, ',', '.') }} {{ $item->unit }}
+                                @if (auth()->user()->isMaster())
+                                    {{-- Master bisa mengubah stok minimum langsung dari sini. Setelah simpan, kembali ke halaman ini dengan filter yang sama. --}}
+                                    <form method="POST" action="{{ route('stocks.min-stock', $item) }}" class="d-inline-flex align-items-center gap-1">
+                                        @csrf
+                                        @method('PATCH')
+                                        <input type="number" name="min_stock" value="{{ (float) $item->min_stock }}" min="0" step="0.01" required
+                                               class="form-control form-control-sm text-end" style="width: 5.5rem" aria-label="Stok minimum {{ $item->name }}">
+                                        <span class="small text-muted">{{ $item->unit }}</span>
+                                        <button type="submit" class="btn btn-sm btn-outline-success" title="Simpan stok minimum">
+                                            <i class="bi bi-check-lg"></i>
+                                        </button>
+                                    </form>
+                                @else
+                                    {{ number_format($item->min_stock, 2, ',', '.') }} {{ $item->unit }}
+                                @endif
                             </td>
                             <td>
                                 @if ($item->display_status === 'Habis')
