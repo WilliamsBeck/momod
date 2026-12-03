@@ -1,0 +1,143 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Item;
+use App\Models\Sale;
+use App\Models\SaleItem;
+use App\Models\StockAdjustmentItem;
+use App\Models\StockMovement;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+
+// Semua angka ringkasan Dashboard. Satu method menghitung satu hal saja,
+// supaya mudah diuji dan bisa dipakai ulang oleh laporan lain.
+class DashboardService
+{
+    public function totalItems(): int
+    {
+        return Item::count();
+    }
+
+    // Barang menipis = stok sudah menyentuh atau turun di bawah batas minimum.
+    // Barang dengan stok 0 ikut dihitung karena tetap harus dibeli lagi.
+    public function lowStockCount(): int
+    {
+        return Item::whereColumn('stock', '<=', 'min_stock')->count();
+    }
+
+    public function todaySalesCount(): int
+    {
+        return Sale::whereDate('sale_date', Carbon::today())->count();
+    }
+
+    // Omzet memakai grand_total (subtotal dikurangi diskon), bukan paid_amount,
+    // karena paid_amount pada pembayaran tunai bisa berisi uang kembalian.
+    public function todayRevenue(): float
+    {
+        return (float) Sale::whereDate('sale_date', Carbon::today())->sum('grand_total');
+    }
+
+    // Nilai persediaan saat ini. Rumusnya sama dengan modul Stok dan Laporan Stok:
+    // stok sekarang dikali HPP rata-rata sekarang.
+    public function stockValue(): float
+    {
+        return (float) Item::query()
+            ->selectRaw('coalesce(sum(stock * avg_cost), 0) as total')
+            ->value('total');
+    }
+
+    // Kerugian = nilai barang keluar lewat alasan penyesuaian bertanda is_loss.
+    // quantity selalu positif (arah masuk/keluar diatur oleh reason->direction),
+    // jadi nilainya tetap quantity x cost_price.
+    public function monthLoss(): float
+    {
+        [$start, $end] = $this->currentMonth();
+
+        return (float) StockAdjustmentItem::query()
+            ->join('stock_adjustments', 'stock_adjustments.id', '=', 'stock_adjustment_items.stock_adjustment_id')
+            ->join('adjustment_reasons', 'adjustment_reasons.id', '=', 'stock_adjustments.adjustment_reason_id')
+            ->where('adjustment_reasons.is_loss', true)
+            ->whereBetween('stock_adjustments.adjustment_date', [$start, $end])
+            ->selectRaw('coalesce(sum(stock_adjustment_items.quantity * stock_adjustment_items.cost_price), 0) as total')
+            ->value('total');
+    }
+
+    // Laba kotor = (harga jual - HPP) x jumlah barang, dikurangi diskon nota.
+    // Diskon disimpan di header sales, jadi dikurangi sekali per nota lewat query terpisah.
+    public function monthGrossProfit(): float
+    {
+        [$start, $end] = $this->currentMonth();
+
+        $margin = (float) SaleItem::query()
+            ->join('sales', 'sales.id', '=', 'sale_items.sale_id')
+            ->whereBetween('sales.sale_date', [$start, $end])
+            ->selectRaw('coalesce(sum((sale_items.price - sale_items.cost_price) * sale_items.quantity), 0) as total')
+            ->value('total');
+
+        $discount = (float) Sale::whereBetween('sale_date', [$start, $end])->sum('discount');
+
+        return $margin - $discount;
+    }
+
+    // 7 hari kalender terakhir termasuk hari ini. Hari tanpa pergerakan tetap
+    // dikembalikan dengan nilai 0 supaya grafik selalu punya 7 titik.
+    public function movementsLast7Days(): array
+    {
+        $today = Carbon::today();
+
+        $rows = StockMovement::query()
+            ->whereBetween('created_at', [$today->copy()->subDays(6)->startOfDay(), $today->copy()->endOfDay()])
+            ->selectRaw('date(created_at) as movement_date, sum(qty_in) as total_in, sum(qty_out) as total_out')
+            ->groupByRaw('date(created_at)')
+            ->get()
+            ->keyBy('movement_date');
+
+        $days = [];
+        for ($i = 6; $i >= 0; $i--) {
+            $date = $today->copy()->subDays($i);
+            $row = $rows->get($date->toDateString());
+
+            $days[] = [
+                'date' => $date->toDateString(),
+                'label' => $date->format('d/m'),
+                'qty_in' => (float) ($row->total_in ?? 0),
+                'qty_out' => (float) ($row->total_out ?? 0),
+            ];
+        }
+
+        return $days;
+    }
+
+    // Barang terlaris dari seluruh riwayat penjualan, diurutkan dari jumlah terjual terbanyak.
+    public function topSellingItems(int $limit = 5): Collection
+    {
+        return SaleItem::query()
+            ->join('items', 'items.id', '=', 'sale_items.item_id')
+            ->select('sale_items.item_id', 'items.code', 'items.name', 'items.unit')
+            ->selectRaw('sum(sale_items.quantity) as total_qty, sum(sale_items.subtotal) as total_sales')
+            ->groupBy('sale_items.item_id', 'items.code', 'items.name', 'items.unit')
+            ->orderByDesc('total_qty')
+            ->orderBy('items.name')
+            ->limit($limit)
+            ->get();
+    }
+
+    // Barang yang perlu segera dibeli lagi: yang paling jauh di bawah minimum tampil lebih dulu.
+    public function lowStockItems(int $limit = 5): Collection
+    {
+        return Item::query()
+            ->with('category')
+            ->whereColumn('stock', '<=', 'min_stock')
+            ->orderByRaw('stock - min_stock')
+            ->orderBy('name')
+            ->limit($limit)
+            ->get();
+    }
+
+    // Awal dan akhir bulan berjalan, dipakai perhitungan kerugian dan laba kotor.
+    private function currentMonth(): array
+    {
+        return [Carbon::now()->startOfMonth(), Carbon::now()->endOfMonth()];
+    }
+}
