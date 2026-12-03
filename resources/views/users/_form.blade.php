@@ -2,7 +2,21 @@
 @php($isSelf = isset($user) && $user->id === auth()->id())
 
 <x-input name="name" label="Nama" :value="$user->name ?? ''" required maxlength="255" />
-<x-input name="email" label="Email" type="email" :value="$user->email ?? ''" required maxlength="255" />
+<div class="mb-3">
+    <label for="username" class="form-label">Username</label>
+    <input type="text" id="username" name="username" value="{{ old('username', $user->username ?? '') }}"
+           class="form-control @error('username') is-invalid @enderror"
+           required minlength="3" maxlength="30" pattern="[a-z0-9._]+" autocomplete="off" autocapitalize="none" spellcheck="false">
+    @error('username')<div class="invalid-feedback">{{ $message }}</div>@enderror
+    <div class="form-text">Dipakai untuk login. 3 sampai 30 karakter: huruf kecil, angka, titik, atau garis bawah.</div>
+</div>
+
+<div class="mb-3">
+    <label for="email" class="form-label">Email <span class="text-muted fw-normal">(opsional)</span></label>
+    <input type="email" id="email" name="email" value="{{ old('email', $user->email ?? '') }}"
+           class="form-control @error('email') is-invalid @enderror" maxlength="255">
+    @error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror
+</div>
 
 <div class="mb-3">
     <label for="role" class="form-label">Peran</label>
