@@ -247,7 +247,7 @@ Kartu stok. Satu baris untuk setiap perubahan stok dari modul mana pun (BR-18). 
 | id | BIGINT UNSIGNED | PK, auto increment | Primary key |
 | item_id | BIGINT UNSIGNED | NOT NULL, FK ke items.id | Barang |
 | user_id | BIGINT UNSIGNED | NOT NULL, FK ke users.id | Petugas |
-| type | VARCHAR(20) | NOT NULL | Isi: purchase, sale, adjustment, atau opname |
+| type | VARCHAR(20) | NOT NULL | Isi: purchase, sale, adjustment, opname, atau void (pembatalan pembelian atau refund penjualan) |
 | reference_code | VARCHAR(30) | NOT NULL | Kode dokumen sumber, misalnya PJ-20261125-001 |
 | qty_in | DECIMAL(12,2) | NOT NULL, DEFAULT 0 | Jumlah masuk |
 | qty_out | DECIMAL(12,2) | NOT NULL, DEFAULT 0 | Jumlah keluar |

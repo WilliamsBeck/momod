@@ -34,12 +34,12 @@ Jangan pakai (terlalu advance untuk mata kuliah ini):
 ## Aturan bisnis yang tidak boleh dilanggar
 - Stok barang HANYA berubah lewat kelas transaksi di app/Services/Stock (PurchaseTransaction, SaleTransaction, AdjustmentTransaction, OpnameTransaction). Controller tidak boleh mengubah $item->stock langsung. Form barang tidak punya input stok.
 - Setiap perubahan stok dicatat di tabel stock_movements lewat StockMovement::record(). Kelas transaksi sudah melakukannya.
-- Stok tidak boleh negatif. Transaksi yang tersimpan tidak bisa diedit atau dihapus.
+- Stok tidak boleh negatif. Transaksi yang tersimpan tidak bisa diedit atau dihapus, kecuali hapus pembelian (khusus master) dan refund penjualan (dengan password master). Keduanya lewat StockReversal, yang mencatat kartu stok dengan type void ("Pembatalan") dan kode BATAL-<kode dokumen>.
 - HPP memakai rata-rata tertimbang (HppCalculator::newAverage), hanya berubah saat pembelian.
 - Setiap baris transaksi menyimpan harga dan cost_price saat itu.
 - Jumlah dan stok bertipe decimal 2 angka di belakang koma. Uang decimal(15,2).
 - Kode dokumen dibuat sistem: BRG-0001, PB-/PJ-/PY-/SO-YYYYMMDD-001 lewat CodeGenerator.
-- Penjualan tanpa data customer. Pembayaran: cash (ada kembalian), qris dan card (wajib nomor referensi, kembalian 0).
+- Penjualan tanpa data customer. Pembayaran: cash (ada kembalian), qris dan card (nomor referensi tidak wajib dan tidak ditampilkan di POS, kembalian 0).
 - Role: master (pemilik toko, akses penuh) dan admin (karyawan). Halaman khusus master memakai middleware role:master. Di view cek dengan auth()->user()->isMaster(). Akun seeder: master@momod.test dan admin@momod.test, password "password".
 
 ## Database (16 tabel)
@@ -56,6 +56,7 @@ Kode lengkapnya ada di `docs/oop.md` (salinan Panduan Teknis bagian 4). Baca fil
 - app/Services/Stock/AbstractStockTransaction: template process() yang memanggil validate(), createHeader(), apply(), createLine(), afterLines()
 - Turunan: PurchaseTransaction, OpnameTransaction (Lead), SaleTransaction (Dev A), AdjustmentTransaction (Dev B)
 - StockTransactionFactory::make($type, $user, $data)
+- StockReversal::run($user, $code, $changes): membatalkan pengaruh transaksi ke stok (lihat docs/oop.md bagian 4.5)
 - app/Support/CodeGenerator, app/Services/HppCalculator
 - app/Exceptions: InsufficientStockException, InvalidOpnameException
 Kelas turunan baru cukup meng-override method abstract. Jangan menyalin ulang logika process().

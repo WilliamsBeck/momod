@@ -173,6 +173,8 @@
                                         <span class="badge text-bg-warning">Penyesuaian</span>
                                     @elseif ($movement->type === 'opname')
                                         <span class="badge text-bg-info">Stock Opname</span>
+                                    @elseif ($movement->type === 'void')
+                                        <span class="badge text-bg-danger">Pembatalan</span>
                                     @else
                                         <span class="badge text-bg-secondary">{{ $typeLabels[$movement->type] ?? $movement->type }}</span>
                                     @endif

@@ -16,7 +16,7 @@ Karena tiap modul punya tabel sendiri, nama kelas transaksi diberi akhiran Trans
 | Polymorphism (overriding) | Tiap turunan punya createHeader(), createLine(), dan apply() sendiri; CashPayment dan NonCashPayment punya change() berbeda; PdfExporter dan ExcelExporter punya download() berbeda |
 | Encapsulation | Properti private di AbstractStockTransaction, diakses lewat getter protected |
 | Constructor | Semua kelas transaksi menerima user, daftar barang, dan catatan lewat constructor |
-| Static method | CodeGenerator::next(), HppCalculator::newAverage(), StockMovement::record(), StockTransactionFactory::make(), PaymentFactory::make() |
+| Static method | CodeGenerator::next(), HppCalculator::newAverage(), HppCalculator::reverseAverage(), StockReversal::run(), StockMovement::record(), StockTransactionFactory::make(), PaymentFactory::make() |
 | Exception | InsufficientStockException, InvalidOpnameException, ditangkap dengan try-catch di controller |
 | Namespace | App\Contracts, App\Services\Stock, App\Services\Payment, App\Support, App\Exceptions |
 
@@ -417,13 +417,11 @@ class CashPayment implements PaymentMethodInterface
     }
 }
 
-class NonCashPayment implements PaymentMethodInterface   // QRIS dan kartu
+class NonCashPayment implements PaymentMethodInterface   // QRIS dan kartu, nomor referensi tidak wajib
 {
     public function validate(float $grandTotal, float $paid, ?string $reference): void
     {
-        if (empty($reference)) {
-            throw new InvalidArgumentException('Nomor referensi pembayaran wajib diisi.');
-        }
+        // Tidak ada syarat tambahan: dianggap dibayar pas
     }
 
     public function change(float $grandTotal, float $paid): float
@@ -549,3 +547,77 @@ public function store(Request $request)
     }
 }
 ```
+
+## 4.5 Pembatalan transaksi
+
+Dua transaksi boleh dibatalkan: pembelian dihapus (khusus master) dan penjualan di-refund (butuh password master). Transaksi lain tetap tidak bisa diedit atau dihapus. Kalau ada kesalahan di sana, gunakan Penyesuaian Stok.
+
+Pembatalan tidak menghapus jejak di kartu stok. Kelas StockReversal mengubah stok ke arah sebaliknya, lalu mencatat baris baru di stock_movements dengan type `void` (tampil sebagai "Pembatalan") dan kode `BATAL-<kode dokumen>`. Setelah itu controller menghapus dokumen dan barisnya.
+
+StockReversal bukan turunan AbstractStockTransaction, karena tidak membuat dokumen baru. Isinya satu static method:
+
+```php
+namespace App\Services\Stock;
+
+class StockReversal
+{
+    // $changes: [['item_id' => 1, 'delta' => -30, 'price' => 67000], ...]
+    // delta minus = stok berkurang (hapus pembelian), plus = stok bertambah (refund penjualan).
+    // price hanya diisi saat membatalkan pembelian, untuk menghitung HPP mundur.
+    public static function run(User $user, string $code, array $changes): void
+    {
+        DB::transaction(function () use ($user, $code, $changes) {
+            foreach ($changes as $change) {
+                $item   = Item::findOrFail($change['item_id']);
+                $before = $item->stock;
+                $after  = round($before + $change['delta'], 2);
+
+                if ($after < 0) {
+                    throw new InsufficientStockException($item->name, $before);
+                }
+
+                if (isset($change['price']) && $change['delta'] < 0) {
+                    $item->avg_cost = HppCalculator::reverseAverage($before, $item->avg_cost, -$change['delta'], $change['price']);
+                }
+
+                $item->stock = $after;
+                $item->save();
+
+                StockMovement::record($item, $user, 'void', 'BATAL-' . $code, $before);
+            }
+        });
+    }
+}
+```
+
+HPP mundur adalah kebalikan dari HppCalculator::newAverage():
+
+```
+HPP baru = (stok lama x HPP lama - jumlah dibatalkan x harga beli) / (stok lama - jumlah dibatalkan)
+```
+
+Contoh: stok 50 dengan HPP 66.200, pembelian 30 @ 67.000 dibatalkan. (50 x 66.200 - 30 x 67.000) / 20 = 65.000, sama dengan HPP sebelum pembelian itu. Kalau sisa stok 0, atau hasil rumusnya minus, HPP lama dibiarkan.
+
+Contoh pemakaian di controller:
+
+```php
+// PurchaseController@destroy: stok dikurangi, HPP dihitung mundur
+DB::transaction(function () use ($request, $purchase) {
+    StockReversal::run($request->user(), $purchase->code, $purchase->items->map(fn ($line) => [
+        'item_id' => $line->item_id,
+        'delta'   => -$line->quantity,
+        'price'   => $line->price,
+    ])->all());
+
+    $purchase->items()->delete();
+    $purchase->delete();
+});
+
+// SaleController@refund: stok dikembalikan, HPP tidak berubah
+StockReversal::run($request->user(), $sale->code, $sale->items->map(fn ($line) => [
+    'item_id' => $line->item_id,
+    'delta'   => $line->quantity,
+])->all());
+```
+
+Kalau stok tidak cukup untuk dibatalkan (misalnya barang pembelian itu sudah terjual), StockReversal melempar InsufficientStockException dan semua perubahan dibatalkan.
