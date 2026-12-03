@@ -13,23 +13,11 @@ class DashboardController extends Controller
         $service = new DashboardService();
         $isMaster = auth()->user()->isMaster();
 
-        // Grafik penjualan 30 hari. Untuk admin, kolom omzet dibuang dulu
-        // supaya angka Rupiah tidak ikut terkirim ke halaman (termasuk di kode sumber halaman).
-        $salesChart = $service->salesLast30Days();
-        if (! $isMaster) {
-            $salesChart = array_map(fn ($day) => [
-                'date' => $day['date'],
-                'label' => $day['label'],
-                'count' => $day['count'],
-            ], $salesChart);
-        }
-
         // Statistik umum: boleh dilihat master maupun admin.
         $data = [
             'totalItems' => $service->totalItems(),
             'lowStockCount' => $service->lowStockCount(),
             'todaySalesCount' => $service->todaySalesCount(),
-            'salesChart' => $salesChart,
             'topItems' => $service->topSellingItems(5),
             'lowItems' => $service->lowStockItems(5),
         ];
@@ -40,6 +28,8 @@ class DashboardController extends Controller
             $data['stockValue'] = $service->stockValue();
             $data['monthLoss'] = $service->monthLoss();
             $data['monthGrossProfit'] = $service->monthGrossProfit();
+            // Grafik omzet dan laba kotor 30 hari: angka keuangan, jadi admin tidak dikirimi datanya
+            $data['salesChart'] = $service->salesLast30Days();
         }
 
         return view('dashboard.index', $data);

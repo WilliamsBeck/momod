@@ -118,40 +118,33 @@ class DashboardPageTest extends TestCase
         $response->assertSee('Rp 100.000');
     }
 
-    public function test_grafik_chart_js_tampil_untuk_admin_dan_master(): void
-    {
-        foreach (['admin', 'master'] as $role) {
-            $user = $this->createUser($role);
-
-            $response = $this->actingAs($user)->get('/dashboard');
-
-            $response->assertOk();
-            $response->assertSee('sales-chart', false);
-            $response->assertSee('chart.umd.min.js', false);
-            $response->assertSee('Penjualan 30 hari terakhir');
-            $this->assertCount(30, $response->viewData('salesChart'));
-        }
-    }
-
-    public function test_grafik_admin_tanpa_omzet_master_dengan_omzet(): void
+    public function test_grafik_omzet_dan_laba_kotor_hanya_untuk_master(): void
     {
         $admin = $this->createUser('admin');
         $master = $this->createUser('master');
-        $this->createTodaySale($admin, $this->createItem(), 1, 70000);
+        $this->createTodaySale($admin, $this->createItem(['avg_cost' => 50000]), 1, 70000);   // laba 20.000
 
-        // Admin: data grafik tidak berisi revenue, ringkasan hanya jumlah nota
-        $adminChart = $this->actingAs($admin)->get('/dashboard')->viewData('salesChart');
-        $this->assertArrayNotHasKey('revenue', $adminChart[29]);
-        $this->assertSame(1, $adminChart[29]['count']);
-        $this->actingAs($admin)->get('/dashboard')
-            ->assertDontSee('"revenue"', false)
-            ->assertDontSee('Omzet <strong>', false);
+        // Admin: grafik berisi angka keuangan, jadi tidak ada sama sekali (data, kartu, dan skrip)
+        $response = $this->actingAs($admin)->get('/dashboard');
+        $response->assertOk();
+        $response->assertViewMissing('salesChart');
+        $response->assertDontSee('Penjualan 30 hari terakhir');
+        $response->assertDontSee('sales-chart', false);
+        $response->assertDontSee('chart.umd.min.js', false);
+        $response->assertDontSee('Total penjualan');   // kolom nilai di tabel barang terlaris khusus master
+        $response->assertDontSee('Rp 70.000');
 
-        // Master: omzet ada di data grafik dan ringkasan kepala kartu
+        // Master: 30 hari omzet dan laba kotor, ringkasannya di kepala kartu
         $response = $this->actingAs($master)->get('/dashboard');
-        $this->assertSame(70000.0, $response->viewData('salesChart')[29]['revenue']);
-        $response->assertSee('"revenue"', false);
-        $response->assertSeeInOrder(['Penjualan 30 hari terakhir', '1</strong> nota', 'Omzet <strong>Rp 70.000'], false);
+        $chart = $response->viewData('salesChart');
+        $this->assertCount(30, $chart);
+        $this->assertSame(70000.0, $chart[29]['revenue']);
+        $this->assertSame(20000.0, $chart[29]['gross_profit']);
+        $this->assertArrayNotHasKey('count', $chart[29]);   // jumlah nota tidak dipakai grafik
+        $response->assertSee('sales-chart', false);
+        $response->assertSee('chart.umd.min.js', false);
+        $response->assertSee('Total penjualan');
+        $response->assertSeeInOrder(['Penjualan 30 hari terakhir', 'Omzet <strong>Rp 70.000', 'Laba kotor <strong>Rp 20.000'], false);
     }
 
     public function test_tabel_barang_menipis_menautkan_ke_kartu_stok(): void
@@ -172,12 +165,18 @@ class DashboardPageTest extends TestCase
         $item = $this->createItem(['name' => 'Semen Terlaris Uji', 'stock' => 10, 'min_stock' => 2]);
         $this->createTodaySale($admin, $item, 3, 65000);
 
+        // Admin melihat barang dan jumlah terjual, tanpa nilai Rupiah
         $response = $this->actingAs($admin)->get('/dashboard');
 
         $response->assertOk();
         $response->assertSee('5 barang terlaris');
         $response->assertSee('Semen Terlaris Uji');
-        $response->assertSee('Rp 195.000');   // 3 x 65.000
+        $response->assertSee('3,00 sak');
+        $response->assertDontSee('Rp 195.000');
+
+        // Master melihat nilai penjualannya juga
+        $this->actingAs($this->createUser('master'))->get('/dashboard')
+            ->assertSee('Rp 195.000');   // 3 x 65.000
     }
 
     public function test_halaman_utama_diarahkan_ke_dashboard(): void
