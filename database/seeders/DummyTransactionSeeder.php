@@ -33,8 +33,8 @@ class DummyTransactionSeeder extends Seeder
         mt_srand(2026);
 
         $this->today = Carbon::today();
-        $this->master = User::where('email', 'master@xyz.test')->firstOrFail();
-        $this->admin = User::where('email', 'admin@xyz.test')->firstOrFail();
+        $this->master = User::where('username', 'master')->firstOrFail();
+        $this->admin = User::where('username', 'admin')->firstOrFail();
 
         // 30 hari lalu: isi stok semua barang
         $this->purchaseAllItems();
@@ -44,13 +44,13 @@ class DummyTransactionSeeder extends Seeder
             $this->dailySales($daysAgo);
 
             if ($daysAgo === 10) {
-                $this->adjustment($daysAgo, 'Rusak', 'Sobek atau pecah saat bongkar muat');
+                $this->adjustment($daysAgo, ['Rusak', 'Rusak'], 'Sobek atau pecah saat bongkar muat');
             }
             if ($daysAgo === 7) {
                 $this->opname($daysAgo, 'Cat & Pelapis');
             }
             if ($daysAgo === 4) {
-                $this->adjustment($daysAgo, 'Hilang', 'Tidak ditemukan saat cek gudang');
+                $this->adjustment($daysAgo, ['Hilang', 'Rusak'], 'Hasil cek gudang mingguan');
             }
         }
 
@@ -141,18 +141,26 @@ class DummyTransactionSeeder extends Seeder
         ])->process();
     }
 
-    // Penyesuaian stok keluar (1 atau 2 satuan) untuk satu barang acak
-    private function adjustment(int $daysAgo, string $reasonName, string $note): void
+    // Satu dokumen penyesuaian. Setiap alasan di $reasonNames jadi satu baris untuk barang acak yang berbeda,
+    // misalnya ['Hilang', 'Rusak'] = barang A hilang dan barang B rusak, masing-masing 1 atau 2 satuan.
+    private function adjustment(int $daysAgo, array $reasonNames, string $note): void
     {
         $this->at($daysAgo, '18:00');
 
-        $item = Item::where('stock', '>=', 5)->get()->random();
-        $reason = AdjustmentReason::where('name', $reasonName)->firstOrFail();
+        $items = Item::where('stock', '>=', 5)->get()->shuffle()->take(count($reasonNames))->values();
+
+        $lines = [];
+        foreach ($reasonNames as $index => $reasonName) {
+            $lines[] = [
+                'item_id' => $items[$index]->id,
+                'adjustment_reason_id' => AdjustmentReason::where('name', $reasonName)->firstOrFail()->id,
+                'quantity' => mt_rand(1, 2),
+            ];
+        }
 
         StockTransactionFactory::make('adjustment', $this->admin, [
-            'adjustment_reason_id' => $reason->id,
             'note' => $note,
-            'lines' => [['item_id' => $item->id, 'quantity' => mt_rand(1, 2)]],
+            'lines' => $lines,
         ])->process();
     }
 

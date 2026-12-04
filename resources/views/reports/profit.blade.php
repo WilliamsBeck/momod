@@ -31,7 +31,7 @@
                     @enderror
                 </div>
                 <div class="col-auto">
-                    <button type="submit" class="btn btn-outline-primary">Tampilkan</button>
+                    <button type="submit" class="btn btn-outline-primary">Terapkan</button>
                     @if (request('date_from') || request('date_to'))
                         <a href="{{ route('reports.profit') }}" class="btn btn-link">Bulan ini</a>
                     @endif

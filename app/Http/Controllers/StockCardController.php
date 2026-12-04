@@ -17,6 +17,7 @@ class StockCardController extends Controller
         'sale' => 'Penjualan',
         'adjustment' => 'Penyesuaian',
         'opname' => 'Stock Opname',
+        'void' => 'Pembatalan',   // hapus pembelian atau refund penjualan (StockReversal)
     ];
 
     public function index(Request $request)

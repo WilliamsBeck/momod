@@ -1,3 +1,30 @@
+# MOMOD
+
+Sistem manajemen inventaris dan POS untuk Toko Bangunan XYZ (proyek UAS Pemrograman Berorientasi Objek).
+
+## Menjalankan
+
+```
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate:fresh --seed
+php artisan serve
+```
+
+## Login
+
+Login memakai **username** dan password, bukan email. Akun bawaan dari seeder:
+
+| Username | Password | Peran |
+|---|---|---|
+| master | password | Master (pemilik toko, akses penuh) |
+| admin | password | Admin (karyawan) |
+
+Pengguna lain dibuat master lewat Pengaturan > Pengguna. Username 3 sampai 30 huruf (besar atau kecil), tanpa angka, spasi, atau simbol; email opsional.
+
+---
+
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
 <p align="center">

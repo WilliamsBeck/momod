@@ -69,7 +69,10 @@
 
     <div class="receipt">
         <div class="center">
-            <div class="store">Toko Bangunan XYZ</div>
+            {{-- Identitas perusahaan dari config/store.php --}}
+            <div class="store">{{ config('store.name') }}</div>
+            <div>{{ config('store.address') }}</div>
+            <div>Telp. {{ config('store.phone') }}</div>
         </div>
 
         <div class="line"></div>
@@ -121,16 +124,17 @@
                 <span>Kembalian</span>
                 <span>{{ number_format($sale->change_amount, 0, ',', '.') }}</span>
             </div>
-        @else
+        @elseif ($sale->payment_reference)
+            {{-- Referensi QRIS/kartu tidak wajib, jadi hanya dicetak kalau ada isinya --}}
             <div class="row">
                 <span>No. ref</span>
-                <span>{{ $sale->payment_reference ?? '-' }}</span>
+                <span>{{ $sale->payment_reference }}</span>
             </div>
         @endif
 
         <div class="line"></div>
 
-        <div class="center">Terima kasih</div>
+        <div class="center">{{ config('store.receipt_footer') }}</div>
     </div>
 
     {{-- Kalau dibuka dengan ?autoprint=1 (dari halaman POS setelah transaksi), langsung cetak --}}

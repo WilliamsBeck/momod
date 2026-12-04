@@ -6,7 +6,6 @@ use App\Models\Item;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\StockAdjustmentItem;
-use App\Models\StockMovement;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -48,7 +47,7 @@ class DashboardService
     }
 
     // Kerugian = nilai barang keluar lewat alasan penyesuaian bertanda is_loss.
-    // quantity selalu positif (arah masuk/keluar diatur oleh reason->direction),
+    // quantity selalu positif (arah masuk/keluar diatur oleh direction alasan di baris itu),
     // jadi nilainya tetap quantity x cost_price.
     public function monthLoss(): float
     {
@@ -56,7 +55,8 @@ class DashboardService
 
         return (float) StockAdjustmentItem::query()
             ->join('stock_adjustments', 'stock_adjustments.id', '=', 'stock_adjustment_items.stock_adjustment_id')
-            ->join('adjustment_reasons', 'adjustment_reasons.id', '=', 'stock_adjustments.adjustment_reason_id')
+            // Alasan ada di setiap baris penyesuaian, bukan di dokumen
+            ->join('adjustment_reasons', 'adjustment_reasons.id', '=', 'stock_adjustment_items.adjustment_reason_id')
             ->where('adjustment_reasons.is_loss', true)
             ->whereBetween('stock_adjustments.adjustment_date', [$start, $end])
             ->selectRaw('coalesce(sum(stock_adjustment_items.quantity * stock_adjustment_items.cost_price), 0) as total')
@@ -80,29 +80,43 @@ class DashboardService
         return $margin - $discount;
     }
 
-    // 7 hari kalender terakhir termasuk hari ini. Hari tanpa pergerakan tetap
-    // dikembalikan dengan nilai 0 supaya grafik selalu punya 7 titik.
-    public function movementsLast7Days(): array
+    // Omzet dan laba kotor 30 hari kalender terakhir (29 hari lalu sampai hari ini), berdasarkan sale_date.
+    // Hari tanpa penjualan tetap dikembalikan dengan nilai 0 supaya grafik selalu punya 30 titik.
+    // Rumus laba kotor sama dengan monthGrossProfit(): (harga jual - HPP) x jumlah, dikurangi diskon nota.
+    // Setiap baris: ['date' => '2026-11-04', 'label' => '4 Nov', 'revenue' => 1250000.0, 'gross_profit' => 310000.0]
+    public function salesLast30Days(): array
     {
         $today = Carbon::today();
+        $range = [$today->copy()->subDays(29)->startOfDay(), $today->copy()->endOfDay()];
 
-        $rows = StockMovement::query()
-            ->whereBetween('created_at', [$today->copy()->subDays(6)->startOfDay(), $today->copy()->endOfDay()])
-            ->selectRaw('date(created_at) as movement_date, sum(qty_in) as total_in, sum(qty_out) as total_out')
-            ->groupByRaw('date(created_at)')
+        // Omzet dan diskon per hari dari header nota
+        $sales = Sale::query()
+            ->whereBetween('sale_date', $range)
+            ->selectRaw('date(sale_date) as day, sum(grand_total) as revenue, sum(discount) as discount')
+            ->groupByRaw('date(sale_date)')
             ->get()
-            ->keyBy('movement_date');
+            ->keyBy('day');
+
+        // Selisih harga jual dan HPP per hari dari baris nota
+        $margins = SaleItem::query()
+            ->join('sales', 'sales.id', '=', 'sale_items.sale_id')
+            ->whereBetween('sales.sale_date', $range)
+            ->selectRaw('date(sales.sale_date) as day, sum((sale_items.price - sale_items.cost_price) * sale_items.quantity) as margin')
+            ->groupByRaw('date(sales.sale_date)')
+            ->get()
+            ->keyBy('day');
 
         $days = [];
-        for ($i = 6; $i >= 0; $i--) {
+        for ($i = 29; $i >= 0; $i--) {
             $date = $today->copy()->subDays($i);
-            $row = $rows->get($date->toDateString());
+            $sale = $sales->get($date->toDateString());
+            $margin = $margins->get($date->toDateString());
 
             $days[] = [
                 'date' => $date->toDateString(),
-                'label' => $date->format('d/m'),
-                'qty_in' => (float) ($row->total_in ?? 0),
-                'qty_out' => (float) ($row->total_out ?? 0),
+                'label' => $date->locale('id')->translatedFormat('j M'),   // 4 Nov, 3 Des
+                'revenue' => (float) ($sale->revenue ?? 0),
+                'gross_profit' => (float) ($margin->margin ?? 0) - (float) ($sale->discount ?? 0),
             ];
         }
 

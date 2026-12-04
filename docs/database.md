@@ -21,6 +21,7 @@ Salinan SRS bagian 7. Ini sumber kebenaran untuk migration dan model. Nama kolom
 | 13 | stock_opname_items | Hasil hitung fisik per barang | Stock opname |
 | 14 | stock_movements | Kartu stok: setiap perubahan stok | Semua modul transaksi |
 | 15 | item_supplier | Supplier mana saja yang bisa memasok tiap barang | Data master |
+| 16 | units | Daftar satuan barang (pilihan di form barang) | Data master |
 
 Tabel bawaan Laravel yang ikut dibuat tetapi tidak dihitung: notifications, sessions, cache, jobs, password_reset_tokens. Semua tabel memakai engine InnoDB dengan charset utf8mb4.
 
@@ -34,21 +35,23 @@ Tabel bawaan Laravel yang ikut dibuat tetapi tidak dihitung: notifications, sess
 | users | purchases, sales, stock_adjustments, stock_opnames, stock_movements | Satu ke banyak | Petugas yang mencatat |
 | purchases | purchase_items | Satu ke banyak | Dokumen dan baris barangnya |
 | sales | sale_items | Satu ke banyak | Dokumen dan baris barangnya |
-| adjustment_reasons | stock_adjustments | Satu ke banyak | Alasan setiap penyesuaian |
+| adjustment_reasons | stock_adjustment_items | Satu ke banyak | Alasan setiap baris penyesuaian |
 | stock_adjustments | stock_adjustment_items | Satu ke banyak | Dokumen dan baris barangnya |
 | stock_opnames | stock_opname_items | Satu ke banyak | Sesi dan hasil hitung per barang |
 | categories | stock_opnames | Satu ke banyak (opsional) | Kosong berarti opname semua barang |
+| units | items | Satu ke banyak, lewat nama (units.name = items.unit) | Bukan foreign key: items.unit menyimpan teks nama satuan |
 | items | purchase_items, sale_items, stock_adjustment_items, stock_opname_items, stock_movements | Satu ke banyak | Barang yang terlibat di setiap baris |
 
 ## 7.3 Tabel users
 
-Akun yang bisa login ke MOMOD. Kolom role dan is_active ditambahkan ke tabel bawaan Laravel.
+Akun yang bisa login ke MOMOD. Login memakai username dan password. Kolom username, role, dan is_active ditambahkan ke tabel bawaan Laravel.
 
 | Kolom | Tipe data | Properti | Keterangan |
 |---|---|---|---|
 | id | BIGINT UNSIGNED | PK, auto increment | Primary key |
 | name | VARCHAR(255) | NOT NULL | Nama pengguna |
-| email | VARCHAR(255) | NOT NULL, UNIQUE | Dipakai untuk login |
+| username | VARCHAR(30) | NOT NULL, UNIQUE | Dipakai untuk login. 3 sampai 30 huruf (besar atau kecil), tanpa angka, spasi, atau simbol |
+| email | VARCHAR(255) | NULL, UNIQUE | Opsional, tidak dipakai untuk login |
 | email_verified_at | TIMESTAMP | NULL | Bawaan Laravel, tidak dipakai |
 | password | VARCHAR(255) | NOT NULL | Hash bcrypt |
 | role | VARCHAR(20) | NOT NULL, DEFAULT admin | Isi: master (pemilik toko, akses penuh) atau admin (karyawan) |
@@ -102,7 +105,7 @@ Data barang. Kolom stock dan avg_cost hanya diubah oleh kelas transaksi, tidak l
 | code | VARCHAR(20) | NOT NULL, UNIQUE | Kode otomatis BRG-0001 |
 | name | VARCHAR(150) | NOT NULL | Nama barang |
 | category_id | BIGINT UNSIGNED | NOT NULL, FK ke categories.id | Kategori barang |
-| unit | VARCHAR(20) | NOT NULL | Satuan terkecil, misalnya sak, batang, kg, meter |
+| unit | VARCHAR(20) | NOT NULL | Nama satuan terkecil dari tabel units, misalnya sak, batang, kg, meter |
 | stock | DECIMAL(12,2) | NOT NULL, DEFAULT 0 | Stok saat ini |
 | min_stock | DECIMAL(12,2) | NOT NULL, DEFAULT 0 | Batas stok menipis |
 | buy_price | DECIMAL(15,2) | NOT NULL, DEFAULT 0 | Harga beli terakhir (BR-12) |
@@ -179,28 +182,28 @@ Baris barang pada satu penjualan. cost_price dipakai untuk menghitung HPP dan la
 
 ## 7.12 Tabel stock_adjustments
 
-Dokumen penyesuaian stok di luar jual beli.
+Dokumen penyesuaian stok di luar jual beli. Alasan tidak disimpan di dokumen, tetapi di setiap baris (7.13), jadi satu dokumen bisa berisi beberapa alasan.
 
 | Kolom | Tipe data | Properti | Keterangan |
 |---|---|---|---|
 | id | BIGINT UNSIGNED | PK, auto increment | Primary key |
 | code | VARCHAR(30) | NOT NULL, UNIQUE | Kode PY-YYYYMMDD-001 |
-| adjustment_reason_id | BIGINT UNSIGNED | NOT NULL, FK ke adjustment_reasons.id | Alasan penyesuaian |
 | user_id | BIGINT UNSIGNED | NOT NULL, FK ke users.id | Petugas |
-| adjustment_date | DATETIME | NOT NULL | Tanggal penyesuaian |
+| adjustment_date | DATETIME | NOT NULL | Tanggal penyesuaian (dipilih di form, jamnya jam simpan) |
 | note | TEXT | NOT NULL | Catatan wajib (BR-10) |
 | evidence_image | VARCHAR(255) | NULL | Lokasi foto bukti |
 | created_at, updated_at | TIMESTAMP | NULL | Diisi otomatis oleh Laravel |
 
 ## 7.13 Tabel stock_adjustment_items
 
-Baris barang pada satu penyesuaian. Nilai kerugian = quantity x cost_price.
+Baris barang pada satu penyesuaian. Arah (tambah atau kurang) diambil dari alasan di baris itu. Nilai kerugian = quantity x cost_price untuk baris yang alasannya is_loss.
 
 | Kolom | Tipe data | Properti | Keterangan |
 |---|---|---|---|
 | id | BIGINT UNSIGNED | PK, auto increment | Primary key |
 | stock_adjustment_id | BIGINT UNSIGNED | NOT NULL, FK ke stock_adjustments.id | Dokumen penyesuaian |
 | item_id | BIGINT UNSIGNED | NOT NULL, FK ke items.id | Barang |
+| adjustment_reason_id | BIGINT UNSIGNED | NOT NULL, FK ke adjustment_reasons.id | Alasan baris ini |
 | quantity | DECIMAL(12,2) | NOT NULL | Jumlah yang ditambah atau dikurangi, lebih dari 0 |
 | cost_price | DECIMAL(15,2) | NOT NULL | HPP per satuan saat itu |
 | created_at, updated_at | TIMESTAMP | NULL | Diisi otomatis oleh Laravel |
@@ -245,7 +248,7 @@ Kartu stok. Satu baris untuk setiap perubahan stok dari modul mana pun (BR-18). 
 | id | BIGINT UNSIGNED | PK, auto increment | Primary key |
 | item_id | BIGINT UNSIGNED | NOT NULL, FK ke items.id | Barang |
 | user_id | BIGINT UNSIGNED | NOT NULL, FK ke users.id | Petugas |
-| type | VARCHAR(20) | NOT NULL | Isi: purchase, sale, adjustment, atau opname |
+| type | VARCHAR(20) | NOT NULL | Isi: purchase, sale, adjustment, opname, atau void (pembatalan: hapus pembelian, refund penjualan, hapus penyesuaian, atau hapus opname final) |
 | reference_code | VARCHAR(30) | NOT NULL | Kode dokumen sumber, misalnya PJ-20261125-001 |
 | qty_in | DECIMAL(12,2) | NOT NULL, DEFAULT 0 | Jumlah masuk |
 | qty_out | DECIMAL(12,2) | NOT NULL, DEFAULT 0 | Jumlah keluar |
@@ -268,3 +271,15 @@ Tabel penghubung barang dan supplier (banyak ke banyak). Barang hanya bisa dibel
 | created_at, updated_at | TIMESTAMP | NULL | Diisi otomatis oleh Laravel |
 
 Pasangan (item_id, supplier_id) bersifat UNIQUE.
+
+## 7.18 Tabel units
+
+Daftar satuan yang bisa dipilih di form barang. Dikelola master lewat tombol "Kelola Satuan" di halaman Barang (url /units).
+
+| Kolom | Tipe data | Properti | Keterangan |
+|---|---|---|---|
+| id | BIGINT UNSIGNED | PK, auto increment | Primary key |
+| name | VARCHAR(20) | NOT NULL, UNIQUE | Nama satuan, misalnya sak, kg, batang |
+| created_at, updated_at | TIMESTAMP | NULL | Diisi otomatis oleh Laravel |
+
+items.unit tetap menyimpan teks nama satuan, bukan id. Satuan yang masih dipakai barang tidak bisa dihapus. Kalau nama satuan diubah, items.unit yang memakai nama lama ikut diganti.

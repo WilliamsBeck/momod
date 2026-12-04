@@ -20,7 +20,7 @@ class UserController extends Controller
             ->when($request->input('q'), function ($query, $q) {
                 $query->where(function ($sub) use ($q) {
                     $sub->where('name', 'like', "%{$q}%")
-                        ->orWhere('email', 'like', "%{$q}%");
+                        ->orWhere('username', 'like', "%{$q}%");
                 });
             })
             ->orderBy('name')
@@ -103,7 +103,8 @@ class UserController extends Controller
     private function saveUser(User $user, array $data): void
     {
         $user->name      = $data['name'];
-        $user->email     = $data['email'];
+        $user->username  = $data['username'];
+        $user->email     = $data['email'] ?? null;
         $user->role      = $data['role'];
         $user->is_active = $data['is_active'];
 
@@ -120,10 +121,14 @@ class UserController extends Controller
     {
         $data = $request->validate([
             'name'     => 'required|string|max:255',
-            'email'    => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user?->id)],
+            // Username dipakai untuk login: huruf saja (besar atau kecil), tanpa angka, spasi, atau simbol
+            'username' => ['required', 'string', 'min:3', 'max:30', 'regex:/^[a-zA-Z]+$/', Rule::unique('users', 'username')->ignore($user?->id)],
+            'email'    => ['nullable', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user?->id)],
             'role'     => 'required|in:master,admin',
             'password' => [$user ? 'nullable' : 'required', 'string', 'min:8'],
         ], [
+            'username.regex'    => 'Username hanya boleh berisi huruf, tanpa angka, spasi, atau simbol.',
+            'username.unique'   => 'Username sudah dipakai pengguna lain.',
             'email.unique'      => 'Email sudah dipakai pengguna lain.',
             'role.required'     => 'Pilih peran pengguna.',
             'role.in'           => 'Peran tidak valid.',
@@ -131,6 +136,7 @@ class UserController extends Controller
             'password.min'      => 'Password minimal 8 karakter.',
         ], [
             'name'     => 'nama',
+            'username' => 'username',
             'email'    => 'email',
             'role'     => 'peran',
             'password' => 'password',

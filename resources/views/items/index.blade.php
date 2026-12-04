@@ -4,14 +4,20 @@
 
 @section('content')
     {{-- Halaman Master Data: tanpa stok saat ini, status stok, dan HPP. Info stok ada di modul Stok (/stocks). --}}
-    <x-page-header title="Barang" subtitle="Data dasar barang dan harga" :create-url="route('items.create')" />
+    <x-page-header title="Barang" subtitle="Data dasar barang dan harga" :create-url="route('items.create')">
+        @if (auth()->user()->isMaster())
+            <a href="{{ route('units.index') }}" class="btn btn-outline-secondary">
+                <i class="bi bi-rulers me-1"></i>Kelola Satuan
+            </a>
+        @endif
+    </x-page-header>
 
     <div class="card">
         <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
             <span>Daftar barang</span>
             <form method="GET" action="{{ route('items.index') }}" class="d-flex gap-2">
                 <input type="search" name="q" value="{{ request('q') }}" class="form-control form-control-sm" placeholder="Cari nama atau kode">
-                <button type="submit" class="btn btn-sm btn-outline-secondary">Cari</button>
+                <button type="submit" class="btn btn-sm btn-outline-secondary">Terapkan</button>
             </form>
         </div>
 

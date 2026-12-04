@@ -34,8 +34,9 @@
 </head>
 <body>
     <header>
-        <div class="store">Toko Bangunan XYZ</div>
-        <div class="sub">Sistem Inventaris dan POS MOMOD</div>
+        {{-- Kop: identitas perusahaan dari config/store.php --}}
+        <div class="store">{{ config('store.name') }}</div>
+        <div class="sub">{{ config('store.address') }} · Telp. {{ config('store.phone') }}</div>
     </header>
 
     {{-- "Halaman x dari y" di kanan bawah ditulis oleh PdfExporter setelah PDF dirender --}}

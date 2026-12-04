@@ -17,7 +17,7 @@
             <span>Daftar alasan</span>
             <form method="GET" action="{{ route('adjustment-reasons.index') }}" class="d-flex gap-2">
                 <input type="search" name="q" value="{{ request('q') }}" class="form-control form-control-sm" placeholder="Cari nama alasan">
-                <button type="submit" class="btn btn-sm btn-outline-secondary">Cari</button>
+                <button type="submit" class="btn btn-sm btn-outline-secondary">Terapkan</button>
             </form>
         </div>
 
@@ -44,7 +44,7 @@
                                 @endif
                             </td>
                             <td>{{ $reason->is_loss ? 'Dihitung sebagai kerugian' : '-' }}</td>
-                            <td class="text-end">{{ $reason->stock_adjustments_count }}</td>
+                            <td class="text-end">{{ $reason->stock_adjustment_items_count }} baris</td>
                             <td class="text-end text-nowrap">
                                 <a href="{{ route('adjustment-reasons.edit', $reason) }}" class="btn btn-sm btn-outline-secondary" title="Ubah"><i class="bi bi-pencil"></i></a>
                                 <x-delete-button :action="route('adjustment-reasons.destroy', $reason)" label="" />

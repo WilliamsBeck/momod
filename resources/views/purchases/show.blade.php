@@ -5,6 +5,12 @@
 @section('content')
     <x-page-header :title="'Pembelian ' . $purchase->code" :subtitle="$purchase->purchase_date->format('d/m/Y')">
         <a href="{{ route('purchases.index') }}" class="btn btn-outline-secondary">Kembali</a>
+        {{-- Hapus khusus master. Stok dan HPP barang ikut dikembalikan. Terkunci kalau sudah ada stock opname sesudahnya (BR-19). --}}
+        @if (\App\Support\PeriodLock::isLocked($purchase->purchase_date))
+            <x-locked-badge :text="'Terkunci (opname ' . \App\Support\PeriodLock::lockedUntil()->format('d/m/Y') . ')'" />
+        @elseif (auth()->user()->isMaster())
+            <x-delete-button :action="route('purchases.destroy', $purchase)" />
+        @endif
     </x-page-header>
 
     <div class="card mb-3">
@@ -71,6 +77,6 @@
     </div>
 
     <p class="text-muted small mt-3 mb-0">
-        <i class="bi bi-lock me-1"></i>Pembelian yang sudah tersimpan tidak bisa diubah atau dihapus. Kalau ada kesalahan, gunakan Penyesuaian Stok.
+        <i class="bi bi-lock me-1"></i>Pembelian yang sudah tersimpan tidak bisa diubah. Master bisa menghapusnya selama stok barangnya belum terpakai.
     </p>
 @endsection

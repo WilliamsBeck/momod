@@ -22,9 +22,14 @@ class PosController extends Controller
         // Semua barang berstok dipakai untuk memulihkan keranjang setelah validasi gagal.
         // Daftar yang ditampilkan tetap disaring sesuai kata kunci pencarian.
         $allItems = Item::query()
+            ->with('category')
             ->where('stock', '>', 0)
             ->orderBy('name')
             ->get();
+
+        // Tombol pil filter kategori: hanya kategori yang punya barang berstok, urut nama.
+        // Penyaringan per kategori dilakukan JavaScript di halaman, tanpa reload.
+        $categories = $allItems->pluck('category')->unique('id')->sortBy('name')->values();
 
         $items = $q === ''
             ? $allItems
@@ -32,7 +37,7 @@ class PosController extends Controller
                 return Str::contains($item->name, $q, true) || Str::contains($item->code, $q, true);
             })->values();
 
-        return view('pos.index', compact('items', 'allItems', 'q'));
+        return view('pos.index', compact('items', 'allItems', 'categories', 'q'));
     }
 
     // Simpan penjualan. Harga selalu diambil ulang dari database, bukan dari request browser.
@@ -48,12 +53,8 @@ class PosController extends Controller
             'discount' => ['required', 'numeric', 'min:0'],
             'payment_method' => ['required', Rule::in(['cash', 'qris', 'card'])],
             'paid' => [Rule::requiredIf($requestedMethod === 'cash'), 'nullable', 'numeric', 'min:0'],
-            'reference' => [
-                Rule::requiredIf(in_array($requestedMethod, ['qris', 'card'], true)),
-                'nullable',
-                'string',
-                'max:50',
-            ],
+            // Nomor referensi QRIS/kartu tidak wajib (input-nya tidak ditampilkan di POS)
+            'reference' => ['nullable', 'string', 'max:50'],
         ], [
             'lines.required' => 'Tambahkan minimal satu barang ke keranjang.',
             'lines.array' => 'Data keranjang tidak valid.',
@@ -73,7 +74,6 @@ class PosController extends Controller
             'paid.required' => 'Uang yang diterima wajib diisi untuk pembayaran tunai.',
             'paid.numeric' => 'Uang yang diterima harus berupa angka.',
             'paid.min' => 'Uang yang diterima tidak boleh negatif.',
-            'reference.required' => 'Nomor referensi wajib diisi untuk pembayaran QRIS atau kartu.',
             'reference.string' => 'Nomor referensi tidak valid.',
             'reference.max' => 'Nomor referensi maksimal 50 karakter.',
         ]);

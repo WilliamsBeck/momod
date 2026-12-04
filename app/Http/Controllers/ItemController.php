@@ -5,22 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\Supplier;
+use App\Models\Unit;
 use App\Support\CodeGenerator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
 class ItemController extends Controller
 {
-    // Pilihan satuan di dropdown, dikelompokkan supaya mudah dicari.
-    // Untuk menambah satuan, cukup tambahkan di daftar ini.
-    private const UNITS = [
-        'Kemasan' => ['sak', 'karung', 'dus', 'box', 'pak', 'roll', 'ikat', 'bal'],
-        'Jumlah' => ['buah', 'pcs', 'unit', 'set', 'pasang', 'lembar', 'lusin'],
-        'Panjang' => ['meter', 'cm', 'batang', 'lonjor'],
-        'Berat' => ['kg', 'gram', 'ons', 'ton'],
-        'Luas dan volume' => ['m²', 'm³', 'kubik', 'rit', 'truk'],
-        'Cairan' => ['liter', 'ml', 'galon', 'pail', 'kaleng', 'botol', 'tube'],
-    ];
+    // Pilihan satuan di dropdown diambil dari tabel units (dikelola di halaman Kelola Satuan).
 
     // Daftar barang, dengan pencarian ?q= pada nama dan kode
     public function index(Request $request)
@@ -45,7 +37,7 @@ class ItemController extends Controller
     {
         $categories = Category::orderBy('name')->get();
         $suppliers = Supplier::orderBy('name')->get();
-        $units = self::UNITS;
+        $units = Unit::orderBy('name')->get();
 
         return view('items.create', compact('categories', 'suppliers', 'units'));
     }
@@ -93,7 +85,7 @@ class ItemController extends Controller
     {
         $categories = Category::orderBy('name')->get();
         $suppliers = Supplier::orderBy('name')->get();
-        $units = self::UNITS;
+        $units = Unit::orderBy('name')->get();
 
         return view('items.edit', compact('item', 'categories', 'suppliers', 'units'));
     }
@@ -159,23 +151,12 @@ class ItemController extends Controller
             // Minimal satu supplier, supaya barang bisa dibeli di modul Pembelian
             'supplier_ids' => 'required|array|min:1',
             'supplier_ids.*' => 'exists:suppliers,id',
-            // in: = satuan harus salah satu dari daftar UNITS
-            'unit' => 'required|in:' . implode(',', $this->unitList()),
+            // Satuan harus ada di tabel units (kolom name)
+            'unit' => 'required|exists:units,name',
             'buy_price' => 'required|numeric|min:0',
             'sell_price' => 'required|numeric|gte:buy_price',
             'min_stock' => 'required|numeric|min:0',
             'image' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
         ];
-    }
-
-    // Semua satuan dalam satu daftar (tanpa kelompok), dipakai untuk validasi
-    private function unitList(): array
-    {
-        $list = [];
-        foreach (self::UNITS as $group) {
-            $list = array_merge($list, $group);
-        }
-
-        return $list;
     }
 }

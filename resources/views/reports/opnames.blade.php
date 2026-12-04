@@ -3,7 +3,7 @@
 @section('title', 'Laporan Hasil Opname')
 
 @section('content')
-    <x-page-header title="Laporan Hasil Opname" subtitle="Selisih hitung fisik dan nilainya per sesi opname">
+    <x-page-header title="Laporan Hasil Opname" subtitle="Nilai stok sistem, nilai fisik, dan selisihnya per sesi opname">
         <a href="{{ route('reports.index') }}" class="btn btn-outline-secondary">Kembali</a>
         @if ($opname)
             <a href="{{ route('reports.opnames', ['opname' => $opname->id, 'export' => 'pdf']) }}" class="btn btn-primary">
@@ -31,7 +31,7 @@
                         </select>
                     </div>
                     <div class="col-auto">
-                        <button type="submit" class="btn btn-outline-primary">Tampilkan</button>
+                        <button type="submit" class="btn btn-outline-primary">Terapkan</button>
                     </div>
                 </form>
             </div>
@@ -59,20 +59,26 @@
         <div class="row g-3 mb-3">
             <div class="col-md-4">
                 <div class="card h-100"><div class="card-body">
-                    <div class="text-muted small">Nilai selisih plus (barang lebih)</div>
-                    <div class="fs-5 fw-semibold text-success">Rp {{ number_format($summary['plus'], 0, ',', '.') }}</div>
+                    <div class="text-muted small">Total nilai stok sistem</div>
+                    <div class="fs-5 fw-semibold">Rp {{ number_format($summary['system'], 0, ',', '.') }}</div>
                 </div></div>
             </div>
             <div class="col-md-4">
                 <div class="card h-100"><div class="card-body">
-                    <div class="text-muted small">Nilai selisih minus (barang kurang)</div>
-                    <div class="fs-5 fw-semibold text-danger">Rp {{ number_format($summary['minus'], 0, ',', '.') }}</div>
+                    <div class="text-muted small">Total nilai fisik</div>
+                    <div class="fs-5 fw-semibold">Rp {{ number_format($summary['physical'], 0, ',', '.') }}</div>
                 </div></div>
             </div>
             <div class="col-md-4">
                 <div class="card h-100"><div class="card-body">
                     <div class="text-muted small">Total nilai selisih</div>
-                    <div class="fs-5 fw-semibold">Rp {{ number_format($summary['total'], 0, ',', '.') }}</div>
+                    <div class="fs-5 fw-semibold {{ $summary['total'] < 0 ? 'text-danger' : ($summary['total'] > 0 ? 'text-success' : '') }}">
+                        Rp {{ number_format($summary['total'], 0, ',', '.') }}
+                    </div>
+                    <div class="small text-muted mt-1">
+                        Lebih <span class="text-success">Rp {{ number_format($summary['plus'], 0, ',', '.') }}</span>
+                        · Kurang <span class="text-danger">Rp {{ number_format($summary['minus'], 0, ',', '.') }}</span>
+                    </div>
                 </div></div>
             </div>
         </div>

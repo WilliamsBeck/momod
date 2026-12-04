@@ -8,7 +8,50 @@
         <a href="{{ route('sales.receipt', $sale) }}" target="_blank" class="btn btn-primary">
             <i class="bi bi-printer me-1"></i>Cetak Struk
         </a>
+        {{-- Refund khusus master. Terkunci kalau sudah ada stock opname sesudah penjualan ini (BR-19). --}}
+        @if (auth()->user()->isMaster())
+            @if (\App\Support\PeriodLock::isLocked($sale->sale_date))
+                <x-locked-badge :text="'Terkunci (opname ' . \App\Support\PeriodLock::lockedUntil()->format('d/m/Y') . ')'" />
+            @else
+                <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#refund-modal">
+                    <i class="bi bi-arrow-counterclockwise me-1"></i>Refund
+                </button>
+            @endif
+        @endif
     </x-page-header>
+
+    {{-- Modal refund: khusus master, dikonfirmasi dengan password master yang sedang login --}}
+    @if (auth()->user()->isMaster())
+    <div class="modal fade" id="refund-modal" tabindex="-1" aria-labelledby="refund-modal-title" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form method="POST" action="{{ route('sales.refund', $sale) }}" class="modal-content">
+                @csrf
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="refund-modal-title">Refund {{ $sale->code }}</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small">
+                        Penjualan ini akan dihapus dan stok semua barangnya dikembalikan.
+                        Total Rp {{ number_format($sale->grand_total, 0, ',', '.') }} dikembalikan ke pembeli.
+                    </p>
+                    <div class="mb-3">
+                        <label for="refund-password" class="form-label">Masukkan password Anda untuk konfirmasi</label>
+                        <input type="password" name="password" id="refund-password" class="form-control" required autocomplete="off">
+                    </div>
+                    <div>
+                        <label for="refund-reason" class="form-label">Alasan <span class="text-muted">(opsional)</span></label>
+                        <input type="text" name="reason" id="refund-reason" class="form-control" maxlength="255" placeholder="Contoh: barang salah ambil">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-danger">Refund</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    @endif
 
     <div class="row g-3">
         <div class="col-lg-8">
@@ -63,9 +106,10 @@
 
                             <dt class="col-6">Kembalian</dt>
                             <dd class="col-6 text-end mb-0">Rp {{ number_format($sale->change_amount, 0, ',', '.') }}</dd>
-                        @else
+                        @elseif ($sale->payment_reference)
+                            {{-- Referensi QRIS/kartu tidak wajib, jadi hanya tampil kalau ada isinya --}}
                             <dt class="col-6">No. referensi</dt>
-                            <dd class="col-6 text-end mb-0">{{ $sale->payment_reference ?? '-' }}</dd>
+                            <dd class="col-6 text-end mb-0">{{ $sale->payment_reference }}</dd>
                         @endif
                     </dl>
                 </div>

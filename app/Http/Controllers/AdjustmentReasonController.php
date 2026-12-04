@@ -11,7 +11,7 @@ class AdjustmentReasonController extends Controller
     public function index(Request $request)
     {
         $reasons = AdjustmentReason::query()
-            ->withCount('stockAdjustments')   // nama relasi di model AdjustmentReason
+            ->withCount('stockAdjustmentItems')   // jumlah baris penyesuaian yang memakai alasan ini
             ->when($request->input('q'), function ($query, $q) {
                 $query->where('name', 'like', "%{$q}%");
             })
@@ -70,7 +70,7 @@ class AdjustmentReasonController extends Controller
 
     private function isUsed(AdjustmentReason $reason): bool
     {
-        return $reason->stockAdjustments()->exists();
+        return $reason->stockAdjustmentItems()->exists();
     }
 
     // Aturan validasi dipakai bersama oleh store() dan update()

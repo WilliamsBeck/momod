@@ -339,7 +339,95 @@ body {
     margin-bottom: 0;
 }
 
-/* ---------- Kartu angka ringkasan (dashboard) ---------- */
+/* ---------- Dashboard ---------- */
+/* Setiap bagian dashboard: judul kecil di atas, jarak antarbagian sama */
+.dashboard-section {
+    margin-bottom: 1.75rem;
+}
+
+.dashboard-section:last-child {
+    margin-bottom: 0;
+}
+
+.section-title {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin: 0 0 0.75rem;
+}
+
+/* Kepala kartu dengan ikon kecil di depan judul (grafik dan tabel dashboard) */
+.card-header-icon {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.card-header-icon i {
+    color: var(--muted);
+}
+
+/* Tinggi grafik diatur di sini, bukan di atribut style. Lebarnya mengikuti kartu. */
+.chart-box {
+    position: relative;
+    height: 300px;
+}
+
+/* Kepala kartu grafik: judul di kiri, ringkasan kecil di kanan (turun ke bawah di layar sempit) */
+.chart-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+}
+
+.chart-summary {
+    display: flex;
+    gap: 1rem;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--muted);
+}
+
+.chart-summary strong {
+    color: var(--text);
+    font-weight: 700;
+}
+
+/* ---------- Kartu angka ringkasan (komponen x-stat-card) ---------- */
+.stat-card .card-body {
+    display: flex;
+    flex-direction: column;
+}
+
+.stat-head {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.stat-icon {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 1.15rem;
+}
+
+/* Lingkaran ikon berwarna lembut: latar muda, ikon warna tua */
+.stat-icon-blue   { background: #eef2fc; color: #2f5bd3; }
+.stat-icon-amber  { background: #fdf4e3; color: #b7791f; }
+.stat-icon-teal   { background: #e6f6f4; color: #1f8a7a; }
+.stat-icon-violet { background: #f1eefc; color: #6a4fc9; }
+.stat-icon-red    { background: #fdeceb; color: #c0392b; }
+.stat-icon-green  { background: #e8f6ee; color: #1e8a4c; }
+
+/* .stat-label dan .stat-value juga dipakai ringkasan Kartu Stok */
 .stat-label {
     font-size: 0.8rem;
     color: var(--muted);
@@ -349,6 +437,31 @@ body {
     font-size: 1.5rem;
     font-weight: 700;
     margin-top: 0.25rem;
+}
+
+.stat-card .stat-label {
+    font-weight: 500;
+    line-height: 1.3;
+}
+
+.stat-card .stat-value {
+    font-size: 1.6rem;
+    line-height: 1.2;
+    margin-top: 0.9rem;
+    overflow-wrap: anywhere;
+}
+
+/* Warna angka hanya untuk makna: menipis kuning, kerugian merah, laba hijau */
+.stat-value.is-warning { color: #b7791f; }
+.stat-value.is-danger  { color: #c0392b; }
+.stat-value.is-success { color: #1e8a4c; }
+
+/* Keterangan selalu di bawah, supaya kartu dalam satu baris rata walau angkanya beda panjang */
+.stat-note {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: auto;
+    padding-top: 0.35rem;
 }
 
 /* ---------- Tabel baris barang (komponen x-transaction-lines) ---------- */
@@ -369,6 +482,10 @@ body {
 @media (max-width: 767.98px) {
     .content {
         padding: 1.25rem 1rem 2rem;
+    }
+
+    .stat-card .stat-value {
+        font-size: 1.4rem;
     }
 
     .topbar {

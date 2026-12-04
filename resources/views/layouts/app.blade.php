@@ -23,7 +23,8 @@
             ['Dashboard', 'bi-grid', 'dashboard', []],
         ],
         'Data Master' => [
-            ['Barang', 'bi-box-seam', 'items', []],
+            // Kelola Satuan (/units) dibuka dari halaman Barang, jadi menu ini ikut aktif
+            ['Barang', 'bi-box-seam', 'items', ['units']],
             ['Kategori', 'bi-tags', 'categories', []],
             ['Supplier', 'bi-truck', 'suppliers', []],
         ],
@@ -41,13 +42,14 @@
             ['Penyesuaian Stok', 'bi-sliders', 'adjustments', ['adjustment-reasons']],
             ['Stock Opname', 'bi-clipboard-check', 'opnames', []],
         ],
+        // Master dan admin. Isi halaman laporan menyesuaikan role (lihat ReportController).
+        'Laporan' => [
+            ['Laporan', 'bi-bar-chart-line', 'reports', []],
+        ],
     ];
 
     // Menu khusus master (pemilik toko)
     if (auth()->check() && auth()->user()->isMaster()) {
-        $menu['Laporan'] = [
-            ['Laporan', 'bi-bar-chart-line', 'reports', []],
-        ];
         $menu['Pengaturan'] = [
             ['Pengguna', 'bi-people', 'users', []],
         ];
@@ -62,7 +64,8 @@
                 <span class="brand-mark">M</span>
                 <div>
                     <div class="brand-name">MOMOD</div>
-                    <div class="brand-sub">Toko Bangunan XYZ</div>
+                    {{-- Nama perusahaan dari config/store.php (diisi lewat STORE_NAME di .env) --}}
+                    <div class="brand-sub">{{ config('store.name') }}</div>
                 </div>
                 <button type="button" class="btn-close d-lg-none ms-auto" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Tutup"></button>
             </div>
