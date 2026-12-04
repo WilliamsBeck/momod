@@ -25,3 +25,8 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Catatan dan setelan AI, tidak ikut ke GitHub
+/CLAUDE.md
+/AGENTS.md
+/.claude/
