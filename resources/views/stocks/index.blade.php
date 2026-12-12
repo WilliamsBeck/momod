@@ -4,7 +4,17 @@
 
 @section('content')
     {{-- HPP, nilai stok, dan total nilai stok hanya untuk master. Admin cukup melihat jumlah stok dan status. --}}
-    <x-page-header title="Stok Barang" subtitle="Posisi stok dan status per barang" />
+    <x-page-header title="Stok Barang" subtitle="Posisi stok dan status per barang">
+        @if (auth()->user()->isMaster())
+            {{-- Hitung ulang stok minimum semua barang mode Otomatis dari riwayat penjualan --}}
+            <form method="POST" action="{{ route('stocks.reorder-points') }}">
+                @csrf
+                <button type="submit" class="btn btn-outline-primary">
+                    <i class="bi bi-arrow-repeat me-1"></i>Hitung ulang stok minimum
+                </button>
+            </form>
+        @endif
+    </x-page-header>
 
     <div class="card">
         <div class="card-header">
@@ -78,6 +88,7 @@
                         <th>Kategori</th>
                         <th class="text-end">Stok</th>
                         <th class="text-end">Stok minimum</th>
+                        <th>Mode</th>
                         <th>Status</th>
                         @if (auth()->user()->isMaster())
                             <th class="text-end">HPP</th>
@@ -97,11 +108,16 @@
                             </td>
                             <td class="text-end text-nowrap">
                                 @if (auth()->user()->isMaster())
-                                    {{-- Master bisa mengubah stok minimum langsung dari sini. Setelah simpan, kembali ke halaman ini dengan filter yang sama. --}}
+                                    {{-- Master memilih mode dan angka. Mode Otomatis mengabaikan angka dan menghitung dari penjualan.
+                                         Setelah simpan, kembali ke halaman ini dengan filter yang sama. --}}
                                     <form method="POST" action="{{ route('stocks.min-stock', $item) }}" class="d-inline-flex align-items-center gap-1">
                                         @csrf
                                         @method('PATCH')
-                                        <input type="number" name="min_stock" value="{{ (float) $item->min_stock }}" min="0" step="0.01" required
+                                        <select name="min_stock_mode" class="form-select form-select-sm" style="width: 7rem" aria-label="Mode stok minimum {{ $item->name }}">
+                                            <option value="manual" @selected($item->min_stock_mode !== 'auto')>Manual</option>
+                                            <option value="auto" @selected($item->min_stock_mode === 'auto')>Otomatis</option>
+                                        </select>
+                                        <input type="number" name="min_stock" value="{{ (float) $item->min_stock }}" min="0" step="0.01"
                                                class="form-control form-control-sm text-end" style="width: 5.5rem" aria-label="Stok minimum {{ $item->name }}">
                                         <span class="small text-muted">{{ $item->unit }}</span>
                                         <button type="submit" class="btn btn-sm btn-outline-success" title="Simpan stok minimum">
@@ -110,6 +126,15 @@
                                     </form>
                                 @else
                                     {{ number_format($item->min_stock, 2, ',', '.') }} {{ $item->unit }}
+                                @endif
+                                {{-- Penjelasan angka dari ReorderPointCalculator, disiapkan di StockController --}}
+                                <div class="small text-muted text-wrap mt-1">{{ $item->min_stock_note }}</div>
+                            </td>
+                            <td>
+                                @if ($item->min_stock_mode === 'auto')
+                                    <span class="badge text-bg-info">Otomatis</span>
+                                @else
+                                    <span class="badge text-bg-light border">Manual</span>
                                 @endif
                             </td>
                             <td>
@@ -133,7 +158,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="{{ auth()->user()->isMaster() ? 9 : 7 }}" class="text-center text-muted py-4">
+                            <td colspan="{{ auth()->user()->isMaster() ? 10 : 8 }}" class="text-center text-muted py-4">
                                 {{ request()->hasAny(['category_id', 'supplier_id', 'status', 'date', 'q']) ? 'Tidak ada barang yang cocok dengan filter.' : 'Belum ada barang.' }}
                             </td>
                         </tr>
@@ -142,7 +167,7 @@
                 @if (auth()->user()->isMaster())
                     <tfoot>
                         <tr>
-                            <th colspan="7" class="text-end">Total nilai stok</th>
+                            <th colspan="8" class="text-end">Total nilai stok</th>
                             <th class="text-end text-nowrap">Rp {{ number_format($totalValue, 0, ',', '.') }}</th>
                             <th></th>
                         </tr>
