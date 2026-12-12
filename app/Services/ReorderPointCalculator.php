@@ -102,6 +102,7 @@ class ReorderPointCalculator
 
             if ($suggestion !== null && $suggestion != $item->min_stock) {
                 $item->update(['min_stock' => $suggestion]);
+                LowStockNotifier::check($item);   // batas berubah, status menipis bisa ikut berubah
                 $changed++;
             }
         }
@@ -109,7 +110,7 @@ class ReorderPointCalculator
         return $changed;
     }
 
-    // Tombol "Jadikan semua otomatis": barang mode manual yang datanya cukup dijadikan mode otomatis
+    // Opsi "Ubah semua barang ke mode Otomatis": barang mode manual yang datanya cukup dijadikan mode otomatis
     // dan stok minimumnya langsung dihitung. Barang yang datanya belum cukup tetap manual.
     // Mengembalikan ['switched' => jumlah yang dijadikan otomatis, 'skipped' => jumlah yang tetap manual].
     public static function enableAutoForAll(): array
@@ -126,6 +127,7 @@ class ReorderPointCalculator
             }
 
             $item->update(['min_stock_mode' => 'auto', 'min_stock' => $suggestion]);
+            LowStockNotifier::check($item);
             $switched++;
         }
 

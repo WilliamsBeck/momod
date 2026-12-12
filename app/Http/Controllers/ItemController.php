@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Item;
 use App\Models\Supplier;
 use App\Models\Unit;
+use App\Services\LowStockNotifier;
 use App\Support\CodeGenerator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -116,6 +117,11 @@ class ItemController extends Controller
             'sell_price' => $data['sell_price'],
             'image_path' => $imagePath,
         ]);
+
+        // Stok minimum diubah dari form barang: cek ulang notifikasi stok menipis
+        if ($item->wasChanged('min_stock')) {
+            LowStockNotifier::check($item);
+        }
 
         // sync() = samakan isi item_supplier dengan pilihan di form:
         // supplier yang baru dicentang ditambah, yang tidak dicentang lagi dihapus.
