@@ -41,6 +41,8 @@ class StoreSettingTest extends TestCase
             'address' => 'Jl. Merdeka No. 10, Medan',
             'phone' => '061-555-1234',
             'receipt_footer' => 'Barang yang sudah dibeli tidak dapat ditukar',
+            'lead_time_days' => 3,
+            'safety_days' => 2,
         ], $data));
     }
 
