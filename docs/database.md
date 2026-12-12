@@ -22,7 +22,7 @@ Salinan SRS bagian 7. Ini sumber kebenaran untuk migration dan model. Nama kolom
 | 14 | stock_movements | Kartu stok: setiap perubahan stok | Semua modul transaksi |
 | 15 | item_supplier | Supplier mana saja yang bisa memasok tiap barang | Data master |
 | 16 | units | Daftar satuan barang (pilihan di form barang) | Data master |
-| 17 | store_settings | Identitas toko: nama, alamat, telepon, penutup struk (satu baris) | Pengaturan |
+| 17 | store_settings | Identitas toko (nama, alamat, telepon, penutup struk) dan pengaturan stok minimum otomatis (satu baris) | Pengaturan, Stok |
 
 Tabel bawaan Laravel yang ikut dibuat tetapi tidak dihitung: notifications, sessions, cache, jobs, password_reset_tokens. Semua tabel memakai engine InnoDB dengan charset utf8mb4.
 
@@ -288,7 +288,7 @@ items.unit tetap menyimpan teks nama satuan, bukan id. Satuan yang masih dipakai
 
 ## 7.19 Tabel store_settings
 
-Identitas toko yang tampil di sidebar, halaman login, struk penjualan, dan kop PDF laporan. Diubah master lewat Pengaturan > Identitas Toko (url /store-settings). Tabel ini hanya berisi satu baris.
+Identitas toko yang tampil di sidebar, halaman login, struk penjualan, dan kop PDF laporan, diubah master lewat Pengaturan > Identitas Toko (url /store-settings). Kolom lead_time_days, safety_days, dan sales_period_days diubah master lewat tombol Pengaturan otomatis di halaman Stok Barang. Tabel ini hanya berisi satu baris.
 
 | Kolom | Tipe data | Properti | Keterangan |
 |---|---|---|---|
@@ -299,6 +299,7 @@ Identitas toko yang tampil di sidebar, halaman login, struk penjualan, dan kop P
 | receipt_footer | VARCHAR(150) | NULL | Kalimat penutup di bawah struk |
 | lead_time_days | SMALLINT UNSIGNED | NOT NULL, DEFAULT 3 | Lama tunggu barang dari supplier (hari), 1 sampai 90. Untuk stok minimum otomatis |
 | safety_days | SMALLINT UNSIGNED | NOT NULL, DEFAULT 2 | Stok pengaman (hari), 0 sampai 60. Untuk stok minimum otomatis |
+| sales_period_days | TINYINT UNSIGNED | NOT NULL, DEFAULT 30 | Referensi penjualan untuk rata-rata per hari: 7, 15, atau 30 hari terakhir |
 | created_at, updated_at | TIMESTAMP | NULL | Diisi otomatis oleh Laravel |
 
-Dibaca lewat StoreSetting::current(). Selama tabel masih kosong, dipakai nilai awal dari config/store.php (STORE_NAME, STORE_ADDRESS, STORE_PHONE, STORE_RECEIPT_FOOTER, STORE_LEAD_TIME_DAYS, STORE_SAFETY_DAYS di .env). Baris pertama baru dibuat saat master menyimpan form.
+Dibaca lewat StoreSetting::current(). Selama tabel masih kosong, dipakai nilai awal dari config/store.php (STORE_NAME, STORE_ADDRESS, STORE_PHONE, STORE_RECEIPT_FOOTER, STORE_LEAD_TIME_DAYS, STORE_SAFETY_DAYS, STORE_SALES_PERIOD_DAYS di .env). Baris pertama baru dibuat saat master menyimpan form.

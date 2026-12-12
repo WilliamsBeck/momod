@@ -37,7 +37,7 @@ Jangan pakai (terlalu advance untuk mata kuliah ini):
 - Stok tidak boleh negatif. Transaksi yang tersimpan tidak bisa diedit atau dihapus, kecuali hapus pembelian (khusus master), refund penjualan (khusus master, konfirmasi password sendiri), hapus penyesuaian (khusus master), dan hapus stock opname (khusus master; draft langsung dihapus). Semuanya lewat StockReversal, yang mencatat kartu stok dengan type void ("Pembatalan") dan kode BATAL-<kode dokumen>.
 - BR-19 (kunci periode setelah stock opname): transaksi bertanggal sebelum atau sama dengan finalisasi stock opname terakhir tidak bisa dibuat, dihapus, atau di-refund. Koreksinya lewat penyesuaian stok bertanggal hari ini. Cek lewat app/Support/PeriodLock (lockedUntil, isLocked, ensureOpen). Stock opname final hanya bisa dihapus kalau itu opname terakhir dan barangnya belum ada mutasi sesudahnya (StockOpname::canBeDeleted()).
 - HPP memakai rata-rata tertimbang (HppCalculator::newAverage), hanya berubah saat pembelian.
-- Stok minimum: items.min_stock satu-satunya batas untuk status Aman/Menipis/Habis, dashboard, dan laporan. items.min_stock_mode = manual (angka diisi master) atau auto. Mode auto mengisi min_stock lewat app/Services/ReorderPointCalculator: ceil(rata-rata terjual per hari × (lama tunggu + hari pengaman)). Rata-rata dari penjualan 30 hari terakhir (pembagi = hari sejak penjualan pertama kalau kurang dari 30). Barang yang belum pernah terjual atau penjualan pertamanya kurang dari 14 hari lalu tidak diubah. Lama tunggu dan hari pengaman diatur di Identitas Toko (store_settings). Dihitung ulang setiap hari oleh php artisan stock:reorder-points, lewat tombol "Hitung ulang stok minimum", dan setelah Identitas Toko disimpan.
+- Stok minimum: items.min_stock satu-satunya batas untuk status Aman/Menipis/Habis, dashboard, dan laporan. items.min_stock_mode = manual (angka diisi master) atau auto. Mode auto mengisi min_stock lewat app/Services/ReorderPointCalculator: ceil(rata-rata terjual per hari × (lama tunggu + hari pengaman)). Rata-rata dari penjualan 7, 15, atau 30 hari terakhir sesuai store_settings.sales_period_days (pembagi = hari sejak penjualan pertama kalau lebih pendek dari periode). Barang yang belum pernah terjual atau penjualan pertamanya kurang dari 14 hari lalu (periode 7 hari: kurang dari 7 hari) tidak diubah. Periode, lama tunggu, hari pengaman, dan opsi "Ubah semua barang ke mode Otomatis" (ReorderPointCalculator::enableAutoForAll) diatur master lewat tombol "Pengaturan otomatis" di halaman Stok Barang (route stocks.reorder-settings); setelah disimpan, barang auto langsung dihitung ulang. Juga dihitung ulang setiap hari oleh php artisan stock:reorder-points.
 - Setiap baris transaksi menyimpan harga dan cost_price saat itu.
 - Jumlah dan stok bertipe decimal 2 angka di belakang koma. Uang decimal(15,2).
 - Kode dokumen dibuat sistem: BRG-0001, PB-/PJ-/PY-/SO-YYYYMMDD-001 lewat CodeGenerator.
@@ -53,7 +53,7 @@ Jangan pakai (terlalu advance untuk mata kuliah ini):
 | POS dan riwayat penjualan | Ya | Ya |
 | Refund penjualan | Ya, konfirmasi dengan password sendiri | Tidak (route role:master, 403) |
 | Pembelian | Buat dan hapus | Buat saja |
-| Stok Barang, Kartu Stok | Ya, termasuk ubah stok minimum, mode Manual/Otomatis, dan hitung ulang | Ya, stok minimum dan mode hanya dilihat |
+| Stok Barang, Kartu Stok | Ya, termasuk ubah stok minimum dan mode Manual/Otomatis (tombol pensil) dan Pengaturan otomatis (periode penjualan, lama tunggu, stok pengaman, ubah semua ke Otomatis) | Ya, stok minimum dan mode hanya dilihat |
 | Penyesuaian Stok | Buat dan hapus | Buat saja |
 | Stock Opname | Buat, isi, finalisasi, hapus | Buat dan isi jumlah fisik |
 | Laporan penjualan dan pembelian | Ya | Ya |
@@ -65,7 +65,7 @@ users, categories, suppliers, adjustment_reasons, units, items,
 purchases + purchase_items, sales + sale_items,
 stock_adjustments + stock_adjustment_items, stock_opnames + stock_opname_items,
 stock_movements, item_supplier (penghubung barang dan supplier, banyak ke banyak),
-store_settings (identitas toko, satu baris, diubah master di Pengaturan > Identitas Toko).
+store_settings (satu baris: identitas toko diubah di Pengaturan > Identitas Toko, pengaturan stok minimum otomatis diubah di Stok Barang).
 items.unit menyimpan teks nama satuan dari tabel units (bukan id).
 Detail kolom, tipe, dan properti ada di `docs/database.md` (salinan SRS bagian 7). Baca file itu sebelum membuat migration, model, seeder, atau query. Jangan menambah atau mengganti nama kolom tanpa Lead.
 

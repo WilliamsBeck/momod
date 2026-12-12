@@ -16,11 +16,13 @@ class StoreSetting extends Model
         'receipt_footer',
         'lead_time_days',
         'safety_days',
+        'sales_period_days',
     ];
 
     protected $casts = [
         'lead_time_days' => 'integer',
         'safety_days' => 'integer',
+        'sales_period_days' => 'integer',
     ];
 
     // Identitas toko yang sedang berlaku.

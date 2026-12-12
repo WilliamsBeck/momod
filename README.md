@@ -29,10 +29,12 @@ Nama toko, alamat, telepon, dan penutup struk diubah master lewat **Pengaturan >
 
 ## Stok minimum otomatis
 
-Setiap barang punya stok minimum (`items.min_stock`). Angka ini yang menentukan status Aman, Menipis, atau Habis di semua halaman. Di halaman **Stok Barang**, master memilih mode per barang:
+Setiap barang punya stok minimum (`items.min_stock`). Angka ini yang menentukan status Aman, Menipis, atau Habis di semua halaman. Di halaman **Stok Barang**, master mengatur mode per barang lewat tombol pensil di kolom Stok minimum:
 
 - **Manual**: angka diisi sendiri.
-- **Otomatis**: angka dihitung dari riwayat penjualan.
+- **Otomatis**: angka dihitung dari riwayat penjualan (ditandai badge Otomatis).
+
+Arahkan kursor ke angka stok minimum untuk melihat rumus atau saran otomatisnya.
 
 Rumus mode Otomatis:
 
@@ -40,16 +42,22 @@ Rumus mode Otomatis:
 stok minimum = dibulatkan ke atas( rata-rata terjual per hari × (lama tunggu + stok pengaman) )
 ```
 
-- Rata-rata terjual per hari = jumlah terjual 30 hari terakhir dibagi 30. Kalau barang baru dijual kurang dari 30 hari, pembaginya jumlah hari sejak penjualan pertama.
-- Lama tunggu barang dari supplier dan stok pengaman (dalam hari) diatur di **Pengaturan > Identitas Toko**. Nilai awalnya `STORE_LEAD_TIME_DAYS=3` dan `STORE_SAFETY_DAYS=2` di `.env`.
-- Kalau barang belum pernah terjual, atau penjualan pertamanya kurang dari 14 hari lalu, datanya dianggap belum cukup dan angka manual terakhir tetap dipakai.
-- Contoh: terjual 240 sak dalam 30 hari = 8 sak/hari. Dengan lama tunggu 3 dan pengaman 2: 8 × (3 + 2) = 40 sak.
+Tombol **Pengaturan otomatis** di atas tabel (khusus master) berisi:
+
+- **Referensi penjualan**: rata-rata dihitung dari penjualan 7, 15, atau 30 hari terakhir. 7 hari mengikuti tren terbaru, 30 hari lebih stabil. Kalau barang baru dijual lebih singkat dari periode itu, pembaginya jumlah hari sejak penjualan pertama.
+- **Lama tunggu barang dari supplier** dan **stok pengaman**, dalam hari.
+- Opsi **Ubah semua barang ke mode Otomatis**: semua barang Manual yang datanya cukup diubah ke Otomatis saat disimpan.
+
+Nilai awal sebelum pernah disimpan: `STORE_SALES_PERIOD_DAYS=30`, `STORE_LEAD_TIME_DAYS=3`, dan `STORE_SAFETY_DAYS=2` di `.env`.
+
+Kalau barang belum pernah terjual, atau penjualan pertamanya kurang dari 14 hari lalu (periode 7 hari: kurang dari 7 hari), datanya dianggap belum cukup dan angka manual terakhir tetap dipakai.
+
+Contoh: terjual 240 sak dalam 30 hari = 8 sak/hari. Dengan lama tunggu 3 dan pengaman 2: 8 × (3 + 2) = 40 sak.
 
 Barang mode Otomatis dihitung ulang:
 
 - setiap hari pukul 00.30 oleh perintah `php artisan stock:reorder-points` (jadwal hanya berjalan kalau `php artisan schedule:work` aktif, atau cron menjalankan `php artisan schedule:run` setiap menit),
-- saat master menekan **Hitung ulang stok minimum** di halaman Stok Barang,
-- setelah master menyimpan Identitas Toko.
+- setelah master menyimpan **Pengaturan otomatis**.
 
 Perintah bisa juga dijalankan langsung:
 

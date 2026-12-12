@@ -21,4 +21,7 @@ return [
 
     'safety_days' => (int) env('STORE_SAFETY_DAYS', 2),
 
+    // Rata-rata penjualan diambil dari berapa hari terakhir: 7, 15, atau 30
+    'sales_period_days' => (int) env('STORE_SALES_PERIOD_DAYS', 30),
+
 ];
