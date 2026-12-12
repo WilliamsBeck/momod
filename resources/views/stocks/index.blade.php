@@ -4,15 +4,13 @@
 
 @section('content')
     {{-- HPP, nilai stok, dan total nilai stok hanya untuk master. Admin cukup melihat jumlah stok dan status. --}}
-    <x-page-header title="Stok Barang" subtitle="Posisi stok dan status per barang">
+    <x-page-header title="Stok Barang"
+                   :subtitle="'Stok minimum otomatis: penjualan ' . $store->sales_period_days . ' hari terakhir, lama tunggu ' . $store->lead_time_days . ' hari, stok pengaman ' . $store->safety_days . ' hari'">
         @if (auth()->user()->isMaster())
-            {{-- Hitung ulang stok minimum semua barang mode Otomatis dari riwayat penjualan --}}
-            <form method="POST" action="{{ route('stocks.reorder-points') }}">
-                @csrf
-                <button type="submit" class="btn btn-outline-primary">
-                    <i class="bi bi-arrow-repeat me-1"></i>Hitung ulang stok minimum
-                </button>
-            </form>
+            {{-- Periode penjualan, lama tunggu, stok pengaman, dan opsi ubah semua ke Otomatis (modal di bawah tabel) --}}
+            <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#reorder-settings-modal">
+                <i class="bi bi-gear me-1"></i>Pengaturan otomatis
+            </button>
         @endif
     </x-page-header>
 
@@ -88,7 +86,6 @@
                         <th>Kategori</th>
                         <th class="text-end">Stok</th>
                         <th class="text-end">Stok minimum</th>
-                        <th>Mode</th>
                         <th>Status</th>
                         @if (auth()->user()->isMaster())
                             <th class="text-end">HPP</th>
@@ -106,36 +103,29 @@
                             <td class="text-end text-nowrap">
                                 {{ number_format($item->display_stock, 2, ',', '.') }} {{ $item->unit }}
                             </td>
-                            <td class="text-end text-nowrap">
-                                @if (auth()->user()->isMaster())
-                                    {{-- Master memilih mode dan angka. Mode Otomatis mengabaikan angka dan menghitung dari penjualan.
-                                         Setelah simpan, kembali ke halaman ini dengan filter yang sama. --}}
-                                    <form method="POST" action="{{ route('stocks.min-stock', $item) }}" class="d-inline-flex align-items-center gap-1">
-                                        @csrf
-                                        @method('PATCH')
-                                        <select name="min_stock_mode" class="form-select form-select-sm" style="width: 7rem" aria-label="Mode stok minimum {{ $item->name }}">
-                                            <option value="manual" @selected($item->min_stock_mode !== 'auto')>Manual</option>
-                                            <option value="auto" @selected($item->min_stock_mode === 'auto')>Otomatis</option>
-                                        </select>
-                                        <input type="number" name="min_stock" value="{{ (float) $item->min_stock }}" min="0" step="0.01"
-                                               class="form-control form-control-sm text-end" style="width: 5.5rem" aria-label="Stok minimum {{ $item->name }}">
-                                        <span class="small text-muted">{{ $item->unit }}</span>
-                                        <button type="submit" class="btn btn-sm btn-outline-success" title="Simpan stok minimum">
-                                            <i class="bi bi-check-lg"></i>
+                            <td class="text-end">
+                                <div class="d-inline-flex align-items-center gap-2 text-nowrap">
+                                    {{-- Arahkan kursor ke angka untuk melihat rumus atau saran otomatisnya --}}
+                                    <span title="{{ $item->min_stock_formula === null
+                                        ? \App\Services\ReorderPointCalculator::NOT_ENOUGH_DATA
+                                        : ($item->min_stock_mode === 'auto' ? $item->min_stock_formula : 'Saran otomatis: ' . $item->min_stock_formula) }}">{{ number_format($item->min_stock, 2, ',', '.') }} {{ $item->unit }}</span>
+                                    @if ($item->min_stock_mode === 'auto')
+                                        <span class="badge bg-primary-subtle text-primary-emphasis">Otomatis</span>
+                                    @endif
+                                    @if (auth()->user()->isMaster())
+                                        {{-- Membuka satu modal bersama di bawah tabel, isinya diambil dari data-* tombol ini --}}
+                                        <button type="button" class="btn btn-sm btn-link p-0 text-secondary" title="Ubah stok minimum"
+                                                data-bs-toggle="modal" data-bs-target="#min-stock-modal"
+                                                data-action="{{ route('stocks.min-stock', $item) }}"
+                                                data-name="{{ $item->name }}"
+                                                data-unit="{{ $item->unit }}"
+                                                data-mode="{{ $item->min_stock_mode }}"
+                                                data-min="{{ (float) $item->min_stock }}"
+                                                data-formula="{{ $item->min_stock_formula }}">
+                                            <i class="bi bi-pencil-square"></i>
                                         </button>
-                                    </form>
-                                @else
-                                    {{ number_format($item->min_stock, 2, ',', '.') }} {{ $item->unit }}
-                                @endif
-                                {{-- Penjelasan angka dari ReorderPointCalculator, disiapkan di StockController --}}
-                                <div class="small text-muted text-wrap mt-1">{{ $item->min_stock_note }}</div>
-                            </td>
-                            <td>
-                                @if ($item->min_stock_mode === 'auto')
-                                    <span class="badge text-bg-info">Otomatis</span>
-                                @else
-                                    <span class="badge text-bg-light border">Manual</span>
-                                @endif
+                                    @endif
+                                </div>
                             </td>
                             <td>
                                 @if ($item->display_status === 'Habis')
@@ -158,7 +148,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="{{ auth()->user()->isMaster() ? 10 : 8 }}" class="text-center text-muted py-4">
+                            <td colspan="{{ auth()->user()->isMaster() ? 9 : 7 }}" class="text-center text-muted py-4">
                                 {{ request()->hasAny(['category_id', 'supplier_id', 'status', 'date', 'q']) ? 'Tidak ada barang yang cocok dengan filter.' : 'Belum ada barang.' }}
                             </td>
                         </tr>
@@ -167,7 +157,7 @@
                 @if (auth()->user()->isMaster())
                     <tfoot>
                         <tr>
-                            <th colspan="8" class="text-end">Total nilai stok</th>
+                            <th colspan="7" class="text-end">Total nilai stok</th>
                             <th class="text-end text-nowrap">Rp {{ number_format($totalValue, 0, ',', '.') }}</th>
                             <th></th>
                         </tr>
@@ -182,4 +172,138 @@
             </div>
         @endif
     </div>
+
+    @if (auth()->user()->isMaster())
+        {{-- Pengaturan stok minimum otomatis: lama tunggu dan stok pengaman --}}
+        <div class="modal fade" id="reorder-settings-modal" tabindex="-1" aria-labelledby="reorder-settings-title" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <form method="POST" action="{{ route('stocks.reorder-settings') }}" class="modal-content">
+                    @csrf
+                    @method('PUT')
+                    <div class="modal-header">
+                        <h2 class="modal-title h5" id="reorder-settings-title">Pengaturan stok minimum otomatis</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="small text-muted">
+                            Untuk barang mode Otomatis:<br>
+                            <strong>stok minimum = rata-rata terjual per hari × (lama tunggu + stok pengaman)</strong><br>
+                            Contoh: laku 8 sak per hari, lama tunggu 3 hari, pengaman 2 hari, maka stok minimum 8 × 5 = 40 sak.
+                        </p>
+
+                        {{-- Periode penjualan yang dipakai untuk menghitung rata-rata per hari --}}
+                        <label class="form-label d-block">Referensi penjualan</label>
+                        <div class="btn-group w-100" role="group" aria-label="Referensi penjualan">
+                            @foreach (\App\Services\ReorderPointCalculator::PERIODS as $period)
+                                <input type="radio" class="btn-check" name="sales_period_days" id="period-{{ $period }}" value="{{ $period }}"
+                                       @checked(old('sales_period_days', $store->sales_period_days) == $period)>
+                                <label class="btn btn-outline-primary" for="period-{{ $period }}">{{ $period }} hari terakhir</label>
+                            @endforeach
+                        </div>
+                        <div class="form-text mb-3">7 hari mengikuti tren terbaru, 30 hari lebih stabil.</div>
+
+                        <x-input name="lead_time_days" label="Lama tunggu barang dari supplier (hari)" type="number"
+                                 :value="$store->lead_time_days" required min="1" max="90" step="1" />
+                        <div class="form-text mt-n2 mb-3">Berapa hari sejak pesan ke supplier sampai barang datang.</div>
+
+                        <x-input name="safety_days" label="Stok pengaman (hari)" type="number"
+                                 :value="$store->safety_days" required min="0" max="60" step="1" />
+                        <div class="form-text mt-n2 mb-3">Cadangan kalau penjualan sedang ramai atau barang telat datang.</div>
+
+                        {{-- Opsi: semua barang Manual yang datanya cukup diubah ke Otomatis saat disimpan --}}
+                        <div class="form-check border rounded p-3 ps-5 mb-3">
+                            <input type="hidden" name="apply_to_all" value="0">
+                            <input class="form-check-input" type="checkbox" name="apply_to_all" value="1" id="apply-to-all">
+                            <label class="form-check-label fw-semibold" for="apply-to-all">Ubah semua barang ke mode Otomatis</label>
+                            <div class="form-text">Stok minimum manual diganti hasil hitungan. Barang yang belum punya cukup data penjualan tetap Manual.</div>
+                        </div>
+
+                        <div class="small text-muted"><i class="bi bi-info-circle me-1"></i>Setelah disimpan, barang mode Otomatis langsung dihitung ulang.</div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary">Simpan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        {{-- Satu modal untuk semua barang. Saat dibuka, script di bawah mengisi nama, angka, dan alamat form dari tombol yang diklik. --}}
+        <div class="modal fade" id="min-stock-modal" tabindex="-1" aria-labelledby="min-stock-modal-title" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <form method="POST" class="modal-content" id="min-stock-form">
+                    @csrf
+                    @method('PATCH')
+                    <div class="modal-header">
+                        <h2 class="modal-title h5" id="min-stock-modal-title">Stok minimum <span data-field="name"></span></h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="btn-group w-100 mb-3" role="group" aria-label="Mode stok minimum">
+                            <input type="radio" class="btn-check" name="min_stock_mode" id="mode-manual" value="manual">
+                            <label class="btn btn-outline-primary" for="mode-manual">Manual</label>
+                            <input type="radio" class="btn-check" name="min_stock_mode" id="mode-auto" value="auto">
+                            <label class="btn btn-outline-primary" for="mode-auto">Otomatis</label>
+                        </div>
+
+                        <div id="min-stock-manual">
+                            <label for="min-stock-input" class="form-label">Stok minimum</label>
+                            <div class="input-group">
+                                <input type="number" name="min_stock" id="min-stock-input" min="0" step="0.01" class="form-control">
+                                <span class="input-group-text" data-field="unit"></span>
+                            </div>
+                        </div>
+
+                        <div id="min-stock-auto" class="text-muted small">
+                            <div data-field="auto-text"></div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary">Simpan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        @push('scripts')
+            <script>
+                // Isi modal dari data-* tombol pensil yang diklik
+                const modal = document.getElementById('min-stock-modal');
+                const form = document.getElementById('min-stock-form');
+                const input = document.getElementById('min-stock-input');
+
+                // Mode Manual: tampilkan isian angka. Mode Otomatis: sembunyikan, angka tidak dikirim.
+                function showMode(mode) {
+                    const isManual = mode === 'manual';
+                    document.getElementById('min-stock-manual').hidden = ! isManual;
+                    document.getElementById('min-stock-auto').hidden = isManual;
+                    input.disabled = ! isManual;
+                    input.required = isManual;
+                }
+
+                modal.addEventListener('show.bs.modal', function (event) {
+                    const data = event.relatedTarget.dataset;
+
+                    form.action = data.action;
+                    modal.querySelector('[data-field="name"]').textContent = data.name;
+                    modal.querySelector('[data-field="unit"]').textContent = data.unit;
+                    input.value = data.min;
+
+                    modal.querySelector('[data-field="auto-text"]').textContent = data.formula
+                        ? 'Dihitung dari penjualan: ' + data.formula + ' ' + data.unit + '.'
+                        : 'Data penjualan belum cukup. Angka sekarang (' + data.min + ' ' + data.unit + ') tetap dipakai sampai datanya cukup.';
+
+                    document.getElementById(data.mode === 'auto' ? 'mode-auto' : 'mode-manual').checked = true;
+                    showMode(data.mode === 'auto' ? 'auto' : 'manual');
+                });
+
+                form.querySelectorAll('input[name="min_stock_mode"]').forEach(function (radio) {
+                    radio.addEventListener('change', function () {
+                        showMode(this.value);
+                    });
+                });
+            </script>
+        @endpush
+    @endif
 @endsection

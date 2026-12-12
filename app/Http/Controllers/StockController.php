@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Item;
+use App\Models\StoreSetting;
 use App\Models\Supplier;
 use App\Services\ReorderPointCalculator;
 use Illuminate\Http\Request;
@@ -96,8 +97,11 @@ class StockController extends Controller
                 ->value('total');
         }
 
+        // Lama tunggu dan stok pengaman cukup dibaca sekali untuk semua baris
+        $store = StoreSetting::current();
+
         // Siapkan angka yang ditampilkan. Nilai ini hanya untuk tampilan, tidak disimpan.
-        $items->getCollection()->transform(function (Item $item) use ($date) {
+        $items->getCollection()->transform(function (Item $item) use ($date, $store) {
             if ($date) {
                 $item->display_stock = (float) $item->position_stock;
                 $item->display_hpp = (float) $item->position_cost_price;
@@ -110,11 +114,10 @@ class StockController extends Controller
 
             $item->display_value = $item->display_stock * $item->display_hpp;
 
-            // Teks kecil di bawah angka stok minimum. Barang mode manual yang datanya cukup diberi "Saran:".
-            $explanation = ReorderPointCalculator::explain($item);
-            $isManual = $item->min_stock_mode !== 'auto';
-            $hasData = $explanation !== ReorderPointCalculator::NOT_ENOUGH_DATA;
-            $item->min_stock_note = ($isManual && $hasData) ? 'Saran: ' . $explanation : $explanation;
+            // Stok minimum otomatis: saran dari riwayat penjualan dan teks rumusnya (null kalau data belum cukup)
+            $average = ReorderPointCalculator::averageDailySales($item, $store);
+            $item->min_stock_suggestion = $average === null ? null : ReorderPointCalculator::formula($average, $store);
+            $item->min_stock_formula = $average === null ? null : ReorderPointCalculator::describe($average, $store);
 
             return $item;
         });
@@ -122,7 +125,7 @@ class StockController extends Controller
         $categories = Category::orderBy('name')->get();
         $suppliers = Supplier::orderBy('name')->get();
 
-        return view('stocks.index', compact('items', 'categories', 'suppliers', 'date', 'totalValue'));
+        return view('stocks.index', compact('items', 'categories', 'suppliers', 'date', 'totalValue', 'store'));
     }
 
     // Ubah mode dan stok minimum satu barang dari tabel Stok Barang (khusus master).
@@ -164,13 +167,41 @@ class StockController extends Controller
         return back()->with('success', "Stok minimum {$item->name} dihitung otomatis: " . $this->quantity($suggestion, $item->unit) . '.');
     }
 
-    // Tombol "Hitung ulang stok minimum" (khusus master): semua barang mode otomatis sekaligus.
-    // Sama dengan perintah terjadwal php artisan stock:reorder-points.
-    public function recalculateMinStock()
+    // Tombol "Pengaturan otomatis" (khusus master): periode referensi penjualan, lama tunggu, dan stok pengaman.
+    // Disimpan di tabel store_settings, lalu semua barang mode otomatis langsung dihitung ulang.
+    // Kalau opsi "ubah semua barang ke Otomatis" dicentang, barang manual yang datanya cukup ikut diubah.
+    public function updateReorderSettings(Request $request)
     {
-        $changed = ReorderPointCalculator::recalculateAll();
+        $data = $request->validate([
+            'sales_period_days' => 'required|in:' . implode(',', ReorderPointCalculator::PERIODS),
+            'lead_time_days' => 'required|integer|min:1|max:90',
+            'safety_days' => 'required|integer|min:0|max:60',
+        ], [], [
+            'sales_period_days' => 'referensi penjualan',
+            'lead_time_days' => 'lama tunggu barang dari supplier (hari)',
+            'safety_days' => 'stok pengaman (hari)',
+        ]);
 
-        return back()->with('success', "{$changed} barang diperbarui.");
+        // Baris pertama diubah. Kalau belum ada, save() membuat baris baru (nama toko dari nilai awal .env).
+        $store = StoreSetting::current();
+        $store->fill($data);
+        $store->save();
+
+        $message = 'Pengaturan stok minimum otomatis disimpan.';
+
+        if ($request->boolean('apply_to_all')) {
+            $result = ReorderPointCalculator::enableAutoForAll();
+            $message .= " {$result['switched']} barang diubah ke Otomatis.";
+            if ($result['skipped'] > 0) {
+                $message .= " {$result['skipped']} barang tetap Manual karena data penjualannya belum cukup.";
+            }
+        }
+
+        // Barang yang sudah Otomatis dihitung ulang dengan pengaturan baru
+        $changed = ReorderPointCalculator::recalculateAll();
+        $message .= " {$changed} barang mode Otomatis diperbarui.";
+
+        return back()->with('success', $message);
     }
 
     private function quantity(float $value, string $unit): string

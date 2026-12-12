@@ -28,7 +28,7 @@ class ReorderPointCalculatorTest extends TestCase
         parent::setUp();
 
         $this->travelTo(Carbon::parse('2026-12-12 10:00:00'));
-        config(['store.lead_time_days' => 3, 'store.safety_days' => 2]);
+        config(['store.lead_time_days' => 3, 'store.safety_days' => 2, 'store.sales_period_days' => 30]);
 
         $this->user = User::create(['name' => 'Admin', 'username' => 'admin', 'password' => 'password', 'role' => 'admin']);
         $category = Category::create(['name' => 'Semen & Pasir']);
@@ -153,5 +153,37 @@ class ReorderPointCalculatorTest extends TestCase
 
         $this->artisan('stock:reorder-points')->expectsOutput('1 barang diperbarui.')->assertSuccessful();
         $this->assertEquals(40, $this->item->fresh()->min_stock);
+    }
+
+    public function test_referensi_penjualan_7_dan_15_hari(): void
+    {
+        $this->sold(100, 25);   // hanya masuk periode 30 hari
+        $this->sold(30, 12);    // masuk periode 15 dan 30 hari
+        $this->sold(14, 5);     // masuk semua periode
+
+        // 30 hari: (100 + 30 + 14) / 25 hari sejak penjualan pertama = 5,76 per hari
+        $this->assertEqualsWithDelta(5.76, ReorderPointCalculator::averageDailySales($this->item), 0.0001);
+
+        // 15 hari: (30 + 14) / 15 = 2,93 per hari, x 5 = 14,67, dibulatkan jadi 15
+        StoreSetting::create(['name' => 'Toko Uji', 'sales_period_days' => 15, 'lead_time_days' => 3, 'safety_days' => 2]);
+        $this->assertEqualsWithDelta(44 / 15, ReorderPointCalculator::averageDailySales($this->item), 0.0001);
+        $this->assertEquals(15, ReorderPointCalculator::suggest($this->item));
+
+        // 7 hari: 14 / 7 = 2 per hari, x 5 = 10
+        StoreSetting::first()->update(['sales_period_days' => 7]);
+        $this->assertEquals(2, ReorderPointCalculator::averageDailySales($this->item));
+        $this->assertEquals(10, ReorderPointCalculator::suggest($this->item));
+    }
+
+    public function test_periode_7_hari_cukup_riwayat_7_hari(): void
+    {
+        $this->sold(21, 8);
+
+        // Periode 30: baru 8 hari, kurang dari 14, data belum cukup
+        $this->assertNull(ReorderPointCalculator::suggest($this->item));
+
+        // Periode 7: riwayat minimal 7 hari, jadi sudah cukup. Tidak ada penjualan dalam 7 hari terakhir: 0 per hari
+        StoreSetting::create(['name' => 'Toko Uji', 'sales_period_days' => 7, 'lead_time_days' => 3, 'safety_days' => 2]);
+        $this->assertEquals(0, ReorderPointCalculator::suggest($this->item));
     }
 }

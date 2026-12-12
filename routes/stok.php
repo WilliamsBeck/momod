@@ -23,9 +23,9 @@ Route::get('stocks', [\App\Http\Controllers\StockController::class, 'index'])->n
 Route::patch('stocks/{item}/min-stock', [\App\Http\Controllers\StockController::class, 'updateMinStock'])
     ->name('stocks.min-stock')
     ->middleware('role:master');
-// Hitung ulang stok minimum semua barang mode otomatis (khusus master)
-Route::post('stocks/reorder-points', [\App\Http\Controllers\StockController::class, 'recalculateMinStock'])
-    ->name('stocks.reorder-points')
+// Pengaturan stok minimum otomatis (periode, lama tunggu, pengaman, opsi ubah semua ke Otomatis), khusus master
+Route::put('stocks/reorder-settings', [\App\Http\Controllers\StockController::class, 'updateReorderSettings'])
+    ->name('stocks.reorder-settings')
     ->middleware('role:master');
 Route::get('stock-cards', [\App\Http\Controllers\StockCardController::class, 'index'])->name('stock-cards.index');
 
