@@ -15,25 +15,25 @@
         <div class="card-body">
             <form method="GET" action="{{ route('reports.losses') }}" class="row g-2 align-items-end">
                 <div class="col-sm-6 col-md-4 col-lg-3">
-                    <label for="date_from" class="form-label">Dari tanggal</label>
+                    <label for="date_from" class="form-label mb-1">Dari tanggal</label>
                     <input type="date" name="date_from" id="date_from" value="{{ $dateFrom }}" max="{{ now()->toDateString() }}"
-                           class="form-control @error('date_from') is-invalid @enderror">
+                           class="form-control form-control-sm @error('date_from') is-invalid @enderror">
                     @error('date_from')
                         <div class="invalid-feedback">{{ $message }}</div>
                     @enderror
                 </div>
                 <div class="col-sm-6 col-md-4 col-lg-3">
-                    <label for="date_to" class="form-label">Sampai tanggal</label>
+                    <label for="date_to" class="form-label mb-1">Sampai tanggal</label>
                     <input type="date" name="date_to" id="date_to" value="{{ $dateTo }}" max="{{ now()->toDateString() }}"
-                           class="form-control @error('date_to') is-invalid @enderror">
+                           class="form-control form-control-sm @error('date_to') is-invalid @enderror">
                     @error('date_to')
                         <div class="invalid-feedback">{{ $message }}</div>
                     @enderror
                 </div>
                 <div class="col-auto">
-                    <button type="submit" class="btn btn-outline-primary">Terapkan</button>
+                    <button type="submit" class="btn btn-sm btn-outline-secondary">Terapkan</button>
                     @if (request('date_from') || request('date_to'))
-                        <a href="{{ route('reports.losses') }}" class="btn btn-link">Bulan ini</a>
+                        <a href="{{ route('reports.losses') }}" class="btn btn-sm btn-link">Bulan ini</a>
                     @endif
                 </div>
             </form>

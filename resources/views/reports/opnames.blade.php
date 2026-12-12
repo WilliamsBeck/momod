@@ -21,8 +21,8 @@
             <div class="card-body">
                 <form method="GET" action="{{ route('reports.opnames') }}" class="row g-2 align-items-end">
                     <div class="col-md-6 col-lg-5">
-                        <label for="opname" class="form-label">Sesi opname</label>
-                        <select name="opname" id="opname" class="form-select">
+                        <label for="opname" class="form-label mb-1">Sesi opname</label>
+                        <select name="opname" id="opname" class="form-select form-select-sm">
                             @foreach ($opnames as $option)
                                 <option value="{{ $option->id }}" @selected($opname && $option->id === $opname->id)>
                                     {{ $option->code }} · {{ $option->category->name ?? 'Semua barang' }} · {{ $option->finalized_at->format('d/m/Y') }}
@@ -31,7 +31,7 @@
                         </select>
                     </div>
                     <div class="col-auto">
-                        <button type="submit" class="btn btn-outline-primary">Terapkan</button>
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">Terapkan</button>
                     </div>
                 </form>
             </div>

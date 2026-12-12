@@ -40,7 +40,7 @@ class ReportAccessTest extends TestCase
 
     public function test_admin_ditolak_di_laporan_khusus_master(): void
     {
-        foreach (['/reports/opnames', '/reports/profit', '/reports/gross-profit', '/reports/losses'] as $url) {
+        foreach (['/reports/opnames', '/reports/hpp', '/reports/profit', '/reports/gross-profit', '/reports/losses'] as $url) {
             $this->actingAs($this->admin)->get($url)->assertForbidden();
             $this->actingAs($this->master)->get($url)->assertOk();
         }
@@ -51,9 +51,12 @@ class ReportAccessTest extends TestCase
         $response = $this->actingAs($this->admin)->get('/reports');
 
         $this->assertSame(['Penjualan', 'Pembelian', 'Stok'], array_column($response->viewData('cards'), 'title'));
-        $response->assertDontSee('Laba Kotor')->assertDontSee('Kerugian')->assertDontSee('Hasil Opname');
+        $response->assertDontSee('Laba Kotor')->assertDontSee('Kerugian')->assertDontSee('Hasil Opname')->assertDontSee('HPP')->assertDontSee('Omzet')
+            ->assertSee('Ringkasan bulan ini')->assertSee('Nota penjualan');
 
-        $this->assertCount(6, $this->actingAs($this->master)->get('/reports')->viewData('cards'));
+        $master = $this->actingAs($this->master)->get('/reports');
+        $this->assertCount(7, $master->viewData('cards'));
+        $master->assertSee('HPP')->assertSee('Omzet')->assertSee('Laba kotor')->assertSee('Kerugian');
     }
 
     public function test_sidebar_menampilkan_laporan_untuk_admin(): void

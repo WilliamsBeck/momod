@@ -2,10 +2,11 @@
 
 // Route modul Laporan. Semua route di sini sudah di dalam grup auth (lihat routes/web.php).
 // - Untuk master dan admin: menu laporan, laporan stok (admin tanpa HPP dan nilai), penjualan, dan pembelian.
-// - Khusus master (role:master): hasil opname, laba kotor, dan kerugian.
+// - Khusus master (role:master): hasil opname, HPP, laba kotor, dan kerugian.
 // Setiap orang hanya menambah route di blok miliknya.
 // Nama route laporan dipakai kartu menu di /reports, lihat daftar CARDS di ReportController.
 
+use App\Http\Controllers\HppReportController;
 use App\Http\Controllers\LossReportController;
 use App\Http\Controllers\OpnameReportController;
 use App\Http\Controllers\ProfitReportController;
@@ -23,6 +24,8 @@ Route::get('reports', [ReportController::class, 'index'])->name('reports.index')
 Route::get('reports/stock', [StockReportController::class, 'index'])->name('reports.stock');
 Route::middleware('role:master')->group(function () {
     Route::get('reports/opnames', [OpnameReportController::class, 'index'])->name('reports.opnames');
+    // Laporan HPP format akuntansi (persediaan awal + pembelian - persediaan akhir)
+    Route::get('reports/hpp', [HppReportController::class, 'index'])->name('reports.hpp');
 });
 
 // ===== Gilbert (Dev A): laporan laba kotor dan kerugian (khusus master) =====
