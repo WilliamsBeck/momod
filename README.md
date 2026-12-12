@@ -65,6 +65,32 @@ Perintah bisa juga dijalankan langsung:
 php artisan stock:reorder-points
 ```
 
+## Notifikasi stok menipis
+
+Setiap kali stok barang berubah (penjualan, pembelian, penyesuaian, stock opname, hapus atau refund transaksi) atau stok minimumnya diubah, sistem mengecek status barang itu:
+
+- **Habis**: stok 0 atau kurang.
+- **Menipis**: stok sama dengan atau di bawah stok minimum.
+
+Kalau habis atau menipis, semua user aktif (master dan admin) mendapat notifikasi, misalnya "Stok Semen Gresik 50kg menipis: sisa 3 sak (minimum 10)". Notifikasi yang sama tidak dikirim berulang di setiap transaksi selama yang lama belum dibaca. Kalau stok sudah aman lagi, misalnya setelah pembelian, notifikasinya otomatis ditandai dibaca.
+
+Cara melihatnya:
+
+- **Lonceng** di kanan atas, dengan angka merah jumlah yang belum dibaca. Klik salah satu notifikasi untuk membuka kartu stok barangnya.
+- **Toast** di pojok kanan bawah setiap ada notifikasi baru.
+- Halaman **Notifikasi** (link "Lihat semua" di lonceng, url /notifications) untuk semua riwayat notifikasi.
+
+Browser menanyakan notifikasi baru ke server setiap 10 detik, jadi notifikasi dari user lain muncul paling lambat sekitar 10 detik kemudian. Saat tab browser tidak sedang dibuka, pengecekan berhenti sementara dan langsung jalan lagi begitu tab dibuka. Tidak perlu queue worker atau WebSocket.
+
+## Data contoh
+
+`php artisan migrate:fresh --seed` mengisi transaksi 30 hari terakhir (DummyTransactionSeeder) dan contoh fitur (FeatureDemoSeeder):
+
+- Barang kategori Semen & Pasir dan Besi & Baja memakai stok minimum mode Otomatis. Barang lain tetap Manual, dengan saran otomatis saat kursor diarahkan ke angkanya.
+- Gerinda Tangan 4 inch: barang baru mode Otomatis yang belum pernah terjual, jadi masih memakai angka manual.
+- Penjualan seminggu terakhir lebih ramai, jadi mengganti referensi penjualan 7, 15, atau 30 hari di Pengaturan otomatis memberi angka berbeda.
+- Lonceng berisi notifikasi menipis dan satu notifikasi habis (Palu Kambing). Notifikasi barang yang dibeli ulang di pertengahan bulan sudah berstatus dibaca.
+
 ---
 
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>

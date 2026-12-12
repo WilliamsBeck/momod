@@ -24,7 +24,7 @@ Salinan SRS bagian 7. Ini sumber kebenaran untuk migration dan model. Nama kolom
 | 16 | units | Daftar satuan barang (pilihan di form barang) | Data master |
 | 17 | store_settings | Identitas toko (nama, alamat, telepon, penutup struk) dan pengaturan stok minimum otomatis (satu baris) | Pengaturan, Stok |
 
-Tabel bawaan Laravel yang ikut dibuat tetapi tidak dihitung: notifications, sessions, cache, jobs, password_reset_tokens. Semua tabel memakai engine InnoDB dengan charset utf8mb4.
+Tabel bawaan Laravel yang ikut dibuat tetapi tidak dihitung: notifications, sessions, cache, jobs, password_reset_tokens. Tabel notifications dipakai untuk notifikasi stok menipis (lihat 7.20). Semua tabel memakai engine InnoDB dengan charset utf8mb4.
 
 ## 7.2 Relasi antar tabel
 
@@ -303,3 +303,23 @@ Identitas toko yang tampil di sidebar, halaman login, struk penjualan, dan kop P
 | created_at, updated_at | TIMESTAMP | NULL | Diisi otomatis oleh Laravel |
 
 Dibaca lewat StoreSetting::current(). Selama tabel masih kosong, dipakai nilai awal dari config/store.php (STORE_NAME, STORE_ADDRESS, STORE_PHONE, STORE_RECEIPT_FOOTER, STORE_LEAD_TIME_DAYS, STORE_SAFETY_DAYS, STORE_SALES_PERIOD_DAYS di .env). Baris pertama baru dibuat saat master menyimpan form.
+
+## 7.20 Tabel notifications (bawaan Laravel)
+
+Dipakai untuk notifikasi stok menipis dan habis. Dibuat oleh migration bawaan Laravel, tidak termasuk 17 tabel di atas. Diisi oleh LowStockNotifier lewat kelas App\Notifications\LowStockNotification (channel database, tanpa antrean). Satu baris = satu notifikasi untuk satu user.
+
+| Kolom | Tipe data | Properti | Keterangan |
+|---|---|---|---|
+| id | CHAR(36) | PK, UUID | Dibuat otomatis oleh Laravel |
+| type | VARCHAR(255) | NOT NULL | Nama kelas notifikasi: App\Notifications\LowStockNotification |
+| notifiable_type | VARCHAR(255) | NOT NULL | Selalu App\Models\User |
+| notifiable_id | BIGINT UNSIGNED | NOT NULL | Id user penerima |
+| data | TEXT | NOT NULL | JSON: item_id, item_code, item_name, unit, stock, min_stock, level (menipis atau habis), message |
+| read_at | TIMESTAMP | NULL | Kapan dibaca. NULL berarti belum dibaca |
+| created_at, updated_at | TIMESTAMP | NULL | Diisi otomatis oleh Laravel |
+
+Aturan pengisian:
+- Dikirim ke semua user aktif (is_active = 1) saat stok barang <= 0 (level habis) atau stok <= min_stock (level menipis).
+- User yang masih punya notifikasi belum dibaca untuk barang dan level yang sama tidak dikirimi lagi.
+- Kalau level berubah (menipis menjadi habis) atau stok kembali aman, notifikasi lama barang itu diisi read_at.
+- Isi data disimpan saat notifikasi dibuat, jadi angka stok di pesan tidak ikut berubah.
