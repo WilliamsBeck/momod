@@ -3,41 +3,39 @@
 @section('title', 'Riwayat Penjualan')
 
 @section('content')
-    <x-page-header title="Riwayat penjualan" subtitle="Semua transaksi penjualan dari kasir" />
+    <x-page-header title="Riwayat Penjualan" subtitle="Semua transaksi penjualan dari kasir">
+        <a href="{{ route('pos.index') }}" class="btn btn-primary">
+            <i class="bi bi-cart3 me-1"></i>Buka POS
+        </a>
+    </x-page-header>
+
+    <x-filter-bar :action="route('sales.index')">
+        <div class="col-sm-6 col-lg-3">
+            <label for="q" class="form-label">Kode penjualan</label>
+            <input type="search" id="q" name="q" value="{{ request('q') }}" class="form-control form-control-sm" placeholder="Contoh: PJ-2026" autofocus>
+        </div>
+        <div class="col-sm-6 col-lg-2">
+            <label for="date_from" class="form-label">Dari tanggal</label>
+            <input type="date" id="date_from" name="date_from" value="{{ request('date_from') }}" class="form-control form-control-sm @error('date_from') is-invalid @enderror">
+            @error('date_from')<div class="invalid-feedback">{{ $message }}</div>@enderror
+        </div>
+        <div class="col-sm-6 col-lg-2">
+            <label for="date_to" class="form-label">Sampai tanggal</label>
+            <input type="date" id="date_to" name="date_to" value="{{ request('date_to') }}" class="form-control form-control-sm @error('date_to') is-invalid @enderror">
+            @error('date_to')<div class="invalid-feedback">{{ $message }}</div>@enderror
+        </div>
+        <div class="col-sm-6 col-lg-2">
+            <label for="payment_method" class="form-label">Metode bayar</label>
+            <select id="payment_method" name="payment_method" class="form-select form-select-sm">
+                <option value="">Semua</option>
+                @foreach ($methods as $value => $label)
+                    <option value="{{ $value }}" @selected(request('payment_method') === $value)>{{ $label }}</option>
+                @endforeach
+            </select>
+        </div>
+    </x-filter-bar>
 
     <div class="card">
-        <div class="card-body border-bottom">
-            <form method="GET" action="{{ route('sales.index') }}" class="row g-2 align-items-end">
-                <div class="col-md-3">
-                    <label for="q" class="form-label mb-1">Kode penjualan</label>
-                    <input type="search" id="q" name="q" value="{{ request('q') }}" class="form-control form-control-sm" placeholder="Cari kode, misalnya PJ-2026">
-                </div>
-                <div class="col-md-2">
-                    <label for="date_from" class="form-label mb-1">Dari tanggal</label>
-                    <input type="date" id="date_from" name="date_from" value="{{ request('date_from') }}" class="form-control form-control-sm @error('date_from') is-invalid @enderror">
-                    @error('date_from')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                </div>
-                <div class="col-md-2">
-                    <label for="date_to" class="form-label mb-1">Sampai tanggal</label>
-                    <input type="date" id="date_to" name="date_to" value="{{ request('date_to') }}" class="form-control form-control-sm @error('date_to') is-invalid @enderror">
-                    @error('date_to')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                </div>
-                <div class="col-md-2">
-                    <label for="payment_method" class="form-label mb-1">Metode bayar</label>
-                    <select id="payment_method" name="payment_method" class="form-select form-select-sm">
-                        <option value="">Semua</option>
-                        @foreach ($methods as $value => $label)
-                            <option value="{{ $value }}" @selected(request('payment_method') === $value)>{{ $label }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="col-md-3 d-flex gap-2">
-                    <button type="submit" class="btn btn-sm btn-outline-secondary">Terapkan</button>
-                    <a href="{{ route('sales.index') }}" class="btn btn-sm btn-link">Reset</a>
-                </div>
-            </form>
-        </div>
-
         <div class="table-responsive">
             <table class="table table-hover">
                 <thead>
@@ -54,32 +52,27 @@
                 <tbody>
                     @forelse ($sales as $sale)
                         <tr>
-                            <td class="fw-semibold">{{ $sale->code }}</td>
-                            <td>{{ \Carbon\Carbon::parse($sale->sale_date)->format('d/m/Y H:i') }}</td>
+                            <td class="text-nowrap fw-semibold">{{ $sale->code }}</td>
+                            <td class="text-nowrap">{{ Format::tanggalJam($sale->sale_date) }}</td>
                             <td>{{ $sale->user->name }}</td>
                             <td class="text-end">{{ $sale->items_count }}</td>
-                            <td class="text-end">Rp {{ number_format($sale->grand_total, 0, ',', '.') }}</td>
-                            <td>{{ $methods[$sale->payment_method] ?? $sale->payment_method }}</td>
-                            <td class="text-end text-nowrap">
-                                <a href="{{ route('sales.show', $sale) }}" class="btn btn-sm btn-outline-secondary" title="Detail"><i class="bi bi-eye"></i></a>
-                                <a href="{{ route('sales.receipt', $sale) }}" target="_blank" class="btn btn-sm btn-outline-secondary" title="Cetak struk"><i class="bi bi-printer"></i></a>
+                            <td class="text-end">{{ Format::rupiah($sale->grand_total) }}</td>
+                            <td><x-status-badge :status="$sale->payment_method" /></td>
+                            <td class="text-end">
+                                <x-row-actions :show="route('sales.show', $sale)">
+                                    <a href="{{ route('sales.receipt', $sale) }}" target="_blank" class="btn btn-sm btn-outline-secondary btn-icon-sm"
+                                       data-bs-toggle="tooltip" title="Cetak struk" aria-label="Cetak struk"><i class="bi bi-printer"></i></a>
+                                </x-row-actions>
                             </td>
                         </tr>
                     @empty
-                        <tr>
-                            <td colspan="7" class="text-center text-muted py-4">
-                                {{ request()->hasAny(['q', 'date_from', 'date_to', 'payment_method']) ? 'Penjualan tidak ditemukan.' : 'Belum ada penjualan.' }}
-                            </td>
-                        </tr>
+                        <x-empty-state :colspan="7"
+                                       :message="request()->hasAny(['q', 'date_from', 'date_to', 'payment_method']) ? 'Penjualan tidak ditemukan.' : 'Belum ada penjualan.'" />
                     @endforelse
                 </tbody>
             </table>
         </div>
 
-        @if ($sales->hasPages())
-            <div class="card-body border-top">
-                {{ $sales->links() }}
-            </div>
-        @endif
+        <x-pagination :paginator="$sales" />
     </div>
 @endsection

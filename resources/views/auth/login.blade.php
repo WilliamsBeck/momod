@@ -12,37 +12,52 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}" rel="stylesheet">
 </head>
-<body>
+<body class="login-page">
     {{-- Halaman login berdiri sendiri, tanpa layouts.app, supaya tidak ada sidebar --}}
-    <div class="container min-vh-100 d-flex align-items-center justify-content-center py-4">
-        <div class="col-12 col-sm-9 col-md-6 col-lg-4">
-
-            <div class="d-flex align-items-center justify-content-center gap-2 mb-4">
-                <span class="brand-mark">M</span>
-                <div>
-                    <div class="brand-name">MOMOD</div>
-                    <div class="brand-sub">{{ \App\Models\StoreSetting::current()->name }}</div>
-                </div>
+    @php($store = \App\Models\StoreSetting::current())
+    <main class="login-split">
+        {{-- Panel kiri biru: nama toko dari Pengaturan > Identitas Toko --}}
+        <section class="login-hero">
+            <div class="login-brand">
+                <span class="brand-mark is-light">M</span>
+                <div class="brand-name">MOMOD</div>
             </div>
-
-            <div class="card">
-                <div class="card-body p-4">
-                    <h1 class="h5 mb-1">Masuk</h1>
-                    <p class="text-muted small mb-4">Gunakan akun yang diberikan pemilik toko.</p>
-
-                    <form method="POST" action="{{ route('login') }}">
-                        @csrf
-                        <x-input name="username" label="Username" type="text" required autofocus autocomplete="username" autocapitalize="none" spellcheck="false" />
-                        <x-input name="password" label="Password" type="password" required autocomplete="current-password" />
-
-                        <button type="submit" class="btn btn-primary w-100">
-                            <i class="bi bi-box-arrow-in-right me-1"></i>Masuk
-                        </button>
-                    </form>
-                </div>
+            <div>
+                <div class="brand-sub">{{ $store->name }}</div>
+                <h2 class="login-hero-title">Kelola stok dan penjualan toko dalam satu tempat.</h2>
+                <p class="login-hero-text">Catat pembelian, layani kasir, dan pantau stok menipis setiap hari.</p>
             </div>
+            <div class="login-hero-foot">{{ $store->address ?: 'Sistem inventaris dan kasir toko bangunan' }}</div>
+        </section>
 
-        </div>
-    </div>
+        {{-- Panel kanan: form login --}}
+        <section class="login-panel">
+            <div class="login-form">
+                <h1 class="login-title">Masuk</h1>
+                <p class="text-muted small mb-4">Gunakan akun yang diberikan pemilik toko.</p>
+
+                <form method="POST" action="{{ route('login') }}" id="login-form">
+                    @csrf
+                    <x-input name="username" label="Username" type="text" required autofocus autocomplete="username" autocapitalize="none" spellcheck="false" />
+                    <x-input name="password" label="Password" type="password" required autocomplete="current-password" />
+
+                    <button type="submit" class="btn btn-primary btn-lg w-100 mt-2">
+                        <i class="bi bi-box-arrow-in-right me-1"></i>Masuk
+                    </button>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // Tombol dikunci saat form dikirim supaya tidak terkirim dua kali
+        document.getElementById('login-form').addEventListener('submit', function () {
+            const button = this.querySelector('button[type="submit"]');
+            setTimeout(function () {
+                button.disabled = true;
+                button.innerHTML = '<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Masuk...';
+            }, 0);
+        });
+    </script>
 </body>
 </html>

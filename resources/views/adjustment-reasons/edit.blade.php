@@ -3,19 +3,18 @@
 @section('title', 'Ubah Alasan Penyesuaian')
 
 @section('content')
-    <x-page-header title="Ubah alasan penyesuaian" />
+    <x-page-header title="Ubah alasan" :breadcrumb="['Penyesuaian Stok' => route('adjustments.index'), 'Kelola Alasan' => route('adjustment-reasons.index'), 'Ubah' => null]" />
 
-    <div class="row">
-        <div class="col-lg-7">
-            <div class="card">
-                <div class="card-body">
-                    <form method="POST" action="{{ route('adjustment-reasons.update', $reason) }}">
-                        @csrf
-                        @method('PUT')
-                        @include('adjustment-reasons._form')
-                    </form>
-                </div>
+    <form method="POST" action="{{ route('adjustment-reasons.update', $reason) }}" class="form-page">
+        @csrf
+        @method('PUT')
+        <div class="card">
+            <div class="card-body">
+                @include('adjustment-reasons._form')
+            </div>
+            <div class="card-footer">
+                <x-form-actions :cancel-url="route('adjustment-reasons.index')" />
             </div>
         </div>
-    </div>
+    </form>
 @endsection

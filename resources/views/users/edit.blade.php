@@ -3,19 +3,18 @@
 @section('title', 'Ubah Pengguna')
 
 @section('content')
-    <x-page-header title="Ubah pengguna" />
+    <x-page-header title="Ubah pengguna" :breadcrumb="['Pengguna' => route('users.index'), 'Ubah' => null]" />
 
-    <div class="row">
-        <div class="col-lg-7">
-            <div class="card">
-                <div class="card-body">
-                    <form method="POST" action="{{ route('users.update', $user) }}">
-                        @csrf
-                        @method('PUT')
-                        @include('users._form')
-                    </form>
-                </div>
+    <form method="POST" action="{{ route('users.update', $user) }}" class="form-page">
+        @csrf
+        @method('PUT')
+        <div class="card">
+            <div class="card-body">
+                @include('users._form')
+            </div>
+            <div class="card-footer">
+                <x-form-actions :cancel-url="route('users.index')" />
             </div>
         </div>
-    </div>
+    </form>
 @endsection

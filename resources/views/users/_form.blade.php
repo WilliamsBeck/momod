@@ -3,23 +3,24 @@
 
 <x-input name="name" label="Nama" :value="$user->name ?? ''" required maxlength="255" />
 <div class="mb-3">
-    <label for="username" class="form-label">Username</label>
+    <label for="username" class="form-label required">Username</label>
     <input type="text" id="username" name="username" value="{{ old('username', $user->username ?? '') }}"
            class="form-control @error('username') is-invalid @enderror"
            required minlength="3" maxlength="30" pattern="[a-zA-Z]+" autocomplete="off" autocapitalize="none" spellcheck="false">
-    @error('username')<div class="invalid-feedback">{{ $message }}</div>@enderror
     <div class="form-text">Dipakai untuk login. 3 sampai 30 huruf, tanpa angka, spasi, atau simbol.</div>
+    @error('username')<div class="invalid-feedback">{{ $message }}</div>@enderror
 </div>
 
 <div class="mb-3">
-    <label for="email" class="form-label">Email <span class="text-muted fw-normal">(opsional)</span></label>
+    <label for="email" class="form-label">Email</label>
     <input type="email" id="email" name="email" value="{{ old('email', $user->email ?? '') }}"
            class="form-control @error('email') is-invalid @enderror" maxlength="255">
+    <div class="form-text">Opsional.</div>
     @error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror
 </div>
 
 <div class="mb-3">
-    <label for="role" class="form-label">Peran</label>
+    <label for="role" class="form-label required">Peran</label>
     <select id="role" name="role" class="form-select @error('role') is-invalid @enderror" required @disabled($isSelf)>
         <option value="">Pilih peran</option>
         <option value="master" @selected(old('role', $user->role ?? '') === 'master')>Master</option>
@@ -34,14 +35,14 @@
 </div>
 
 <div class="mb-3">
-    <label for="password" class="form-label">Password</label>
+    <label for="password" class="form-label {{ isset($user) ? '' : 'required' }}">Password</label>
     <input type="password" id="password" name="password" autocomplete="new-password"
            class="form-control @error('password') is-invalid @enderror"
            @if (! isset($user)) required @endif>
-    @error('password')<div class="invalid-feedback">{{ $message }}</div>@enderror
     <div class="form-text">
         {{ isset($user) ? 'Kosongkan kalau tidak ingin mengubah password.' : 'Minimal 8 karakter.' }}
     </div>
+    @error('password')<div class="invalid-feedback">{{ $message }}</div>@enderror
 </div>
 
 <div class="form-check mb-3">
@@ -53,9 +54,4 @@
     @if ($isSelf)
         <div class="form-text">Anda tidak bisa menonaktifkan akun Anda sendiri.</div>
     @endif
-</div>
-
-<div class="d-flex gap-2">
-    <button type="submit" class="btn btn-primary">Simpan</button>
-    <a href="{{ route('users.index') }}" class="btn btn-outline-secondary">Batal</a>
 </div>
