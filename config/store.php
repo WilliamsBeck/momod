@@ -15,4 +15,10 @@ return [
     // Kalimat penutup di bagian paling bawah struk penjualan
     'receipt_footer' => env('STORE_RECEIPT_FOOTER', 'Terima kasih atas kunjungan Anda'),
 
+    // Stok minimum otomatis (lihat ReorderPointCalculator):
+    // lama tunggu barang dari supplier dan stok pengaman, dalam hari
+    'lead_time_days' => (int) env('STORE_LEAD_TIME_DAYS', 3),
+
+    'safety_days' => (int) env('STORE_SAFETY_DAYS', 2),
+
 ];
