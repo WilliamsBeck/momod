@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Item;
 use App\Models\StoreSetting;
 use App\Models\Supplier;
+use App\Services\LowStockNotifier;
 use App\Services\ReorderPointCalculator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -147,6 +148,7 @@ class StockController extends Controller
         // Mode manual: angka dari form yang disimpan
         if ($data['min_stock_mode'] === 'manual') {
             $item->update(['min_stock_mode' => 'manual', 'min_stock' => $data['min_stock']]);
+            LowStockNotifier::check($item);   // stok tidak berubah, tetapi batasnya berubah
 
             return back()->with('success', "Stok minimum {$item->name} disimpan.");
         }
@@ -163,6 +165,7 @@ class StockController extends Controller
         }
 
         $item->update(['min_stock_mode' => 'auto', 'min_stock' => $suggestion]);
+        LowStockNotifier::check($item);
 
         return back()->with('success', "Stok minimum {$item->name} dihitung otomatis: " . $this->quantity($suggestion, $item->unit) . '.');
     }

@@ -17,6 +17,13 @@ Route::delete('opnames/{opname}', [OpnameController::class, 'destroy'])
     ->middleware('role:master')
     ->name('opnames.destroy');
 
+// ===== Williams (Lead): notifikasi stok menipis =====
+// Untuk master dan admin. Setiap user hanya melihat dan mengubah notifikasinya sendiri.
+Route::get('notifications', [\App\Http\Controllers\NotificationController::class, 'index'])->name('notifications.index');
+Route::get('notifications/unread', [\App\Http\Controllers\NotificationController::class, 'unread'])->name('notifications.unread');
+Route::post('notifications/read-all', [\App\Http\Controllers\NotificationController::class, 'readAll'])->name('notifications.read-all');
+Route::post('notifications/{id}/read', [\App\Http\Controllers\NotificationController::class, 'read'])->name('notifications.read');
+
 // ===== Gilbert (Dev A): stok barang dan kartu stok =====
 Route::get('stocks', [\App\Http\Controllers\StockController::class, 'index'])->name('stocks.index');
 // Ubah stok minimum langsung dari tabel Stok Barang (khusus master)
