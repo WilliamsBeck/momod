@@ -3,17 +3,53 @@
 @section('title', 'Dashboard')
 
 @section('content')
-    <x-page-header title="Dashboard" subtitle="Ringkasan stok dan penjualan toko" />
-
     @php
         $isMaster = auth()->user()->isMaster();
-        $rupiah = fn ($amount) => 'Rp ' . number_format($amount, 0, ',', '.');
+        $user = auth()->user();
     @endphp
 
-    {{-- Baris 1: stok. Nilai stok khusus master. Jumlah kolom mengikuti jumlah kartu supaya tetap penuh. --}}
-    <section class="dashboard-section">
-        <h2 class="section-title">Stok</h2>
-        <div class="row g-3 {{ $isMaster ? 'row-cols-1 row-cols-md-3' : 'row-cols-1 row-cols-sm-2' }}">
+    {{-- Sambutan tanpa latar, dengan tombol cepat ke POS --}}
+    <section class="welcome-banner">
+        <div>
+            <h1 class="welcome-title">Selamat datang, {{ $user->name }}!</h1>
+            <p class="welcome-sub">{{ Format::tanggalPanjang(now()) }}. Ringkasan stok dan penjualan toko hari ini.</p>
+        </div>
+        <div class="welcome-actions">
+            <a href="{{ route('pos.index') }}" class="btn btn-primary"><i class="bi bi-cart3 me-1"></i>Transaksi POS</a>
+        </div>
+    </section>
+
+    {{-- Kartu angka. Angka keuangan khusus master. --}}
+    @if ($isMaster)
+        {{-- Omzet paling lebar di layar kecil, lalu 3 + 2 kartu --}}
+        <div class="row g-3 dashboard-section">
+            <x-stat-card icon="cash-stack" tone="blue" label="Omzet hari ini" primary col="col-12 col-lg-4"
+                         :value="Format::rupiah($todayRevenue)"
+                         :change="$revenueChange" compare="dari kemarin" />
+
+            <x-stat-card icon="receipt" tone="violet" label="Nota penjualan hari ini" col="col-sm-6 col-lg-4"
+                         :value="number_format($todaySalesCount, 0, ',', '.')"
+                         :change="$salesCountChange" compare="dari kemarin" />
+
+            <x-stat-card icon="archive" tone="teal" label="Nilai stok" col="col-sm-6 col-lg-4"
+                         :value="Format::rupiah($stockValue)"
+                         note="Stok saat ini dikali HPP rata-rata" />
+
+            <x-stat-card icon="graph-up-arrow" tone="green" label="Laba kotor bulan ini" col="col-sm-6"
+                         :value="Format::rupiah($monthGrossProfit)"
+                         :status="$monthGrossProfit < 0 ? 'danger' : null"
+                         :change="$profitChange" compare="dari bulan lalu" />
+
+            <x-stat-card icon="graph-down-arrow" tone="red" label="Kerugian bulan ini" col="col-sm-6"
+                         :value="Format::rupiah($monthLoss)"
+                         :change="$lossChange" compare="dari bulan lalu" inverse />
+        </div>
+    @else
+        <div class="row g-3 dashboard-section row-cols-1 row-cols-md-3">
+            <x-stat-card icon="receipt" tone="violet" label="Nota penjualan hari ini"
+                         :value="number_format($todaySalesCount, 0, ',', '.')"
+                         :change="$salesCountChange" compare="dari kemarin" />
+
             <x-stat-card icon="box-seam" tone="blue" label="Jumlah barang"
                          :value="number_format($totalItems, 0, ',', '.')"
                          note="Seluruh barang di data master" />
@@ -22,152 +58,120 @@
                          :value="number_format($lowStockCount, 0, ',', '.')"
                          :status="$lowStockCount > 0 ? 'warning' : null"
                          note="Stok sudah menyentuh batas minimum" />
-
-            @if ($isMaster)
-                <x-stat-card icon="archive" tone="teal" label="Nilai stok"
-                             :value="$rupiah($stockValue)"
-                             note="Stok saat ini dikali HPP rata-rata" />
-            @endif
         </div>
-    </section>
-
-    {{-- Baris 2: penjualan dan keuangan. Tiga kartu terakhir khusus master. --}}
-    <section class="dashboard-section">
-        <h2 class="section-title">Penjualan dan keuangan</h2>
-        <div class="row g-3 {{ $isMaster ? 'row-cols-1 row-cols-sm-2 row-cols-xl-4' : 'row-cols-1' }}">
-            <x-stat-card icon="receipt" tone="violet" label="Nota penjualan hari ini"
-                         :value="number_format($todaySalesCount, 0, ',', '.')"
-                         note="Jumlah nota yang tercatat hari ini" />
-
-            @if ($isMaster)
-                <x-stat-card icon="cash-stack" tone="blue" label="Omzet hari ini"
-                             :value="$rupiah($todayRevenue)"
-                             note="Total nota hari ini setelah diskon" />
-
-                <x-stat-card icon="graph-down-arrow" tone="red" label="Kerugian bulan ini"
-                             :value="$rupiah($monthLoss)"
-                             :status="$monthLoss > 0 ? 'danger' : null"
-                             note="Barang rusak, hilang, dan kedaluwarsa" />
-
-                <x-stat-card icon="graph-up-arrow" tone="green" label="Laba kotor bulan ini"
-                             :value="$rupiah($monthGrossProfit)"
-                             :status="$monthGrossProfit < 0 ? 'danger' : 'success'"
-                             note="Penjualan dikurangi HPP dan diskon" />
-            @endif
-        </div>
-    </section>
-
-    {{-- Grafik omzet (batang) dan laba kotor (garis) 30 hari. Angka keuangan, jadi khusus master. --}}
-    @if ($isMaster)
-        <section class="dashboard-section">
-            <h2 class="section-title">Tren penjualan</h2>
-            <div class="card">
-                <div class="card-header chart-header">
-                    <span class="card-header-icon"><i class="bi bi-bar-chart-line"></i>Penjualan 30 hari terakhir</span>
-                    <span class="chart-summary">
-                        <span>Omzet <strong>{{ $rupiah(collect($salesChart)->sum('revenue')) }}</strong></span>
-                        <span>Laba kotor <strong>{{ $rupiah(collect($salesChart)->sum('gross_profit')) }}</strong></span>
-                    </span>
-                </div>
-                <div class="card-body">
-                    <div class="chart-box">
-                        <canvas id="sales-chart"></canvas>
-                    </div>
-                </div>
-            </div>
-        </section>
     @endif
 
-    <section class="dashboard-section">
-        <div class="row g-3">
-            {{-- 5 barang terlaris --}}
-            <div class="col-xxl-6">
-                <div class="card h-100">
-                    <div class="card-header card-header-icon"><i class="bi bi-trophy"></i>5 barang terlaris</div>
-
-                    <div class="table-responsive">
-                        <table class="table table-hover">
-                            <thead>
-                                <tr>
-                                    <th>Kode</th>
-                                    <th>Barang</th>
-                                    <th class="text-end">Terjual</th>
-                                    {{-- Nilai penjualan termasuk angka keuangan, jadi khusus master --}}
-                                    @if ($isMaster)
-                                        <th class="text-end">Total penjualan</th>
-                                    @endif
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @forelse ($topItems as $row)
-                                    <tr>
-                                        <td class="text-nowrap">{{ $row->code }}</td>
-                                        <td>{{ $row->name }}</td>
-                                        <td class="text-end text-nowrap">{{ number_format($row->total_qty, 2, ',', '.') }} {{ $row->unit }}</td>
-                                        @if ($isMaster)
-                                            <td class="text-end text-nowrap">{{ $rupiah($row->total_sales) }}</td>
-                                        @endif
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="{{ $isMaster ? 4 : 3 }}" class="text-center text-muted py-4">Belum ada penjualan.</td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
+    <div class="row g-3">
+        {{-- Kolom kiri (lebar): grafik dan barang menipis --}}
+        <div class="col-xl-8 d-flex flex-column gap-3">
+            {{-- Grafik omzet dan laba kotor 30 hari. Angka keuangan, jadi khusus master. --}}
+            @if ($isMaster)
+                <div class="card">
+                    <div class="card-header chart-header">
+                        <span class="card-header-icon"><i class="bi bi-graph-up"></i>Penjualan 30 hari terakhir</span>
+                        <span class="chart-summary">
+                            <span><i class="legend-dot is-revenue"></i>Omzet <strong>{{ Format::rupiah(collect($salesChart)->sum('revenue')) }}</strong></span>
+                            <span><i class="legend-dot is-profit"></i>Laba kotor <strong>{{ Format::rupiah(collect($salesChart)->sum('gross_profit')) }}</strong></span>
+                        </span>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-box">
+                            <canvas id="sales-chart"></canvas>
+                        </div>
                     </div>
                 </div>
-            </div>
+            @endif
 
-            {{-- 5 barang menipis --}}
-            <div class="col-xxl-6">
-                <div class="card h-100">
-                    <div class="card-header card-header-icon"><i class="bi bi-exclamation-triangle"></i>5 barang menipis</div>
-
-                    <div class="table-responsive">
-                        <table class="table table-hover">
-                            <thead>
+            {{-- 5 barang menipis, menaut ke kartu stok. flex-grow-1 supaya bawahnya sejajar dengan kolom kanan. --}}
+            <div class="card flex-grow-1">
+                <div class="card-header card-header-icon"><i class="bi bi-exclamation-triangle"></i>5 barang menipis</div>
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Kode</th>
+                                <th>Barang</th>
+                                <th class="text-end">Stok</th>
+                                <th class="text-end">Minimum</th>
+                                <th>Status</th>
+                                <th class="text-end">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse ($lowItems as $item)
                                 <tr>
-                                    <th>Kode</th>
-                                    <th>Barang</th>
-                                    <th class="text-end">Stok</th>
-                                    <th class="text-end">Minimum</th>
-                                    <th>Status</th>
-                                    <th class="text-end">Aksi</th>
+                                    <td class="text-nowrap">{{ $item->code }}</td>
+                                    <td class="fw-semibold">{{ $item->name }}</td>
+                                    <td class="text-end">{{ Format::qty($item->stock, $item->unit) }}</td>
+                                    <td class="text-end">{{ Format::qty($item->min_stock, $item->unit) }}</td>
+                                    <td><x-status-badge :status="$item->stockStatus()" /></td>
+                                    <td class="text-end">
+                                        <x-row-actions>
+                                            <a href="{{ route('stock-cards.index', ['item_id' => $item->id]) }}" class="btn btn-sm btn-outline-secondary btn-icon-sm"
+                                               data-bs-toggle="tooltip" title="Kartu Stok" aria-label="Kartu Stok"><i class="bi bi-journal-text"></i></a>
+                                        </x-row-actions>
+                                    </td>
                                 </tr>
-                            </thead>
-                            <tbody>
-                                @forelse ($lowItems as $item)
-                                    <tr>
-                                        <td class="text-nowrap">{{ $item->code }}</td>
-                                        <td>{{ $item->name }}</td>
-                                        <td class="text-end text-nowrap">{{ number_format($item->stock, 2, ',', '.') }} {{ $item->unit }}</td>
-                                        <td class="text-end text-nowrap">{{ number_format($item->min_stock, 2, ',', '.') }} {{ $item->unit }}</td>
-                                        <td>
-                                            @if ($item->stockStatus() === 'Habis')
-                                                <span class="badge text-bg-danger">Habis</span>
-                                            @else
-                                                <span class="badge text-bg-warning">Menipis</span>
-                                            @endif
-                                        </td>
-                                        <td class="text-end text-nowrap">
-                                            <a href="{{ route('stock-cards.index', ['item_id' => $item->id]) }}" class="btn btn-sm btn-outline-secondary">
-                                                <i class="bi bi-journal-text me-1"></i>Kartu Stok
-                                            </a>
-                                        </td>
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="6" class="text-center text-muted py-4">Semua stok masih aman.</td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
+                            @empty
+                                <x-empty-state :colspan="6" icon="check2-circle" message="Semua stok masih aman." />
+                            @endforelse
+                        </tbody>
+                    </table>
                 </div>
             </div>
         </div>
-    </section>
+
+        {{-- Kolom kanan (sempit): perlu perhatian dan barang terlaris --}}
+        <div class="col-xl-4 d-flex flex-column gap-3">
+            <div class="attention-card">
+                <div class="attention-head">
+                    <span>Perlu perhatian</span>
+                    <i class="bi bi-bell"></i>
+                </div>
+                <div class="attention-stats">
+                    <div>
+                        <div class="attention-label">Barang menipis</div>
+                        <div class="attention-value">{{ number_format($lowStockCount - $outOfStockCount, 0, ',', '.') }}</div>
+                    </div>
+                    <div>
+                        <div class="attention-label">Barang habis</div>
+                        <div class="attention-value">{{ number_format($outOfStockCount, 0, ',', '.') }}</div>
+                    </div>
+                </div>
+                <p class="attention-note">Jumlah barang di data master: {{ number_format($totalItems, 0, ',', '.') }}</p>
+                <a href="{{ route('stocks.index', ['status' => 'low']) }}" class="btn btn-glass w-100">
+                    Buka Stok Barang<i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+
+            {{-- flex-grow-1 supaya bawahnya sejajar dengan kolom kiri --}}
+            <div class="card flex-grow-1">
+                <div class="card-header card-header-icon"><i class="bi bi-trophy"></i>5 barang terlaris</div>
+                <div class="list-group list-group-flush activity-list">
+                    @if ($isMaster && $topItems->isNotEmpty())
+                        <div class="list-group-item activity-caption">
+                            <span>Barang dan jumlah terjual</span>
+                            <span>Total penjualan</span>
+                        </div>
+                    @endif
+                    @forelse ($topItems as $index => $row)
+                        <div class="list-group-item activity-item">
+                            <span class="activity-rank">{{ $index + 1 }}</span>
+                            <span class="activity-main">
+                                <span class="activity-title">{{ $row->name }}</span>
+                                <span class="activity-sub">{{ $row->code }} · {{ Format::qty($row->total_qty, $row->unit) }}</span>
+                            </span>
+                            @if ($isMaster)
+                                <span class="activity-amount">{{ Format::rupiah($row->total_sales) }}</span>
+                            @endif
+                        </div>
+                    @empty
+                        <x-empty-state icon="cart" message="Belum ada penjualan." />
+                    @endforelse
+                </div>
+            </div>
+        </div>
+    </div>
 
     @if ($isMaster)
         @push('scripts')
@@ -190,30 +194,37 @@
                     // Di layar sempit label tanggal dikurangi supaya tidak menumpuk
                     const tickLimit = width => width < 576 ? 6 : 10;
 
+                    // Area lembut di bawah garis omzet: biru memudar ke bawah
+                    const area = canvas.getContext('2d').createLinearGradient(0, 0, 0, 300);
+                    area.addColorStop(0, `rgba(${accentRgb}, 0.18)`);
+                    area.addColorStop(1, `rgba(${accentRgb}, 0)`);
+
                     new Chart(canvas, {
+                        type: 'line',
                         data: {
                             labels: days.map(day => day.label),
                             datasets: [
                                 {
-                                    type: 'bar',
                                     label: 'Omzet',
                                     data: days.map(day => day.revenue),
-                                    backgroundColor: `rgba(${accentRgb}, 0.3)`,
-                                    hoverBackgroundColor: `rgba(${accentRgb}, 0.5)`,
-                                    borderRadius: 4,
-                                    order: 1,
+                                    borderColor: `rgb(${accentRgb})`,
+                                    backgroundColor: area,
+                                    fill: true,
+                                    borderWidth: 2.5,
+                                    tension: 0.4,
+                                    pointRadius: 0,
+                                    pointHoverRadius: 5,
                                 },
                                 {
-                                    type: 'line',
                                     label: 'Laba kotor',
                                     data: days.map(day => day.gross_profit),
                                     borderColor: profitColor,
                                     backgroundColor: profitColor,
                                     borderWidth: 2,
-                                    pointRadius: 2,
-                                    pointHoverRadius: 4,
-                                    tension: 0.3,
-                                    order: 0,   // garis digambar di atas batang
+                                    borderDash: [5, 4],
+                                    tension: 0.4,
+                                    pointRadius: 0,
+                                    pointHoverRadius: 5,
                                 },
                             ],
                         },
@@ -224,12 +235,24 @@
                             scales: {
                                 x: {
                                     grid: { display: false },
-                                    ticks: { autoSkip: true, maxRotation: 0, maxTicksLimit: tickLimit(canvas.parentElement.clientWidth) },
+                                    border: { display: false },
+                                    ticks: { color: '#8a91a2', autoSkip: true, maxRotation: 0, maxTicksLimit: tickLimit(canvas.parentElement.clientWidth) },
                                 },
-                                y: { beginAtZero: true, ticks: { callback: shortRupiah } },
+                                y: {
+                                    beginAtZero: true,
+                                    border: { display: false },
+                                    grid: { color: 'rgba(29, 36, 51, 0.06)' },
+                                    ticks: { color: '#8a91a2', callback: shortRupiah },
+                                },
                             },
                             plugins: {
+                                // Legenda sudah ada di kepala kartu (kanan atas)
+                                legend: { display: false },
                                 tooltip: {
+                                    backgroundColor: `rgb(${accentRgb})`,
+                                    padding: 10,
+                                    cornerRadius: 8,
+                                    displayColors: false,
                                     callbacks: {
                                         label: ctx => ctx.dataset.label + ': ' + rupiah(ctx.parsed.y),
                                     },

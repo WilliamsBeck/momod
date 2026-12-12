@@ -3,15 +3,26 @@
 @section('title', $category->name)
 
 @section('content')
-    <x-page-header :title="$category->name" :subtitle="$category->description">
+    <x-page-header :title="$category->name" :breadcrumb="['Kategori' => route('categories.index'), $category->name => null]">
         <a href="{{ route('categories.index') }}" class="btn btn-outline-secondary">Kembali</a>
         <a href="{{ route('categories.edit', $category) }}" class="btn btn-primary">
             <i class="bi bi-pencil me-1"></i>Ubah
         </a>
     </x-page-header>
 
+    <div class="card mb-3">
+        <div class="card-header">Informasi kategori</div>
+        <div class="card-body">
+            <div class="info-grid">
+                <x-info-item label="Nama">{{ $category->name }}</x-info-item>
+                <x-info-item label="Jumlah barang">{{ $items->total() }}</x-info-item>
+                <x-info-item label="Keterangan" wide>{{ $category->description }}</x-info-item>
+            </div>
+        </div>
+    </div>
+
     <div class="card">
-        <div class="card-header">Barang di kategori ini ({{ $items->total() }})</div>
+        <div class="card-header">Barang di kategori ini</div>
 
         <div class="table-responsive">
             <table class="table table-hover">
@@ -21,29 +32,27 @@
                         <th>Nama</th>
                         <th>Satuan</th>
                         <th class="text-end">Harga jual</th>
+                        <th class="text-end">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse ($items as $item)
                         <tr>
-                            <td>{{ $item->code }}</td>
+                            <td class="text-nowrap">{{ $item->code }}</td>
                             <td class="fw-semibold">{{ $item->name }}</td>
                             <td>{{ $item->unit }}</td>
-                            <td class="text-end">Rp {{ number_format($item->sell_price, 0, ',', '.') }}</td>
+                            <td class="text-end">{{ Format::rupiah($item->sell_price) }}</td>
+                            <td class="text-end">
+                                <x-row-actions :show="route('items.show', $item)" />
+                            </td>
                         </tr>
                     @empty
-                        <tr>
-                            <td colspan="4" class="text-center text-muted py-4">Belum ada barang di kategori ini.</td>
-                        </tr>
+                        <x-empty-state :colspan="5" message="Belum ada barang di kategori ini." />
                     @endforelse
                 </tbody>
             </table>
         </div>
 
-        @if ($items->hasPages())
-            <div class="card-body border-top">
-                {{ $items->links() }}
-            </div>
-        @endif
+        <x-pagination :paginator="$items" />
     </div>
 @endsection

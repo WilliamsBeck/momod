@@ -3,19 +3,13 @@
 @section('title', 'Ubah Barang')
 
 @section('content')
-    <x-page-header title="Ubah barang" :subtitle="$item->code" />
+    <x-page-header title="Ubah barang" :subtitle="$item->code"
+                   :breadcrumb="['Barang' => route('items.index'), $item->name => route('items.show', $item), 'Ubah' => null]" />
 
-    <div class="row">
-        <div class="col-lg-8">
-            <div class="card">
-                <div class="card-body">
-                    <form method="POST" action="{{ route('items.update', $item) }}" enctype="multipart/form-data">
-                        @csrf
-                        @method('PUT')
-                        @include('items._form')
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
+    <form method="POST" action="{{ route('items.update', $item) }}" enctype="multipart/form-data" class="form-page">
+        @csrf
+        @method('PUT')
+        @include('items._form')
+        <x-form-actions :cancel-url="route('items.index')" />
+    </form>
 @endsection

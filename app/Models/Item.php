@@ -16,6 +16,7 @@ class Item extends Model
         'unit',
         'stock',
         'min_stock',
+        'min_stock_mode',   // 'manual' atau 'auto' (dihitung ReorderPointCalculator)
         'buy_price',
         'avg_cost',
         'sell_price',
@@ -25,6 +26,7 @@ class Item extends Model
     protected $casts = [
         'stock' => 'float',
         'min_stock' => 'float',
+        'min_stock_mode' => 'string',
         'buy_price' => 'float',
         'avg_cost' => 'float',
         'sell_price' => 'float',

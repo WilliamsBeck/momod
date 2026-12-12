@@ -15,17 +15,17 @@
         <div class="card-body">
             <form method="GET" action="{{ route('reports.stock') }}" class="row g-2 align-items-end">
                 <div class="col-sm-6 col-md-4 col-lg-3">
-                    <label for="date" class="form-label">Posisi per tanggal</label>
+                    <label for="date" class="form-label mb-1">Posisi per tanggal</label>
                     <input type="date" name="date" id="date" value="{{ request('date') }}" max="{{ now()->toDateString() }}"
-                           class="form-control @error('date') is-invalid @enderror">
+                           class="form-control form-control-sm @error('date') is-invalid @enderror">
                     @error('date')
                         <div class="invalid-feedback">{{ $message }}</div>
                     @enderror
                 </div>
                 <div class="col-auto">
-                    <button type="submit" class="btn btn-outline-primary">Terapkan</button>
+                    <button type="submit" class="btn btn-sm btn-outline-secondary">Terapkan</button>
                     @if (request('date'))
-                        <a href="{{ route('reports.stock') }}" class="btn btn-link">Posisi saat ini</a>
+                        <a href="{{ route('reports.stock') }}" class="btn btn-sm btn-link">Posisi saat ini</a>
                     @endif
                 </div>
             </form>

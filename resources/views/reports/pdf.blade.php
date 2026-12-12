@@ -34,9 +34,15 @@
 </head>
 <body>
     <header>
-        {{-- Kop: identitas perusahaan dari config/store.php --}}
-        <div class="store">{{ config('store.name') }}</div>
-        <div class="sub">{{ config('store.address') }} · Telp. {{ config('store.phone') }}</div>
+        {{-- Kop: identitas toko dari Pengaturan > Identitas Toko. Alamat dan telepon yang kosong dilewati. --}}
+        @php
+            $store = \App\Models\StoreSetting::current();
+            $contact = array_filter([$store->address, $store->phone ? 'Telp. ' . $store->phone : null]);
+        @endphp
+        <div class="store">{{ $store->name }}</div>
+        @if ($contact)
+            <div class="sub">{{ implode(' · ', $contact) }}</div>
+        @endif
     </header>
 
     {{-- "Halaman x dari y" di kanan bawah ditulis oleh PdfExporter setelah PDF dirender --}}

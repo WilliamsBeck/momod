@@ -12,15 +12,14 @@
         @endif
     </x-page-header>
 
-    <div class="card">
-        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <span>Daftar barang</span>
-            <form method="GET" action="{{ route('items.index') }}" class="d-flex gap-2">
-                <input type="search" name="q" value="{{ request('q') }}" class="form-control form-control-sm" placeholder="Cari nama atau kode">
-                <button type="submit" class="btn btn-sm btn-outline-secondary">Terapkan</button>
-            </form>
+    <x-filter-bar :action="route('items.index')">
+        <div class="col-sm-8 col-lg-4">
+            <label for="q" class="form-label">Pencarian</label>
+            <input type="search" id="q" name="q" value="{{ request('q') }}" class="form-control form-control-sm" placeholder="Cari nama atau kode" autofocus>
         </div>
+    </x-filter-bar>
 
+    <div class="card">
         <div class="table-responsive">
             <table class="table table-hover">
                 <thead>
@@ -42,40 +41,32 @@
                         <tr>
                             <td>
                                 @if ($item->image_path)
-                                    <img src="{{ asset('storage/' . $item->image_path) }}" alt="{{ $item->name }}" width="40" height="40" class="rounded object-fit-cover">
+                                    <img src="{{ asset('storage/' . $item->image_path) }}" alt="{{ $item->name }}" width="40" height="40" class="item-thumb">
                                 @else
-                                    <span class="d-inline-block bg-body-tertiary rounded p-2 text-secondary"><i class="bi bi-image"></i></span>
+                                    <span class="item-thumb item-thumb-empty"><i class="bi bi-image"></i></span>
                                 @endif
                             </td>
                             <td class="text-nowrap">{{ $item->code }}</td>
                             <td class="fw-semibold">{{ $item->name }}</td>
                             <td>{{ $item->category->name }}</td>
-                            <td class="text-muted small">{{ $item->suppliers->pluck('name')->implode(', ') ?: '-' }}</td>
+                            <td class="text-muted small col-wide">{{ $item->suppliers->pluck('name')->implode(', ') ?: '-' }}</td>
                             <td>{{ $item->unit }}</td>
-                            <td class="text-end text-nowrap">Rp {{ number_format($item->buy_price, 0, ',', '.') }}</td>
-                            <td class="text-end text-nowrap">Rp {{ number_format($item->sell_price, 0, ',', '.') }}</td>
-                            <td class="text-end text-nowrap">{{ number_format($item->min_stock, 2, ',', '.') }}</td>
-                            <td class="text-end text-nowrap">
-                                <a href="{{ route('items.show', $item) }}" class="btn btn-sm btn-outline-secondary" title="Detail"><i class="bi bi-eye"></i></a>
-                                <a href="{{ route('items.edit', $item) }}" class="btn btn-sm btn-outline-secondary" title="Ubah"><i class="bi bi-pencil"></i></a>
-                                <x-delete-button :action="route('items.destroy', $item)" label="" />
+                            <td class="text-end">{{ Format::rupiah($item->buy_price) }}</td>
+                            <td class="text-end">{{ Format::rupiah($item->sell_price) }}</td>
+                            <td class="text-end">{{ Format::qty($item->min_stock) }}</td>
+                            <td class="text-end">
+                                <x-row-actions :show="route('items.show', $item)" :edit="route('items.edit', $item)" :delete="route('items.destroy', $item)" />
                             </td>
                         </tr>
                     @empty
-                        <tr>
-                            <td colspan="10" class="text-center text-muted py-4">
-                                {{ request('q') ? 'Barang tidak ditemukan.' : 'Belum ada barang.' }}
-                            </td>
-                        </tr>
+                        <x-empty-state :colspan="10"
+                                       :message="request('q') ? 'Barang tidak ditemukan.' : 'Belum ada barang.'"
+                                       :action-url="request('q') ? null : route('items.create')" action-label="Tambah barang" />
                     @endforelse
                 </tbody>
             </table>
         </div>
 
-        @if ($items->hasPages())
-            <div class="card-body border-top">
-                {{ $items->links() }}
-            </div>
-        @endif
+        <x-pagination :paginator="$items" />
     </div>
 @endsection

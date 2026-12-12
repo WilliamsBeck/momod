@@ -5,33 +5,27 @@
 @section('content')
     <x-page-header title="Pembelian" subtitle="Barang masuk dari supplier" :create-url="route('purchases.create')" create-label="Pembelian baru" />
 
-    <div class="card">
-        <div class="card-header">
-            <form method="GET" action="{{ route('purchases.index') }}" class="row g-2 align-items-end">
-                <div class="col-sm-6 col-lg-3">
-                    <label for="from" class="form-label small mb-1">Dari tanggal</label>
-                    <input type="date" name="from" id="from" value="{{ request('from') }}" class="form-control form-control-sm">
-                </div>
-                <div class="col-sm-6 col-lg-3">
-                    <label for="to" class="form-label small mb-1">Sampai tanggal</label>
-                    <input type="date" name="to" id="to" value="{{ request('to') }}" class="form-control form-control-sm">
-                </div>
-                <div class="col-sm-8 col-lg-4">
-                    <label for="supplier_id" class="form-label small mb-1">Supplier</label>
-                    <select name="supplier_id" id="supplier_id" class="form-select form-select-sm">
-                        <option value="">Semua supplier</option>
-                        @foreach ($suppliers as $supplier)
-                            <option value="{{ $supplier->id }}" @selected(request('supplier_id') == $supplier->id)>{{ $supplier->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="col-sm-4 col-lg-2 d-flex gap-2">
-                    <button type="submit" class="btn btn-sm btn-outline-secondary">Terapkan</button>
-                    <a href="{{ route('purchases.index') }}" class="btn btn-sm btn-link">Reset</a>
-                </div>
-            </form>
+    <x-filter-bar :action="route('purchases.index')">
+        <div class="col-sm-6 col-lg-2">
+            <label for="from" class="form-label">Dari tanggal</label>
+            <input type="date" name="from" id="from" value="{{ request('from') }}" class="form-control form-control-sm">
         </div>
+        <div class="col-sm-6 col-lg-2">
+            <label for="to" class="form-label">Sampai tanggal</label>
+            <input type="date" name="to" id="to" value="{{ request('to') }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-sm-8 col-lg-3">
+            <label for="supplier_id" class="form-label">Supplier</label>
+            <select name="supplier_id" id="supplier_id" class="form-select form-select-sm">
+                <option value="">Semua supplier</option>
+                @foreach ($suppliers as $supplier)
+                    <option value="{{ $supplier->id }}" @selected(request('supplier_id') == $supplier->id)>{{ $supplier->name }}</option>
+                @endforeach
+            </select>
+        </div>
+    </x-filter-bar>
 
+    <div class="card">
         <div class="table-responsive">
             <table class="table table-hover">
                 <thead>
@@ -50,31 +44,25 @@
                     @forelse ($purchases as $purchase)
                         <tr>
                             <td class="text-nowrap fw-semibold">{{ $purchase->code }}</td>
-                            <td class="text-nowrap">{{ $purchase->purchase_date->format('d/m/Y') }}</td>
+                            <td class="text-nowrap">{{ Format::tanggal($purchase->purchase_date) }}</td>
                             <td>{{ $purchase->supplier->name }}</td>
                             <td class="text-muted">{{ $purchase->supplier_invoice ?? '-' }}</td>
                             <td class="text-end">{{ $purchase->items_count }}</td>
-                            <td class="text-end text-nowrap">Rp {{ number_format($purchase->total, 0, ',', '.') }}</td>
+                            <td class="text-end">{{ Format::rupiah($purchase->total) }}</td>
                             <td>{{ $purchase->user->name }}</td>
                             <td class="text-end">
-                                <a href="{{ route('purchases.show', $purchase) }}" class="btn btn-sm btn-outline-secondary" title="Detail"><i class="bi bi-eye"></i></a>
+                                <x-row-actions :show="route('purchases.show', $purchase)" />
                             </td>
                         </tr>
                     @empty
-                        <tr>
-                            <td colspan="8" class="text-center text-muted py-4">
-                                {{ request()->hasAny(['from', 'to', 'supplier_id']) ? 'Tidak ada pembelian yang cocok dengan filter.' : 'Belum ada pembelian.' }}
-                            </td>
-                        </tr>
+                        <x-empty-state :colspan="8"
+                                       :message="request()->hasAny(['from', 'to', 'supplier_id']) ? 'Tidak ada pembelian yang cocok dengan filter.' : 'Belum ada pembelian.'"
+                                       :action-url="request()->hasAny(['from', 'to', 'supplier_id']) ? null : route('purchases.create')" action-label="Pembelian baru" />
                     @endforelse
                 </tbody>
             </table>
         </div>
 
-        @if ($purchases->hasPages())
-            <div class="card-body border-top">
-                {{ $purchases->links() }}
-            </div>
-        @endif
+        <x-pagination :paginator="$purchases" />
     </div>
 @endsection

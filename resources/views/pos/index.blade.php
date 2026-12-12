@@ -208,8 +208,8 @@
 
                     <form method="GET" action="{{ route('pos.index') }}" class="d-flex gap-2">
                         <input type="search" name="q" value="{{ $q }}" class="form-control form-control-sm"
-                               placeholder="Cari nama atau kode" aria-label="Cari barang">
-                        <button type="submit" class="btn btn-sm btn-outline-secondary">Terapkan</button>
+                               placeholder="Cari nama atau kode" aria-label="Cari barang" autofocus>
+                        <button type="submit" class="btn btn-sm btn-primary">Terapkan</button>
                         @if ($q !== '')
                             <a href="{{ route('pos.index') }}" class="btn btn-sm btn-outline-secondary" title="Reset pencarian">
                                 <i class="bi bi-x-lg"></i>
@@ -276,7 +276,7 @@
 
         {{-- Keranjang dan pembayaran --}}
         <div class="col-lg-5 col-xl-4">
-            <form method="POST" action="{{ route('pos.store') }}" id="pos-form" class="pos-cart">
+            <form method="POST" action="{{ route('pos.store') }}" id="pos-form" class="pos-cart" data-no-lock>
                 @csrf
 
                 <div class="card mb-3">

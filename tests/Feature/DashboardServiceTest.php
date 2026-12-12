@@ -258,4 +258,66 @@ class DashboardServiceTest extends TestCase
         $this->assertSame(0.0, (float) $low->first()->stock);
         $this->assertTrue($low->first()->relationLoaded('category'));
     }
+
+    public function test_percent_change_menghitung_persen_dan_null_kalau_pembanding_nol(): void
+    {
+        $this->assertSame(25.0, DashboardService::percentChange(125000, 100000));   // naik 25%
+        $this->assertSame(-50.0, DashboardService::percentChange(50000, 100000));   // turun 50%
+        $this->assertSame(0.0, DashboardService::percentChange(100000, 100000));
+        $this->assertSame(33.3, DashboardService::percentChange(4, 3));             // dibulatkan 1 angka
+        $this->assertNull(DashboardService::percentChange(70000, 0));               // tidak ada pembanding
+    }
+
+    public function test_omzet_dan_nota_kemarin_untuk_pembanding_hari_ini(): void
+    {
+        $user = $this->createUser();
+        $item = $this->createItem();
+        $line = fn (float $price) => [['item_id' => $item->id, 'quantity' => 1, 'price' => $price, 'cost_price' => 50000]];
+
+        $this->createSale($user, $line(80000));                                  // hari ini
+        $this->createSale($user, $line(60000), 0, Carbon::yesterday());          // kemarin
+        $this->createSale($user, $line(40000), 0, Carbon::yesterday()->setTime(18, 0));
+        $this->createSale($user, $line(99000), 0, Carbon::today()->subDays(2));  // dua hari lalu, tidak dihitung
+
+        $this->assertSame(100000.0, $this->service->yesterdayRevenue());
+        $this->assertSame(2, $this->service->yesterdaySalesCount());
+        $this->assertSame(-20.0, DashboardService::percentChange($this->service->todayRevenue(), $this->service->yesterdayRevenue()));
+    }
+
+    public function test_laba_kotor_bulan_lalu_memakai_rentang_tanggal_yang_sama(): void
+    {
+        $user = $this->createUser();
+        $item = $this->createItem();
+        $line = fn (float $price) => [['item_id' => $item->id, 'quantity' => 1, 'price' => $price, 'cost_price' => 50000]];
+
+        // Hari ini 15 Mei: pembandingnya 1 sampai 15 April
+        $this->createSale($user, $line(60000), 0, Carbon::parse('2026-04-10 09:00'));   // laba 10.000, dihitung
+        $this->createSale($user, $line(90000), 0, Carbon::parse('2026-04-20 09:00'));   // sesudah 15 April, tidak dihitung
+        $this->createSale($user, $line(80000), 0, Carbon::parse('2026-03-31 09:00'));   // Maret, tidak dihitung
+
+        $this->assertSame(10000.0, $this->service->lastMonthGrossProfit());
+    }
+
+    public function test_kerugian_bulan_lalu_memakai_rentang_tanggal_yang_sama(): void
+    {
+        $item = $this->createItem(['avg_cost' => 5000]);
+        $loss = AdjustmentReason::create(['name' => 'Rusak', 'direction' => 'out', 'is_loss' => true]);
+
+        $this->createAdjustment($loss, $item, 2, Carbon::parse('2026-04-05 10:00'));   // 10.000, dihitung
+        $this->createAdjustment($loss, $item, 7, Carbon::parse('2026-04-25 10:00'));   // sesudah 15 April
+        $this->createAdjustment($loss, $item, 1);                                      // bulan ini
+
+        $this->assertSame(10000.0, $this->service->lastMonthLoss());
+        $this->assertSame(5000.0, $this->service->monthLoss());
+    }
+
+    public function test_out_of_stock_count_hanya_stok_nol_atau_kurang(): void
+    {
+        $this->createItem(['stock' => 0, 'min_stock' => 2]);
+        $this->createItem(['stock' => 1, 'min_stock' => 2]);
+        $this->createItem(['stock' => 9, 'min_stock' => 2]);
+
+        $this->assertSame(1, $this->service->outOfStockCount());
+        $this->assertSame(2, $this->service->lowStockCount());
+    }
 }

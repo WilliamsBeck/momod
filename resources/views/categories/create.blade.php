@@ -3,18 +3,17 @@
 @section('title', 'Tambah Kategori')
 
 @section('content')
-    <x-page-header title="Tambah kategori" />
+    <x-page-header title="Tambah kategori" :breadcrumb="['Kategori' => route('categories.index'), 'Tambah' => null]" />
 
-    <div class="row">
-        <div class="col-lg-7">
-            <div class="card">
-                <div class="card-body">
-                    <form method="POST" action="{{ route('categories.store') }}">
-                        @csrf
-                        @include('categories._form')
-                    </form>
-                </div>
+    <form method="POST" action="{{ route('categories.store') }}" class="form-page">
+        @csrf
+        <div class="card">
+            <div class="card-body">
+                @include('categories._form')
+            </div>
+            <div class="card-footer">
+                <x-form-actions :cancel-url="route('categories.index')" />
             </div>
         </div>
-    </div>
+    </form>
 @endsection

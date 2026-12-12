@@ -3,31 +3,27 @@
 @section('title', $supplier->name)
 
 @section('content')
-    <x-page-header :title="$supplier->name" :subtitle="$supplier->phone">
+    <x-page-header :title="$supplier->name" :breadcrumb="['Supplier' => route('suppliers.index'), $supplier->name => null]">
         <a href="{{ route('suppliers.index') }}" class="btn btn-outline-secondary">Kembali</a>
         <a href="{{ route('suppliers.edit', $supplier) }}" class="btn btn-primary">
             <i class="bi bi-pencil me-1"></i>Ubah
         </a>
     </x-page-header>
 
-    <div class="card mb-4">
+    <div class="card mb-3">
         <div class="card-header">Informasi supplier</div>
         <div class="card-body">
-            <dl class="row mb-0">
-                <dt class="col-sm-3">Telepon</dt>
-                <dd class="col-sm-9">{{ $supplier->phone }}</dd>
-
-                <dt class="col-sm-3">Email</dt>
-                <dd class="col-sm-9">{{ $supplier->email ?? '-' }}</dd>
-
-                <dt class="col-sm-3">Alamat</dt>
-                <dd class="col-sm-9 mb-0">{{ $supplier->address ?? '-' }}</dd>
-            </dl>
+            <div class="info-grid">
+                <x-info-item label="Telepon / WhatsApp">{{ $supplier->phone }}</x-info-item>
+                <x-info-item label="Email">{{ $supplier->email }}</x-info-item>
+                <x-info-item label="Jumlah pembelian">{{ $purchases->total() }}</x-info-item>
+                <x-info-item label="Alamat" wide>{{ $supplier->address }}</x-info-item>
+            </div>
         </div>
     </div>
 
     <div class="card">
-        <div class="card-header">Riwayat pembelian ({{ $purchases->total() }})</div>
+        <div class="card-header">Riwayat pembelian</div>
 
         <div class="table-responsive">
             <table class="table table-hover">
@@ -38,30 +34,28 @@
                         <th>No. nota supplier</th>
                         <th>Petugas</th>
                         <th class="text-end">Total</th>
+                        <th class="text-end">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse ($purchases as $purchase)
                         <tr>
-                            <td>{{ $purchase->code }}</td>
-                            <td>{{ \Carbon\Carbon::parse($purchase->purchase_date)->format('d/m/Y H:i') }}</td>
-                            <td>{{ $purchase->supplier_invoice ?? '-' }}</td>
+                            <td class="text-nowrap fw-semibold">{{ $purchase->code }}</td>
+                            <td class="text-nowrap">{{ Format::tanggal($purchase->purchase_date) }}</td>
+                            <td class="text-muted">{{ $purchase->supplier_invoice ?? '-' }}</td>
                             <td>{{ $purchase->user->name }}</td>
-                            <td class="text-end">Rp {{ number_format($purchase->total, 0, ',', '.') }}</td>
+                            <td class="text-end">{{ Format::rupiah($purchase->total) }}</td>
+                            <td class="text-end">
+                                <x-row-actions :show="route('purchases.show', $purchase)" />
+                            </td>
                         </tr>
                     @empty
-                        <tr>
-                            <td colspan="5" class="text-center text-muted py-4">Belum ada pembelian dari supplier ini.</td>
-                        </tr>
+                        <x-empty-state :colspan="6" message="Belum ada pembelian dari supplier ini." />
                     @endforelse
                 </tbody>
             </table>
         </div>
 
-        @if ($purchases->hasPages())
-            <div class="card-body border-top">
-                {{ $purchases->links() }}
-            </div>
-        @endif
+        <x-pagination :paginator="$purchases" />
     </div>
 @endsection

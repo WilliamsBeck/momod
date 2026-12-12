@@ -3,24 +3,22 @@
 @section('title', 'Alasan Penyesuaian')
 
 @section('content')
-    <x-page-header title="Alasan penyesuaian" subtitle="Daftar alasan untuk penyesuaian stok">
+    <x-page-header title="Kelola Alasan" subtitle="Daftar alasan untuk penyesuaian stok"
+                   :breadcrumb="['Penyesuaian Stok' => route('adjustments.index'), 'Kelola Alasan' => null]"
+                   :create-url="route('adjustment-reasons.create')">
         <a href="{{ route('adjustments.index') }}" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left me-1"></i>Kembali ke Penyesuaian Stok
-        </a>
-        <a href="{{ route('adjustment-reasons.create') }}" class="btn btn-primary">
-            <i class="bi bi-plus-lg me-1"></i>Tambah alasan
+            <i class="bi bi-arrow-left me-1"></i>Kembali ke Penyesuaian
         </a>
     </x-page-header>
 
-    <div class="card">
-        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <span>Daftar alasan</span>
-            <form method="GET" action="{{ route('adjustment-reasons.index') }}" class="d-flex gap-2">
-                <input type="search" name="q" value="{{ request('q') }}" class="form-control form-control-sm" placeholder="Cari nama alasan">
-                <button type="submit" class="btn btn-sm btn-outline-secondary">Terapkan</button>
-            </form>
+    <x-filter-bar :action="route('adjustment-reasons.index')">
+        <div class="col-sm-8 col-lg-4">
+            <label for="q" class="form-label">Pencarian</label>
+            <input type="search" id="q" name="q" value="{{ request('q') }}" class="form-control form-control-sm" placeholder="Cari nama alasan" autofocus>
         </div>
+    </x-filter-bar>
 
+    <div class="card">
         <div class="table-responsive">
             <table class="table table-hover">
                 <thead>
@@ -37,34 +35,23 @@
                         <tr>
                             <td class="fw-semibold">{{ $reason->name }}</td>
                             <td>
-                                @if ($reason->direction === 'in')
-                                    <span class="badge text-bg-success">Menambah stok</span>
-                                @else
-                                    <span class="badge text-bg-danger">Mengurangi stok</span>
-                                @endif
+                                <x-status-badge :status="$reason->direction" :label="$reason->direction === 'in' ? 'Menambah stok' : 'Mengurangi stok'" />
                             </td>
-                            <td>{{ $reason->is_loss ? 'Dihitung sebagai kerugian' : '-' }}</td>
+                            <td class="text-muted">{{ $reason->is_loss ? 'Dihitung sebagai kerugian' : '-' }}</td>
                             <td class="text-end">{{ $reason->stock_adjustment_items_count }} baris</td>
-                            <td class="text-end text-nowrap">
-                                <a href="{{ route('adjustment-reasons.edit', $reason) }}" class="btn btn-sm btn-outline-secondary" title="Ubah"><i class="bi bi-pencil"></i></a>
-                                <x-delete-button :action="route('adjustment-reasons.destroy', $reason)" label="" />
+                            <td class="text-end">
+                                <x-row-actions :edit="route('adjustment-reasons.edit', $reason)" :delete="route('adjustment-reasons.destroy', $reason)" />
                             </td>
                         </tr>
                     @empty
-                        <tr>
-                            <td colspan="5" class="text-center text-muted py-4">
-                                {{ request('q') ? 'Alasan tidak ditemukan.' : 'Belum ada alasan penyesuaian.' }}
-                            </td>
-                        </tr>
+                        <x-empty-state :colspan="5"
+                                       :message="request('q') ? 'Alasan tidak ditemukan.' : 'Belum ada alasan penyesuaian.'"
+                                       :action-url="request('q') ? null : route('adjustment-reasons.create')" action-label="Tambah alasan" />
                     @endforelse
                 </tbody>
             </table>
         </div>
 
-        @if ($reasons->hasPages())
-            <div class="card-body border-top">
-                {{ $reasons->links() }}
-            </div>
-        @endif
+        <x-pagination :paginator="$reasons" />
     </div>
 @endsection

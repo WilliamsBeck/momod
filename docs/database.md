@@ -22,8 +22,9 @@ Salinan SRS bagian 7. Ini sumber kebenaran untuk migration dan model. Nama kolom
 | 14 | stock_movements | Kartu stok: setiap perubahan stok | Semua modul transaksi |
 | 15 | item_supplier | Supplier mana saja yang bisa memasok tiap barang | Data master |
 | 16 | units | Daftar satuan barang (pilihan di form barang) | Data master |
+| 17 | store_settings | Identitas toko (nama, alamat, telepon, penutup struk) dan pengaturan stok minimum otomatis (satu baris) | Pengaturan, Stok |
 
-Tabel bawaan Laravel yang ikut dibuat tetapi tidak dihitung: notifications, sessions, cache, jobs, password_reset_tokens. Semua tabel memakai engine InnoDB dengan charset utf8mb4.
+Tabel bawaan Laravel yang ikut dibuat tetapi tidak dihitung: notifications, sessions, cache, jobs, password_reset_tokens. Tabel notifications dipakai untuk notifikasi stok menipis (lihat 7.20). Semua tabel memakai engine InnoDB dengan charset utf8mb4.
 
 ## 7.2 Relasi antar tabel
 
@@ -107,7 +108,8 @@ Data barang. Kolom stock dan avg_cost hanya diubah oleh kelas transaksi, tidak l
 | category_id | BIGINT UNSIGNED | NOT NULL, FK ke categories.id | Kategori barang |
 | unit | VARCHAR(20) | NOT NULL | Nama satuan terkecil dari tabel units, misalnya sak, batang, kg, meter |
 | stock | DECIMAL(12,2) | NOT NULL, DEFAULT 0 | Stok saat ini |
-| min_stock | DECIMAL(12,2) | NOT NULL, DEFAULT 0 | Batas stok menipis |
+| min_stock | DECIMAL(12,2) | NOT NULL, DEFAULT 0 | Batas stok menipis, satu-satunya batas untuk status Aman/Menipis/Habis |
+| min_stock_mode | VARCHAR(10) | NOT NULL, DEFAULT manual | Isi: manual (min_stock diisi master) atau auto (min_stock dihitung ReorderPointCalculator dari riwayat penjualan) |
 | buy_price | DECIMAL(15,2) | NOT NULL, DEFAULT 0 | Harga beli terakhir (BR-12) |
 | avg_cost | DECIMAL(15,2) | NOT NULL, DEFAULT 0 | HPP rata-rata tertimbang (BR-14) |
 | sell_price | DECIMAL(15,2) | NOT NULL | Harga jual, minimal sama dengan buy_price |
@@ -283,3 +285,41 @@ Daftar satuan yang bisa dipilih di form barang. Dikelola master lewat tombol "Ke
 | created_at, updated_at | TIMESTAMP | NULL | Diisi otomatis oleh Laravel |
 
 items.unit tetap menyimpan teks nama satuan, bukan id. Satuan yang masih dipakai barang tidak bisa dihapus. Kalau nama satuan diubah, items.unit yang memakai nama lama ikut diganti.
+
+## 7.19 Tabel store_settings
+
+Identitas toko yang tampil di sidebar, halaman login, struk penjualan, dan kop PDF laporan, diubah master lewat Pengaturan > Identitas Toko (url /store-settings). Kolom lead_time_days, safety_days, dan sales_period_days diubah master lewat tombol Pengaturan otomatis di halaman Stok Barang. Tabel ini hanya berisi satu baris.
+
+| Kolom | Tipe data | Properti | Keterangan |
+|---|---|---|---|
+| id | BIGINT UNSIGNED | PK, auto increment | Primary key |
+| name | VARCHAR(100) | NOT NULL | Nama toko |
+| address | VARCHAR(255) | NULL | Alamat; kosong berarti tidak ditampilkan |
+| phone | VARCHAR(30) | NULL | Telepon; kosong berarti tidak ditampilkan |
+| receipt_footer | VARCHAR(150) | NULL | Kalimat penutup di bawah struk |
+| lead_time_days | SMALLINT UNSIGNED | NOT NULL, DEFAULT 3 | Lama tunggu barang dari supplier (hari), 1 sampai 90. Untuk stok minimum otomatis |
+| safety_days | SMALLINT UNSIGNED | NOT NULL, DEFAULT 2 | Stok pengaman (hari), 0 sampai 60. Untuk stok minimum otomatis |
+| sales_period_days | TINYINT UNSIGNED | NOT NULL, DEFAULT 30 | Referensi penjualan untuk rata-rata per hari: 7, 15, atau 30 hari terakhir |
+| created_at, updated_at | TIMESTAMP | NULL | Diisi otomatis oleh Laravel |
+
+Dibaca lewat StoreSetting::current(). Selama tabel masih kosong, dipakai nilai awal dari config/store.php (STORE_NAME, STORE_ADDRESS, STORE_PHONE, STORE_RECEIPT_FOOTER, STORE_LEAD_TIME_DAYS, STORE_SAFETY_DAYS, STORE_SALES_PERIOD_DAYS di .env). Baris pertama baru dibuat saat master menyimpan form.
+
+## 7.20 Tabel notifications (bawaan Laravel)
+
+Dipakai untuk notifikasi stok menipis dan habis. Dibuat oleh migration bawaan Laravel, tidak termasuk 17 tabel di atas. Diisi oleh LowStockNotifier lewat kelas App\Notifications\LowStockNotification (channel database, tanpa antrean). Satu baris = satu notifikasi untuk satu user.
+
+| Kolom | Tipe data | Properti | Keterangan |
+|---|---|---|---|
+| id | CHAR(36) | PK, UUID | Dibuat otomatis oleh Laravel |
+| type | VARCHAR(255) | NOT NULL | Nama kelas notifikasi: App\Notifications\LowStockNotification |
+| notifiable_type | VARCHAR(255) | NOT NULL | Selalu App\Models\User |
+| notifiable_id | BIGINT UNSIGNED | NOT NULL | Id user penerima |
+| data | TEXT | NOT NULL | JSON: item_id, item_code, item_name, unit, stock, min_stock, level (menipis atau habis), message |
+| read_at | TIMESTAMP | NULL | Kapan dibaca. NULL berarti belum dibaca |
+| created_at, updated_at | TIMESTAMP | NULL | Diisi otomatis oleh Laravel |
+
+Aturan pengisian:
+- Dikirim ke semua user aktif (is_active = 1) saat stok barang <= 0 (level habis) atau stok <= min_stock (level menipis).
+- User yang masih punya notifikasi belum dibaca untuk barang dan level yang sama tidak dikirimi lagi.
+- Kalau level berubah (menipis menjadi habis) atau stok kembali aman, notifikasi lama barang itu diisi read_at.
+- Isi data disimpan saat notifikasi dibuat, jadi angka stok di pesan tidak ikut berubah.

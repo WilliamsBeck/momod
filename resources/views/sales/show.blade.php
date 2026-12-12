@@ -3,11 +3,9 @@
 @section('title', $sale->code)
 
 @section('content')
-    <x-page-header :title="$sale->code" :subtitle="\Carbon\Carbon::parse($sale->sale_date)->format('d/m/Y H:i') . ' · Kasir: ' . $sale->user->name">
+    <x-page-header :title="$sale->code" subtitle="Detail penjualan"
+                   :breadcrumb="['Riwayat Penjualan' => route('sales.index'), $sale->code => null]">
         <a href="{{ route('sales.index') }}" class="btn btn-outline-secondary">Kembali</a>
-        <a href="{{ route('sales.receipt', $sale) }}" target="_blank" class="btn btn-primary">
-            <i class="bi bi-printer me-1"></i>Cetak Struk
-        </a>
         {{-- Refund khusus master. Terkunci kalau sudah ada stock opname sesudah penjualan ini (BR-19). --}}
         @if (auth()->user()->isMaster())
             @if (\App\Support\PeriodLock::isLocked($sale->sale_date))
@@ -18,6 +16,9 @@
                 </button>
             @endif
         @endif
+        <a href="{{ route('sales.receipt', $sale) }}" target="_blank" class="btn btn-primary">
+            <i class="bi bi-printer me-1"></i>Cetak Struk
+        </a>
     </x-page-header>
 
     {{-- Modal refund: khusus master, dikonfirmasi dengan password master yang sedang login --}}
@@ -33,7 +34,7 @@
                 <div class="modal-body">
                     <p class="text-muted small">
                         Penjualan ini akan dihapus dan stok semua barangnya dikembalikan.
-                        Total Rp {{ number_format($sale->grand_total, 0, ',', '.') }} dikembalikan ke pembeli.
+                        Total {{ Format::rupiah($sale->grand_total) }} dikembalikan ke pembeli.
                     </p>
                     <div class="mb-3">
                         <label for="refund-password" class="form-label">Masukkan password Anda untuk konfirmasi</label>
@@ -53,66 +54,58 @@
     </div>
     @endif
 
-    <div class="row g-3">
-        <div class="col-lg-8">
-            <div class="card">
-                <div class="card-header">Barang yang dibeli ({{ $sale->items->count() }})</div>
-
-                <div class="table-responsive">
-                    <table class="table table-hover">
-                        <thead>
-                            <tr>
-                                <th>Nama</th>
-                                <th class="text-end">Jumlah</th>
-                                <th class="text-end">Harga</th>
-                                <th class="text-end">Subtotal</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($sale->items as $line)
-                                <tr>
-                                    <td class="fw-semibold">{{ $line->item->name }}</td>
-                                    <td class="text-end">{{ number_format($line->quantity, 2, ',', '.') }} {{ $line->item->unit }}</td>
-                                    <td class="text-end">Rp {{ number_format($line->price, 0, ',', '.') }}</td>
-                                    <td class="text-end">Rp {{ number_format($line->subtotal, 0, ',', '.') }}</td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
+    <div class="card mb-3">
+        <div class="card-header">Informasi penjualan</div>
+        <div class="card-body">
+            <div class="info-grid">
+                <x-info-item label="Tanggal">{{ Format::tanggalJam($sale->sale_date) }}</x-info-item>
+                <x-info-item label="Kasir">{{ $sale->user->name }}</x-info-item>
+                <x-info-item label="Metode bayar"><x-status-badge :status="$sale->payment_method" :label="$methods[$sale->payment_method] ?? null" /></x-info-item>
+                @if ($sale->payment_method !== 'cash' && $sale->payment_reference)
+                    {{-- Referensi QRIS/kartu tidak wajib, jadi hanya tampil kalau ada isinya --}}
+                    <x-info-item label="No. referensi">{{ $sale->payment_reference }}</x-info-item>
+                @endif
             </div>
         </div>
+    </div>
 
-        <div class="col-lg-4">
-            <div class="card">
-                <div class="card-header">Pembayaran</div>
-                <div class="card-body">
-                    <dl class="row mb-0">
-                        <dt class="col-6">Subtotal</dt>
-                        <dd class="col-6 text-end">Rp {{ number_format($sale->subtotal, 0, ',', '.') }}</dd>
+    <div class="card">
+        <div class="card-header">Barang yang dibeli ({{ $sale->items->count() }})</div>
 
-                        <dt class="col-6">Diskon</dt>
-                        <dd class="col-6 text-end">Rp {{ number_format($sale->discount, 0, ',', '.') }}</dd>
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Kode</th>
+                        <th>Nama</th>
+                        <th class="text-end">Jumlah</th>
+                        <th class="text-end">Harga</th>
+                        <th class="text-end">Subtotal</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($sale->items as $line)
+                        <tr>
+                            <td class="text-nowrap">{{ $line->item->code }}</td>
+                            <td class="fw-semibold">{{ $line->item->name }}</td>
+                            <td class="text-end">{{ Format::qty($line->quantity, $line->item->unit) }}</td>
+                            <td class="text-end">{{ Format::rupiah($line->price) }}</td>
+                            <td class="text-end">{{ Format::rupiah($line->subtotal) }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
 
-                        <dt class="col-6">Grand total</dt>
-                        <dd class="col-6 text-end fw-bold">Rp {{ number_format($sale->grand_total, 0, ',', '.') }}</dd>
-
-                        <dt class="col-6">Metode bayar</dt>
-                        <dd class="col-6 text-end">{{ $methods[$sale->payment_method] ?? $sale->payment_method }}</dd>
-
-                        @if ($sale->payment_method === 'cash')
-                            <dt class="col-6">Uang diterima</dt>
-                            <dd class="col-6 text-end">Rp {{ number_format($sale->paid_amount, 0, ',', '.') }}</dd>
-
-                            <dt class="col-6">Kembalian</dt>
-                            <dd class="col-6 text-end mb-0">Rp {{ number_format($sale->change_amount, 0, ',', '.') }}</dd>
-                        @elseif ($sale->payment_reference)
-                            {{-- Referensi QRIS/kartu tidak wajib, jadi hanya tampil kalau ada isinya --}}
-                            <dt class="col-6">No. referensi</dt>
-                            <dd class="col-6 text-end mb-0">{{ $sale->payment_reference }}</dd>
-                        @endif
-                    </dl>
-                </div>
+        <div class="card-footer">
+            <div class="totals">
+                <div class="totals-row"><span>Subtotal</span><span>{{ Format::rupiah($sale->subtotal) }}</span></div>
+                <div class="totals-row"><span>Diskon</span><span>{{ Format::rupiah($sale->discount) }}</span></div>
+                <div class="totals-row is-total"><span>Grand total</span><span>{{ Format::rupiah($sale->grand_total) }}</span></div>
+                @if ($sale->payment_method === 'cash')
+                    <div class="totals-row text-muted"><span>Uang diterima</span><span>{{ Format::rupiah($sale->paid_amount) }}</span></div>
+                    <div class="totals-row text-muted"><span>Kembalian</span><span>{{ Format::rupiah($sale->change_amount) }}</span></div>
+                @endif
             </div>
         </div>
     </div>

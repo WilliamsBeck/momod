@@ -1,8 +1,9 @@
 <?php
 
-// Identitas perusahaan di satu tempat. Dipakai sidebar, halaman login, struk penjualan, dan kop PDF laporan.
-// Nilainya dibaca dari .env, jadi bisa diganti tanpa mengubah kode. Di view: config('store.name').
-// Setelah mengubah .env, jalankan php artisan config:clear.
+// Nilai AWAL identitas toko, dibaca dari .env.
+// Yang tampil di sidebar, login, struk, dan PDF diambil lewat StoreSetting::current():
+// selama master belum menyimpan Pengaturan > Identitas Toko, nilai di bawah ini yang dipakai.
+// Setelah disimpan, nilai di tabel store_settings yang dipakai dan .env tidak berpengaruh lagi.
 return [
 
     'name' => env('STORE_NAME', 'CV. XYZ Bangunan'),
@@ -13,5 +14,14 @@ return [
 
     // Kalimat penutup di bagian paling bawah struk penjualan
     'receipt_footer' => env('STORE_RECEIPT_FOOTER', 'Terima kasih atas kunjungan Anda'),
+
+    // Stok minimum otomatis (lihat ReorderPointCalculator):
+    // lama tunggu barang dari supplier dan stok pengaman, dalam hari
+    'lead_time_days' => (int) env('STORE_LEAD_TIME_DAYS', 3),
+
+    'safety_days' => (int) env('STORE_SAFETY_DAYS', 2),
+
+    // Rata-rata penjualan diambil dari berapa hari terakhir: 7, 15, atau 30
+    'sales_period_days' => (int) env('STORE_SALES_PERIOD_DAYS', 30),
 
 ];

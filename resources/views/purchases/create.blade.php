@@ -3,22 +3,28 @@
 @section('title', 'Pembelian Baru')
 
 @section('content')
-    <x-page-header title="Pembelian baru" subtitle="Stok, harga beli terakhir, dan HPP barang diperbarui otomatis saat disimpan." />
+    <x-page-header title="Pembelian baru" subtitle="Stok, harga beli terakhir, dan HPP barang diperbarui otomatis saat disimpan."
+                   :breadcrumb="['Pembelian' => route('purchases.index'), 'Baru' => null]" />
 
     <form method="POST" action="{{ route('purchases.store') }}">
         @csrf
 
         <div class="card mb-3">
+            <div class="card-header">
+                Informasi pembelian
+                <span class="card-subtitle">Supplier, nota, dan tanggal barang diterima</span>
+            </div>
             <div class="card-body">
                 <div class="row">
                     <div class="col-md-6 mb-3">
-                        <label for="supplier_id" class="form-label">Supplier</label>
+                        <label for="supplier_id" class="form-label required">Supplier</label>
                         <select name="supplier_id" id="supplier_id" class="form-select @error('supplier_id') is-invalid @enderror" required>
                             <option value="">Pilih supplier</option>
                             @foreach ($suppliers as $supplier)
                                 <option value="{{ $supplier->id }}" @selected(old('supplier_id') == $supplier->id)>{{ $supplier->name }}</option>
                             @endforeach
                         </select>
+                        <div class="form-text">Pilihan barang di bawah mengikuti supplier ini.</div>
                         @error('supplier_id')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
@@ -42,9 +48,6 @@
         {{-- Harga awal tiap baris = harga beli terakhir. Barang yang bisa dipilih hanya milik supplier terpilih. --}}
         <x-transaction-lines :items="$items" price-field="buy_price" supplier-select="#supplier_id" />
 
-        <div class="d-flex gap-2 mt-3">
-            <button type="submit" class="btn btn-primary">Simpan pembelian</button>
-            <a href="{{ route('purchases.index') }}" class="btn btn-outline-secondary">Batal</a>
-        </div>
+        <x-form-actions class="mt-3" :cancel-url="route('purchases.index')" submit-label="Simpan pembelian" />
     </form>
 @endsection
