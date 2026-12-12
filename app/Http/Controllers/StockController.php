@@ -5,11 +5,13 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\Supplier;
+use App\Services\ReorderPointCalculator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
 // Halaman Stok Barang: posisi stok saat ini atau per tanggal, HPP, dan nilai stok.
-// Stok dan HPP tidak pernah diubah dari sini. Yang boleh diubah hanya stok minimum (khusus master).
+// Stok dan HPP tidak pernah diubah dari sini. Yang boleh diubah hanya stok minimum dan modenya (khusus master).
+// Mode otomatis menghitung stok minimum dari riwayat penjualan lewat ReorderPointCalculator.
 class StockController extends Controller
 {
     public function index(Request $request)
@@ -108,6 +110,12 @@ class StockController extends Controller
 
             $item->display_value = $item->display_stock * $item->display_hpp;
 
+            // Teks kecil di bawah angka stok minimum. Barang mode manual yang datanya cukup diberi "Saran:".
+            $explanation = ReorderPointCalculator::explain($item);
+            $isManual = $item->min_stock_mode !== 'auto';
+            $hasData = $explanation !== ReorderPointCalculator::NOT_ENOUGH_DATA;
+            $item->min_stock_note = ($isManual && $hasData) ? 'Saran: ' . $explanation : $explanation;
+
             return $item;
         });
 
@@ -117,22 +125,57 @@ class StockController extends Controller
         return view('stocks.index', compact('items', 'categories', 'suppliers', 'date', 'totalValue'));
     }
 
-    // Ubah stok minimum satu barang dari tabel Stok Barang (khusus master).
+    // Ubah mode dan stok minimum satu barang dari tabel Stok Barang (khusus master).
     // Stok minimum bukan stok, jadi boleh diubah langsung tanpa kelas transaksi.
+    // back() = kembali ke alamat sebelumnya, termasuk filter dan halaman tabelnya.
     public function updateMinStock(Request $request, Item $item)
     {
         $data = $request->validate([
-            'min_stock' => 'required|numeric|min:0',
-        ], [], [
+            'min_stock_mode' => 'required|in:manual,auto',
+            // Angka hanya wajib di mode manual. Di mode otomatis angka dari form diabaikan.
+            'min_stock' => 'required_if:min_stock_mode,manual|nullable|numeric|min:0',
+        ], [
+            'min_stock.required_if' => 'Stok minimum wajib diisi untuk mode manual.',
+        ], [
+            'min_stock_mode' => 'mode stok minimum',
             'min_stock' => 'stok minimum',
         ]);
 
-        $item->update([
-            'min_stock' => $data['min_stock'],
-        ]);
+        // Mode manual: angka dari form yang disimpan
+        if ($data['min_stock_mode'] === 'manual') {
+            $item->update(['min_stock_mode' => 'manual', 'min_stock' => $data['min_stock']]);
 
-        // back() = kembali ke alamat sebelumnya, termasuk filter dan halaman tabelnya
-        return back()->with('success', "Stok minimum {$item->name} disimpan.");
+            return back()->with('success', "Stok minimum {$item->name} disimpan.");
+        }
+
+        // Mode otomatis: hitung dari riwayat penjualan
+        $suggestion = ReorderPointCalculator::suggest($item);
+
+        if ($suggestion === null) {
+            // Data belum cukup: mode tetap disimpan, angka lama dipakai sampai datanya cukup
+            $item->update(['min_stock_mode' => 'auto']);
+
+            return back()->with('success', "Mode otomatis {$item->name} disimpan, tetapi data penjualan belum cukup. "
+                . 'Stok minimum tetap ' . $this->quantity($item->min_stock, $item->unit) . ' sampai datanya cukup.');
+        }
+
+        $item->update(['min_stock_mode' => 'auto', 'min_stock' => $suggestion]);
+
+        return back()->with('success', "Stok minimum {$item->name} dihitung otomatis: " . $this->quantity($suggestion, $item->unit) . '.');
+    }
+
+    // Tombol "Hitung ulang stok minimum" (khusus master): semua barang mode otomatis sekaligus.
+    // Sama dengan perintah terjadwal php artisan stock:reorder-points.
+    public function recalculateMinStock()
+    {
+        $changed = ReorderPointCalculator::recalculateAll();
+
+        return back()->with('success', "{$changed} barang diperbarui.");
+    }
+
+    private function quantity(float $value, string $unit): string
+    {
+        return number_format($value, 2, ',', '.') . ' ' . $unit;
     }
 
     // Aturan sama persis dengan Item::stockStatus(), dipakai untuk stok historis.
