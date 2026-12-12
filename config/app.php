@@ -123,4 +123,9 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    // Alias supaya di view cukup menulis Format::rupiah($x), tanpa nama namespace lengkap
+    'aliases' => \Illuminate\Support\Facades\Facade::defaultAliases()->merge([
+        'Format' => \App\Support\Format::class,
+    ])->toArray(),
+
 ];
