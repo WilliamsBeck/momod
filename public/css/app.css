@@ -13,6 +13,16 @@
     --muted: #6b7385;
     --sidebar-width: 256px;
 
+    /* Jarak, radius, dan bayangan seragam (warna bayangan turunan dari --text) */
+    --radius: 0.625rem;
+    --radius-lg: 1rem;          /* kartu: 16px */
+    --shadow-sm: 0 1px 2px rgba(29, 36, 51, 0.03), 0 2px 8px rgba(29, 36, 51, 0.03);
+    --shadow: 0 2px 6px rgba(29, 36, 51, 0.05), 0 8px 24px rgba(29, 36, 51, 0.04);
+    --shadow-lg: 0 10px 30px rgba(29, 36, 51, 0.12);
+    --gap: 1.25rem;
+    /* Gradasi biru untuk banner, kartu nama toko, dan kartu angka utama */
+    --accent-gradient: linear-gradient(135deg, var(--accent) 0%, var(--accent-hover) 100%);
+
     --bs-body-font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
     --bs-body-font-size: 0.9rem;
     --bs-body-color: var(--text);
@@ -45,6 +55,12 @@ body {
     padding: 1.75rem 2rem 2.5rem;
 }
 
+/* Jarak antarkartu yang bertumpuk sama di semua halaman */
+.content > .card + .card,
+.content > form > .card + .card {
+    margin-top: var(--gap);
+}
+
 /* ---------- Sidebar ---------- */
 .sidebar {
     --bs-offcanvas-width: 272px;
@@ -72,15 +88,15 @@ body {
 .sidebar-brand {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    padding: 1.25rem 1.25rem 1rem;
+    gap: 0.6rem;
+    padding: 1.4rem 1.25rem 1rem;
 }
 
 .brand-mark {
-    width: 36px;
-    height: 36px;
+    width: 34px;
+    height: 34px;
     border-radius: 10px;
-    background: var(--accent);
+    background: var(--accent-gradient);
     color: #fff;
     font-weight: 700;
     display: grid;
@@ -88,9 +104,11 @@ body {
 }
 
 .brand-name {
+    font-size: 1.1rem;
     font-weight: 700;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.02em;
     line-height: 1.2;
+    color: var(--accent);
 }
 
 .brand-sub {
@@ -100,15 +118,6 @@ body {
 
 .sidebar-nav {
     padding: 0.25rem 0.75rem 1.5rem;
-}
-
-.nav-group {
-    font-size: 0.7rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: #9aa1b0;
-    padding: 1.1rem 0.75rem 0.4rem;
 }
 
 .sidebar-nav .nav-link {
@@ -142,9 +151,44 @@ body {
     color: var(--accent);
 }
 
+/* Grup menu yang bisa dibuka-tutup (Bootstrap collapse) */
+.nav-toggle {
+    width: 100%;
+    border: 0;
+    background: none;
+    text-align: left;
+}
+
+.nav-toggle .nav-caret {
+    margin-left: auto;
+    font-size: 0.75rem !important;
+    transition: transform 0.2s ease;
+}
+
+.nav-toggle[aria-expanded="true"] .nav-caret {
+    transform: rotate(180deg);
+}
+
+/* Grup yang berisi halaman aktif: judul grup ikut tebal */
+.nav-toggle.has-active {
+    color: var(--text);
+    font-weight: 600;
+}
+
+.nav-sub {
+    margin: 0.1rem 0 0.4rem 1.55rem;
+    padding-left: 0.6rem;
+    border-left: 1px solid var(--border);
+}
+
+.sidebar-nav .nav-sub .nav-link {
+    padding: 0.42rem 0.75rem;
+    font-weight: 500;
+}
+
 /* ---------- Topbar ---------- */
 .topbar {
-    height: 64px;
+    height: 60px;
     display: flex;
     align-items: center;
     gap: 1rem;
@@ -156,13 +200,13 @@ body {
     z-index: 1020;
 }
 
-.topbar-brand {
-    font-weight: 700;
-    letter-spacing: 0.04em;
-}
-
-.topbar-date {
-    color: var(--muted);
+.topbar-title {
+    font-size: 1rem;
+    font-weight: 600;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .topbar-actions {
@@ -235,10 +279,30 @@ body {
     margin-bottom: 1.5rem;
 }
 
+.page-heading {
+    min-width: 0;
+}
+
 .page-title {
-    font-size: 1.4rem;
+    font-size: 1.35rem;
     font-weight: 700;
     margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.breadcrumb {
+    --bs-breadcrumb-divider: "›";
+    --bs-breadcrumb-margin-bottom: 0.35rem;
+    font-size: 0.8rem;
+}
+
+.breadcrumb a {
+    color: var(--muted);
+    text-decoration: none;
+}
+
+.breadcrumb a:hover {
+    color: var(--accent);
 }
 
 .page-subtitle {
@@ -248,14 +312,43 @@ body {
 
 .page-actions {
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 0.5rem;
+}
+
+.page-actions:empty {
+    display: none;
 }
 
 /* ---------- Komponen Bootstrap yang disesuaikan ---------- */
 .card {
-    border: 1px solid var(--border);
-    border-radius: 0.75rem;
-    box-shadow: none;
+    border: 1px solid rgba(231, 233, 238, 0.6);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+}
+
+.card-header:first-child {
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+
+.card-footer {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 0.85rem 1.25rem;
+}
+
+.card-footer:last-child {
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+
+/* Subjudul kecil di dalam kepala kartu form */
+.card-header .card-subtitle {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 400;
+    color: var(--muted);
+    margin-top: 0.15rem;
 }
 
 .card-header {
@@ -274,6 +367,35 @@ body {
     border-radius: 0.5rem;
 }
 
+/* Ukuran seragam: tulisan tombol dan isian sama dengan teks halaman (0,9rem),
+   dan tingginya sama dengan isian di sebelahnya.
+   - Ukuran biasa (tombol di judul halaman, form, modal): tinggi kira-kira 40px.
+   - Ukuran kecil (-sm: filter dan tombol di tabel): tinggi kira-kira 31px. */
+.btn,
+.form-control,
+.form-select {
+    font-size: 0.9rem;
+}
+
+.btn {
+    --bs-btn-padding-y: 0.5rem;
+    --bs-btn-padding-x: 0.9rem;
+}
+
+.btn-sm,
+.form-control-sm,
+.form-select-sm,
+.input-group-sm > .form-control,
+.input-group-sm > .form-select,
+.input-group-sm > .input-group-text {
+    font-size: 0.8125rem;
+}
+
+.btn-sm {
+    --bs-btn-padding-y: 0.25rem;
+    --bs-btn-padding-x: 0.6rem;
+}
+
 .btn-primary {
     --bs-btn-bg: var(--accent);
     --bs-btn-border-color: var(--accent);
@@ -288,10 +410,42 @@ body {
     margin-bottom: 0.35rem;
 }
 
+/* Tanda * merah untuk isian wajib: <label class="form-label required"> */
+.form-label.required::after {
+    content: " *";
+    color: var(--bs-danger);
+}
+
+.form-text {
+    font-size: 0.8rem;
+    color: var(--muted);
+}
+
+/* Tombol Batal dan Simpan, selalu di kanan bawah form */
+.form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
+}
+
 .form-control,
 .form-select {
     border-color: var(--border);
-    padding: 0.55rem 0.75rem;
+}
+
+/* Isian ukuran biasa sedikit lebih lega. Isian -sm tetap memakai padding kecil bawaan Bootstrap,
+   supaya tingginya sama dengan tombol -sm di sebelahnya. */
+.form-control:not(.form-control-sm),
+.form-select:not(.form-select-sm) {
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+}
+
+.input-group-sm > .form-control,
+.input-group-sm > .form-select {
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
 }
 
 .form-control:focus,
@@ -322,6 +476,49 @@ body {
     vertical-align: middle;
 }
 
+.table > tfoot th,
+.table > tfoot td {
+    padding: 0.8rem 1.25rem;
+    background: #fafbfc;
+}
+
+/* Angka dan Rupiah: rata kanan, lebar digit sama supaya kolom angka lurus */
+.table .text-end,
+.num {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* Kolom aksi: tombol ikon kecil, rata kanan */
+.row-actions {
+    display: inline-flex;
+    justify-content: flex-end;
+    gap: 0.3rem;
+}
+
+.btn-icon-sm {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    display: inline-grid;
+    place-items: center;
+}
+
+/* Bagian bawah tabel: info jumlah data dan tombol halaman */
+.table-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+}
+
+.pagination {
+    --bs-pagination-font-size: 0.8125rem;
+    --bs-pagination-padding-y: 0.25rem;
+    --bs-pagination-padding-x: 0.6rem;
+}
+
 .card .table > tbody > tr:last-child > td {
     border-bottom: 0;
 }
@@ -330,7 +527,122 @@ body {
     display: flex;
     align-items: center;
     gap: 0.6rem;
-    border-radius: 0.6rem;
+    border-radius: var(--radius);
+}
+
+/* ---------- Komponen bersama ---------- */
+/* Kartu filter (x-filter-bar) */
+.filter-bar {
+    margin-bottom: 1rem;
+}
+
+.filter-bar .card-body {
+    padding: 1rem 1.25rem;
+}
+
+.filter-bar .form-label {
+    font-size: 0.8rem;
+    margin-bottom: 0.25rem;
+}
+
+/* Badge status (x-status-badge) */
+.status-badge {
+    font-weight: 600;
+    font-size: 0.72rem;
+    padding: 0.35em 0.6em;
+    border-radius: 999px;
+}
+
+/* Daftar kosong (x-empty-state) */
+.empty-state {
+    text-align: center;
+    padding: 2.5rem 1rem;
+    color: var(--muted);
+}
+
+.empty-state i {
+    font-size: 2rem;
+    color: #b9bfcb;
+    display: block;
+    margin-bottom: 0.5rem;
+}
+
+.empty-state p {
+    margin-bottom: 0.75rem;
+}
+
+.empty-state p:last-child {
+    margin-bottom: 0;
+}
+
+/* Modal konfirmasi (x-confirm-modal) */
+.confirm-icon {
+    width: 48px;
+    height: 48px;
+    margin: 0 auto;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 1.3rem;
+}
+
+.confirm-icon.is-danger  { background: #fdeceb; color: #c0392b; }
+.confirm-icon.is-primary { background: var(--accent-soft); color: var(--accent); }
+
+.modal-content {
+    border: 0;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+}
+
+.dropdown-menu {
+    border-color: var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
+}
+
+/* Kartu informasi halaman detail (x-info-item) */
+.info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 1rem 1.5rem;
+}
+
+.info-item-wide {
+    grid-column: 1 / -1;
+}
+
+.info-label {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 0.15rem;
+}
+
+.info-value {
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+/* Ringkasan total di bawah tabel detail, rata kanan: <div class="totals"><div class="totals-row">... */
+.totals {
+    margin-left: auto;
+    max-width: 340px;
+}
+
+.totals-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.3rem 0;
+    font-variant-numeric: tabular-nums;
+}
+
+.totals-row.is-total {
+    border-top: 1px solid var(--border);
+    margin-top: 0.3rem;
+    padding-top: 0.6rem;
+    font-weight: 700;
+    font-size: 1rem;
 }
 
 .pagination {
@@ -403,23 +715,25 @@ body {
     flex-direction: column;
 }
 
+/* Label di kiri, ikon kecil di kanan atas */
 .stat-head {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
+    justify-content: space-between;
     gap: 0.75rem;
 }
 
 .stat-icon {
-    width: 40px;
-    height: 40px;
+    width: 36px;
+    height: 36px;
     flex-shrink: 0;
-    border-radius: 50%;
+    border-radius: 10px;
     display: grid;
     place-items: center;
-    font-size: 1.15rem;
+    font-size: 1.05rem;
 }
 
-/* Lingkaran ikon berwarna lembut: latar muda, ikon warna tua */
+/* Kotak ikon berwarna lembut: latar muda, ikon warna tua */
 .stat-icon-blue   { background: #eef2fc; color: #2f5bd3; }
 .stat-icon-amber  { background: #fdf4e3; color: #b7791f; }
 .stat-icon-teal   { background: #e6f6f4; color: #1f8a7a; }
@@ -437,6 +751,7 @@ body {
     font-size: 1.5rem;
     font-weight: 700;
     margin-top: 0.25rem;
+    font-variant-numeric: tabular-nums;
 }
 
 .stat-card .stat-label {
@@ -447,7 +762,7 @@ body {
 .stat-card .stat-value {
     font-size: 1.6rem;
     line-height: 1.2;
-    margin-top: 0.9rem;
+    margin-top: 0.75rem;
     overflow-wrap: anywhere;
 }
 
@@ -456,12 +771,58 @@ body {
 .stat-value.is-danger  { color: #c0392b; }
 .stat-value.is-success { color: #1e8a4c; }
 
-/* Keterangan selalu di bawah, supaya kartu dalam satu baris rata walau angkanya beda panjang */
-.stat-note {
-    font-size: 0.78rem;
-    color: var(--muted);
+/* Baris bawah kartu: perbandingan (naik/turun) dan keterangan */
+.stat-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
     margin-top: auto;
-    padding-top: 0.35rem;
+    padding-top: 0.6rem;
+    font-size: 0.76rem;
+    color: var(--muted);
+}
+
+.stat-change {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.15rem;
+    padding: 0.1rem 0.45rem;
+    border-radius: 999px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.stat-change.is-up   { background: #e8f6ee; color: #1e8a4c; }
+.stat-change.is-down { background: #fdeceb; color: #c0392b; }
+.stat-change.is-flat { background: var(--bg); color: var(--muted); }
+
+.stat-note {
+    font-size: 0.76rem;
+    color: var(--muted);
+}
+
+/* Kartu angka utama berwarna biru penuh (misalnya Omzet hari ini) */
+.stat-card.is-primary {
+    background: var(--accent-gradient);
+    border: 0;
+    color: #fff;
+}
+
+.stat-card.is-primary .stat-label,
+.stat-card.is-primary .stat-foot,
+.stat-card.is-primary .stat-note {
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.stat-card.is-primary .stat-icon {
+    background: rgba(255, 255, 255, 0.18);
+    color: #fff;
+}
+
+.stat-card.is-primary .stat-change {
+    background: rgba(255, 255, 255, 0.18);
+    color: #fff;
 }
 
 /* ---------- Tabel baris barang (komponen x-transaction-lines) ---------- */
@@ -491,4 +852,467 @@ body {
     .topbar {
         padding: 0 1rem;
     }
+}
+
+/* Dropdown notifikasi stok menipis di topbar */
+.notif-menu {
+    width: 340px;
+    max-width: 90vw;
+}
+
+.notif-list {
+    max-height: 360px;
+    overflow-y: auto;
+}
+
+.notif-list form:last-child {
+    border-bottom: 0 !important;
+}
+
+/* ---------- Form ---------- */
+/* Lebar form dibatasi supaya isian tidak terlalu panjang di layar lebar */
+.form-page {
+    max-width: 880px;
+}
+
+/* Isian terakhir di kartu form tidak perlu jarak bawah */
+.card-body > .mb-3:last-child,
+.card-body > .row:last-child > [class*="col"] > .mb-3:last-child {
+    margin-bottom: 0;
+}
+
+/* Daftar centang (misalnya supplier di form barang), berkolom otomatis */
+.check-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 0.35rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.75rem 1rem;
+}
+
+.check-grid.is-invalid {
+    border-color: var(--bs-danger);
+}
+
+/* Gambar kecil barang di tabel */
+.item-thumb {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius);
+    object-fit: cover;
+    display: inline-grid;
+    place-items: center;
+}
+
+.item-thumb-empty {
+    background: var(--bg);
+    color: #9aa1b0;
+}
+
+/* Kolom nama di tabel tidak terlalu sempit (tabel digeser ke samping di layar kecil) */
+.table td.fw-semibold {
+    min-width: 9rem;
+}
+
+.table .col-wide {
+    min-width: 12rem;
+}
+
+/* Foto bukti penyesuaian di kartu informasi */
+.evidence-thumb {
+    display: block;
+    width: 160px;
+    max-width: 100%;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+}
+
+/* ---------- Halaman login: panel kiri biru, form di kanan ---------- */
+.login-page {
+    background: var(--bg);
+}
+
+.login-split {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+}
+
+.login-hero {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 2rem;
+    padding: 2.5rem 3rem;
+    background: var(--accent-gradient);
+    color: #fff;
+}
+
+.login-hero .brand-name {
+    color: #fff;
+}
+
+.brand-mark.is-light {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.login-hero .brand-sub {
+    display: inline-block;
+    margin-bottom: 1rem;
+    padding: 0.3rem 0.75rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.login-hero-title {
+    font-size: 1.9rem;
+    font-weight: 700;
+    line-height: 1.25;
+    max-width: 26rem;
+}
+
+.login-hero-text,
+.login-hero-foot {
+    color: rgba(255, 255, 255, 0.8);
+    max-width: 26rem;
+}
+
+.login-hero-foot {
+    font-size: 0.8rem;
+}
+
+.login-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.login-panel {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1.25rem;
+}
+
+.login-form {
+    width: 100%;
+    max-width: 380px;
+    padding: 2rem;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+}
+
+.login-title {
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin-bottom: 0.25rem;
+}
+
+/* HP dan tablet: panel biru jadi bagian atas yang ringkas */
+@media (max-width: 991.98px) {
+    .login-split {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+    }
+
+    .login-hero {
+        padding: 1.5rem;
+        gap: 1rem;
+    }
+
+    .login-hero-title {
+        font-size: 1.25rem;
+    }
+
+    .login-hero-text,
+    .login-hero-foot {
+        display: none;
+    }
+
+    .login-panel {
+        align-items: flex-start;
+    }
+}
+
+/* Menu laporan: judul bagian kecil, lalu baris laporan di dalam kartu per grup */
+.report-section-title {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+}
+
+.report-section-title span {
+    font-weight: 500;
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+.report-item {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 1rem 1.25rem;
+    border-color: var(--border);
+}
+
+.report-icon {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 1.15rem;
+}
+
+.report-text {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+}
+
+.report-title {
+    font-weight: 600;
+}
+
+.report-desc {
+    font-size: 0.8rem;
+    color: var(--muted);
+}
+
+.report-arrow {
+    color: var(--muted);
+    transition: transform 0.15s ease, color 0.15s ease;
+}
+
+.report-item:hover .report-arrow {
+    color: var(--accent);
+    transform: translateX(3px);
+}
+
+/* Kartu menu laporan yang bisa diklik */
+.card-link {
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.card-link:hover {
+    border-color: var(--accent);
+    box-shadow: var(--shadow);
+}
+
+/* Tanda dokumen terkunci (x-locked-badge), setinggi tombol di sebelahnya */
+.locked-badge {
+    display: inline-flex;
+    align-items: center;
+    min-height: 38px;
+    padding: 0 0.75rem;
+    border-radius: var(--radius);
+    background: var(--bg);
+    border: 1px dashed var(--border);
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 500;
+}
+
+/* ---------- Dashboard: banner, daftar, dan kartu perhatian ---------- */
+/* Sambutan di atas dashboard: teks biasa tanpa latar, tombol POS di kanan */
+.welcome-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: var(--gap);
+}
+
+.welcome-title {
+    font-size: 1.35rem;
+    font-weight: 700;
+    margin: 0;
+}
+
+.welcome-sub {
+    margin: 0.25rem 0 0;
+    font-size: 0.85rem;
+    color: var(--muted);
+}
+
+.welcome-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+/* Tombol putih transparan di atas latar biru */
+.btn-glass {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    color: #fff;
+}
+
+.btn-glass:hover,
+.btn-glass:focus {
+    background: rgba(255, 255, 255, 0.28);
+    border-color: rgba(255, 255, 255, 0.45);
+    color: #fff;
+}
+
+.dashboard-section {
+    margin-bottom: var(--gap);
+}
+
+/* Titik warna legenda grafik di kepala kartu */
+.legend-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 0.35rem;
+    border-radius: 50%;
+}
+
+.legend-dot.is-revenue { background: var(--accent); }
+.legend-dot.is-profit  { background: #1e8a4c; }
+
+/* Daftar barang terlaris: nomor urut, nama + keterangan, angka di kanan */
+.activity-list .list-group-item {
+    border-color: var(--border);
+    padding: 0.8rem 1.25rem;
+}
+
+.activity-item {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+}
+
+.activity-rank {
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 700;
+}
+
+.activity-main {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.activity-title {
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.activity-sub {
+    font-size: 0.76rem;
+    color: var(--muted);
+}
+
+.activity-amount {
+    min-width: 7rem;
+    text-align: right;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.activity-caption {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    background: #fafbfc;
+}
+
+/* Kartu biru "Perlu perhatian" di kolom kanan */
+.attention-card {
+    padding: 1.35rem;
+    border-radius: var(--radius-lg);
+    background: var(--accent-gradient);
+    color: #fff;
+    box-shadow: 0 10px 24px rgba(47, 91, 211, 0.22);
+}
+
+.attention-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 600;
+}
+
+.attention-head i {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    background: rgba(255, 255, 255, 0.18);
+}
+
+.attention-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    margin-top: 1rem;
+}
+
+.attention-stats > div {
+    padding: 0.75rem;
+    border-radius: var(--radius);
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.attention-label {
+    font-size: 0.75rem;
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.attention-value {
+    font-size: 1.6rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.attention-note {
+    margin: 0.85rem 0 1rem;
+    font-size: 0.78rem;
+    color: rgba(255, 255, 255, 0.8);
+}
+
+
+/* Laporan HPP: baris akhir perhitungan diberi garis atas */
+.hpp-statement td {
+    padding: 0.5rem 0;
+}
+
+.hpp-statement tr.is-total td {
+    border-top: 2px solid var(--text);
+    border-bottom: 0;
+    padding-top: 0.65rem;
 }

@@ -3,18 +3,17 @@
 @section('title', 'Tambah Supplier')
 
 @section('content')
-    <x-page-header title="Tambah supplier" />
+    <x-page-header title="Tambah supplier" :breadcrumb="['Supplier' => route('suppliers.index'), 'Tambah' => null]" />
 
-    <div class="row">
-        <div class="col-lg-7">
-            <div class="card">
-                <div class="card-body">
-                    <form method="POST" action="{{ route('suppliers.store') }}">
-                        @csrf
-                        @include('suppliers._form')
-                    </form>
-                </div>
+    <form method="POST" action="{{ route('suppliers.store') }}" class="form-page">
+        @csrf
+        <div class="card">
+            <div class="card-body">
+                @include('suppliers._form')
+            </div>
+            <div class="card-footer">
+                <x-form-actions :cancel-url="route('suppliers.index')" />
             </div>
         </div>
-    </div>
+    </form>
 @endsection

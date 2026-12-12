@@ -3,18 +3,17 @@
 @section('title', 'Tambah Satuan')
 
 @section('content')
-    <x-page-header title="Tambah satuan" />
+    <x-page-header title="Tambah satuan" :breadcrumb="['Barang' => route('items.index'), 'Kelola Satuan' => route('units.index'), 'Tambah' => null]" />
 
-    <div class="row">
-        <div class="col-lg-7">
-            <div class="card">
-                <div class="card-body">
-                    <form method="POST" action="{{ route('units.store') }}">
-                        @csrf
-                        @include('units._form')
-                    </form>
-                </div>
+    <form method="POST" action="{{ route('units.store') }}" class="form-page">
+        @csrf
+        <div class="card">
+            <div class="card-body">
+                @include('units._form')
+            </div>
+            <div class="card-footer">
+                <x-form-actions :cancel-url="route('units.index')" />
             </div>
         </div>
-    </div>
+    </form>
 @endsection

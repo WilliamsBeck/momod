@@ -8,42 +8,29 @@
         $values = $opname->valueSummary();   // nilai sistem, fisik, dan selisih (jumlah x HPP)
     @endphp
 
-    <x-page-header :title="'Stock opname ' . $opname->code" :subtitle="$opname->category->name ?? 'Semua barang'">
+    <x-page-header :title="$opname->code" :subtitle="'Stock opname, ' . ($opname->category->name ?? 'semua barang')"
+                   :breadcrumb="['Stock Opname' => route('opnames.index'), $opname->code => null]">
+        <a href="{{ route('opnames.index') }}" class="btn btn-outline-secondary">Kembali</a>
         {{-- BR-19: opname final hanya bisa dihapus kalau itu yang terakhir dan belum ada mutasi sesudahnya --}}
         @if (! $opname->canBeDeleted())
             <x-locked-badge text="Terkunci, sudah ada transaksi setelah opname ini" />
         @elseif (auth()->user()->isMaster())
-            <x-delete-button :action="route('opnames.destroy', $opname)" />
+            <x-delete-button :action="route('opnames.destroy', $opname)" :small="false" />
         @endif
-        <a href="{{ route('opnames.index') }}" class="btn btn-outline-secondary">Kembali</a>
     </x-page-header>
 
     <div class="card mb-3">
+        <div class="card-header">Informasi opname</div>
         <div class="card-body">
-            <div class="row g-3">
-                <div class="col-sm-6 col-lg-3">
-                    <div class="text-muted small">Status</div>
-                    @if ($isFinal)
-                        <span class="badge text-bg-success">Final</span>
-                    @else
-                        <span class="badge text-bg-warning">Draft</span>
-                    @endif
-                </div>
-                <div class="col-sm-6 col-lg-3">
-                    <div class="text-muted small">Dibuat oleh</div>
-                    <div>{{ $opname->user->name }}, {{ $opname->created_at->format('d/m/Y H:i') }}</div>
-                </div>
+            <div class="info-grid">
+                <x-info-item label="Status"><x-status-badge :status="$opname->status" /></x-info-item>
+                <x-info-item label="Cakupan">{{ $opname->category->name ?? 'Semua barang' }}</x-info-item>
+                <x-info-item label="Dibuat oleh">{{ $opname->user->name }}, {{ Format::tanggalJam($opname->created_at) }}</x-info-item>
                 @if ($isFinal)
-                    <div class="col-sm-6 col-lg-3">
-                        <div class="text-muted small">Difinalisasi oleh</div>
-                        <div>{{ $opname->finalizer->name }}, {{ $opname->finalized_at->format('d/m/Y H:i') }}</div>
-                    </div>
+                    <x-info-item label="Difinalisasi oleh">{{ $opname->finalizer->name }}, {{ Format::tanggalJam($opname->finalized_at) }}</x-info-item>
                 @endif
                 @if ($opname->note)
-                    <div class="col-12">
-                        <div class="text-muted small">Catatan</div>
-                        <div>{{ $opname->note }}</div>
-                    </div>
+                    <x-info-item label="Catatan" wide>{{ $opname->note }}</x-info-item>
                 @endif
             </div>
         </div>
@@ -52,21 +39,21 @@
     <div class="row g-3 mb-3">
         <div class="col-md-4">
             <div class="card h-100"><div class="card-body">
-                <div class="text-muted small">Total nilai stok sistem</div>
-                <div class="fs-5 fw-semibold">Rp {{ number_format($values['system'], 0, ',', '.') }}</div>
+                <div class="info-label">Total nilai stok sistem</div>
+                <div class="fs-5 fw-semibold num">{{ Format::rupiah($values['system']) }}</div>
             </div></div>
         </div>
         <div class="col-md-4">
             <div class="card h-100"><div class="card-body">
-                <div class="text-muted small">Total nilai fisik</div>
-                <div class="fs-5 fw-semibold">Rp {{ number_format($values['physical'], 0, ',', '.') }}</div>
+                <div class="info-label">Total nilai fisik</div>
+                <div class="fs-5 fw-semibold num">{{ Format::rupiah($values['physical']) }}</div>
             </div></div>
         </div>
         <div class="col-md-4">
             <div class="card h-100"><div class="card-body">
-                <div class="text-muted small">Total nilai selisih</div>
-                <div class="fs-5 fw-semibold {{ $values['difference'] < 0 ? 'text-danger' : ($values['difference'] > 0 ? 'text-success' : '') }}">
-                    Rp {{ number_format($values['difference'], 0, ',', '.') }}
+                <div class="info-label">Total nilai selisih</div>
+                <div class="fs-5 fw-semibold num {{ $values['difference'] < 0 ? 'text-danger' : ($values['difference'] > 0 ? 'text-success' : '') }}">
+                    {{ Format::rupiah($values['difference']) }}
                 </div>
             </div></div>
         </div>
@@ -85,7 +72,7 @@
         <div class="card">
             <div class="card-header">Hasil opname ({{ $opname->items->count() }} barang)</div>
             <div class="table-responsive">
-                <table class="table">
+                <table class="table table-hover">
                     <thead>
                         <tr>
                             <th>Kode</th>
@@ -102,15 +89,15 @@
                             @php $value = $row->difference * $row->cost_price; @endphp
                             <tr class="{{ $row->difference == 0 ? 'text-muted' : '' }}">
                                 <td class="text-nowrap">{{ $row->item->code }}</td>
-                                <td>{{ $row->item->name }}</td>
-                                <td class="text-end text-nowrap">{{ number_format($row->system_qty, 2, ',', '.') }} {{ $row->item->unit }}</td>
-                                <td class="text-end text-nowrap">{{ number_format($row->physical_qty, 2, ',', '.') }}</td>
+                                <td class="fw-semibold">{{ $row->item->name }}</td>
+                                <td class="text-end">{{ Format::qty($row->system_qty, $row->item->unit) }}</td>
+                                <td class="text-end">{{ Format::qty($row->physical_qty) }}</td>
                                 <td class="text-end text-nowrap {{ $row->difference < 0 ? 'text-danger' : ($row->difference > 0 ? 'text-success' : '') }}">
-                                    {{ $row->difference > 0 ? '+' : '' }}{{ number_format($row->difference, 2, ',', '.') }}
+                                    {{ $row->difference > 0 ? '+' : '' }}{{ Format::qty($row->difference) }}
                                 </td>
-                                <td class="text-end text-nowrap">Rp {{ number_format($row->cost_price, 0, ',', '.') }}</td>
+                                <td class="text-end">{{ Format::rupiah($row->cost_price) }}</td>
                                 <td class="text-end text-nowrap {{ $value < 0 ? 'text-danger' : ($value > 0 ? 'text-success' : '') }}">
-                                    Rp {{ number_format($value, 0, ',', '.') }}
+                                    {{ Format::rupiah($value) }}
                                 </td>
                             </tr>
                         @endforeach
@@ -119,7 +106,7 @@
                         <tr>
                             <th colspan="6" class="text-end">Total nilai selisih</th>
                             <th class="text-end text-nowrap {{ $totalValue < 0 ? 'text-danger' : ($totalValue > 0 ? 'text-success' : '') }}">
-                                Rp {{ number_format($totalValue, 0, ',', '.') }}
+                                {{ Format::rupiah($totalValue) }}
                             </th>
                         </tr>
                     </tfoot>
@@ -135,7 +122,7 @@
             <div class="card">
                 <div class="card-header">Isi jumlah fisik ({{ $opname->items->count() }} barang)</div>
                 <div class="table-responsive">
-                    <table class="table align-middle">
+                    <table class="table table-hover align-middle">
                         <thead>
                             <tr>
                                 <th>Kode</th>
@@ -149,8 +136,8 @@
                             @foreach ($opname->items as $row)
                                 <tr>
                                     <td class="text-nowrap">{{ $row->item->code }}</td>
-                                    <td>{{ $row->item->name }}</td>
-                                    <td class="text-end text-nowrap">{{ number_format($row->system_qty, 2, ',', '.') }} {{ $row->item->unit }}</td>
+                                    <td class="fw-semibold">{{ $row->item->name }}</td>
+                                    <td class="text-end">{{ Format::qty($row->system_qty, $row->item->unit) }}</td>
                                     <td class="line-qty">
                                         {{-- Nama input memakai id baris opname: physical_qty[12] --}}
                                         <input type="number" name="physical_qty[{{ $row->id }}]" step="0.01" min="0"
@@ -161,28 +148,37 @@
                                             <div class="invalid-feedback">{{ $message }}</div>
                                         @enderror
                                     </td>
-                                    <td class="text-end text-nowrap" data-difference>-</td>
+                                    <td class="text-end" data-difference>-</td>
                                 </tr>
                             @endforeach
                         </tbody>
                     </table>
                 </div>
-            </div>
-
-            <div class="d-flex flex-wrap gap-2 mt-3">
-                <button type="submit" class="btn btn-primary">Simpan jumlah fisik</button>
+                <div class="card-footer">
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-lg me-1"></i>Simpan jumlah fisik
+                        </button>
+                    </div>
+                </div>
             </div>
         </form>
 
         {{-- Finalisasi hanya untuk master. Form terpisah supaya tidak ikut menyimpan jumlah fisik. --}}
         @if (auth()->user()->isMaster())
-            <form method="POST" action="{{ route('opnames.finalize', $opname) }}" class="mt-3"
-                  onsubmit="return confirm('Finalisasi opname ini? Stok barang akan disamakan dengan jumlah fisik dan tidak bisa dibatalkan. Pastikan jumlah fisik sudah disimpan.')">
+            <form method="POST" action="{{ route('opnames.finalize', $opname) }}" class="card mt-3"
+                  data-confirm="Stok barang akan disamakan dengan jumlah fisik dan tidak bisa dibatalkan. Pastikan jumlah fisik sudah disimpan."
+                  data-confirm-title="Finalisasi opname?" data-confirm-button="Ya, finalisasi" data-confirm-variant="primary">
                 @csrf
-                <button type="submit" class="btn btn-success">
-                    <i class="bi bi-check2-circle me-1"></i>Finalisasi opname
-                </button>
-                <span class="text-muted small ms-2">Simpan jumlah fisik dulu sebelum finalisasi.</span>
+                <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <div>
+                        <div class="fw-semibold">Finalisasi opname</div>
+                        <div class="text-muted small">Simpan jumlah fisik dulu. Setelah final, stok disamakan dan opname tidak bisa diubah.</div>
+                    </div>
+                    <button type="submit" class="btn btn-success" data-loading-text="Memproses...">
+                        <i class="bi bi-check2-circle me-1"></i>Finalisasi opname
+                    </button>
+                </div>
             </form>
         @endif
 
@@ -193,12 +189,12 @@
                 const cell = input.closest('tr').querySelector('[data-difference]');
                 if (input.value === '') {
                     cell.textContent = '-';
-                    cell.className = 'text-end text-nowrap';
+                    cell.className = 'text-end';
                     return;
                 }
                 const diff = parseFloat(input.value) - parseFloat(input.dataset.system);
                 cell.textContent = (diff > 0 ? '+' : '') + diff.toLocaleString('id-ID', { maximumFractionDigits: 2 });
-                cell.className = 'text-end text-nowrap ' + (diff < 0 ? 'text-danger' : (diff > 0 ? 'text-success' : ''));
+                cell.className = 'text-end ' + (diff < 0 ? 'text-danger' : (diff > 0 ? 'text-success' : ''));
             }
 
             document.querySelectorAll('[data-physical]').forEach(function (input) {

@@ -14,63 +14,52 @@
         @endif
     </x-page-header>
 
-    <div class="card">
-        <div class="card-header">
-            @if ($errors->any())
-                <div class="alert alert-danger py-2 mb-3">
-                    <i class="bi bi-exclamation-circle-fill"></i>
-                    <span>{{ $errors->first() }}</span>
-                </div>
-            @endif
-
-            <form method="GET" action="{{ route('stocks.index') }}" class="row g-2 align-items-end">
-                <div class="col-sm-6 col-lg-2">
-                    <label for="category_id" class="form-label small mb-1">Kategori</label>
-                    <select name="category_id" id="category_id" class="form-select form-select-sm">
-                        <option value="">Semua kategori</option>
-                        @foreach ($categories as $category)
-                            <option value="{{ $category->id }}" @selected(request('category_id') == $category->id)>{{ $category->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div class="col-sm-6 col-lg-2">
-                    <label for="supplier_id" class="form-label small mb-1">Supplier</label>
-                    <select name="supplier_id" id="supplier_id" class="form-select form-select-sm">
-                        <option value="">Semua supplier</option>
-                        @foreach ($suppliers as $supplier)
-                            <option value="{{ $supplier->id }}" @selected(request('supplier_id') == $supplier->id)>{{ $supplier->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div class="col-sm-6 col-lg-2">
-                    <label for="status" class="form-label small mb-1">Status stok</label>
-                    <select name="status" id="status" class="form-select form-select-sm">
-                        <option value="">Semua status</option>
-                        <option value="out" @selected(request('status') === 'out')>Habis</option>
-                        <option value="low" @selected(request('status') === 'low')>Menipis</option>
-                        <option value="safe" @selected(request('status') === 'safe')>Aman</option>
-                    </select>
-                </div>
-
-                <div class="col-sm-6 col-lg-2">
-                    <label for="date" class="form-label small mb-1">Posisi per tanggal</label>
-                    <input type="date" name="date" id="date" value="{{ request('date') }}" class="form-control form-control-sm">
-                </div>
-
-                <div class="col-sm-6 col-lg-2">
-                    <label for="q" class="form-label small mb-1">Pencarian</label>
-                    <input type="search" name="q" id="q" value="{{ request('q') }}" class="form-control form-control-sm" placeholder="Cari kode atau nama">
-                </div>
-
-                <div class="col-sm-6 col-lg-2 d-flex gap-2">
-                    <button type="submit" class="btn btn-sm btn-outline-secondary">Terapkan</button>
-                    <a href="{{ route('stocks.index') }}" class="btn btn-sm btn-link">Reset</a>
-                </div>
-            </form>
+    @if ($errors->any())
+        <div class="alert alert-danger">
+            <i class="bi bi-exclamation-circle-fill"></i>
+            <span>{{ $errors->first() }}</span>
         </div>
+    @endif
 
+    <x-filter-bar :action="route('stocks.index')">
+        <div class="col-sm-6 col-md-4 col-xl">
+            <label for="q" class="form-label">Pencarian</label>
+            <input type="search" name="q" id="q" value="{{ request('q') }}" class="form-control form-control-sm" placeholder="Cari kode atau nama" autofocus>
+        </div>
+        <div class="col-sm-6 col-md-4 col-xl-2">
+            <label for="category_id" class="form-label">Kategori</label>
+            <select name="category_id" id="category_id" class="form-select form-select-sm">
+                <option value="">Semua kategori</option>
+                @foreach ($categories as $category)
+                    <option value="{{ $category->id }}" @selected(request('category_id') == $category->id)>{{ $category->name }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="col-sm-6 col-md-4 col-xl-2">
+            <label for="supplier_id" class="form-label">Supplier</label>
+            <select name="supplier_id" id="supplier_id" class="form-select form-select-sm">
+                <option value="">Semua supplier</option>
+                @foreach ($suppliers as $supplier)
+                    <option value="{{ $supplier->id }}" @selected(request('supplier_id') == $supplier->id)>{{ $supplier->name }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="col-sm-6 col-md-4 col-xl-2">
+            <label for="status" class="form-label">Status stok</label>
+            <select name="status" id="status" class="form-select form-select-sm">
+                <option value="">Semua status</option>
+                <option value="out" @selected(request('status') === 'out')>Habis</option>
+                <option value="low" @selected(request('status') === 'low')>Menipis</option>
+                <option value="safe" @selected(request('status') === 'safe')>Aman</option>
+            </select>
+        </div>
+        <div class="col-sm-6 col-md-4 col-xl-2">
+            <label for="date" class="form-label">Posisi per tanggal</label>
+            <input type="date" name="date" id="date" value="{{ request('date') }}" class="form-control form-control-sm">
+        </div>
+    </x-filter-bar>
+
+    <div class="card">
         @if ($date)
             <div class="card-body border-bottom py-2 text-muted small">
                 Posisi stok per tanggal {{ $date->format('d/m/Y') }}. Stok dan HPP diambil dari pergerakan stok terakhir sampai akhir hari itu.
@@ -100,17 +89,15 @@
                             <td class="text-nowrap">{{ $item->code }}</td>
                             <td class="fw-semibold">{{ $item->name }}</td>
                             <td>{{ $item->category->name }}</td>
-                            <td class="text-end text-nowrap">
-                                {{ number_format($item->display_stock, 2, ',', '.') }} {{ $item->unit }}
-                            </td>
+                            <td class="text-end">{{ Format::qty($item->display_stock, $item->unit) }}</td>
                             <td class="text-end">
                                 <div class="d-inline-flex align-items-center gap-2 text-nowrap">
                                     {{-- Arahkan kursor ke angka untuk melihat rumus atau saran otomatisnya --}}
                                     <span title="{{ $item->min_stock_formula === null
                                         ? \App\Services\ReorderPointCalculator::NOT_ENOUGH_DATA
-                                        : ($item->min_stock_mode === 'auto' ? $item->min_stock_formula : 'Saran otomatis: ' . $item->min_stock_formula) }}">{{ number_format($item->min_stock, 2, ',', '.') }} {{ $item->unit }}</span>
+                                        : ($item->min_stock_mode === 'auto' ? $item->min_stock_formula : 'Saran otomatis: ' . $item->min_stock_formula) }}">{{ Format::qty($item->min_stock, $item->unit) }}</span>
                                     @if ($item->min_stock_mode === 'auto')
-                                        <span class="badge bg-primary-subtle text-primary-emphasis">Otomatis</span>
+                                        <x-status-badge status="auto" />
                                     @endif
                                     @if (auth()->user()->isMaster())
                                         {{-- Membuka satu modal bersama di bawah tabel, isinya diambil dari data-* tombol ini --}}
@@ -127,38 +114,28 @@
                                     @endif
                                 </div>
                             </td>
-                            <td>
-                                @if ($item->display_status === 'Habis')
-                                    <span class="badge text-bg-danger">Habis</span>
-                                @elseif ($item->display_status === 'Menipis')
-                                    <span class="badge text-bg-warning">Menipis</span>
-                                @else
-                                    <span class="badge text-bg-success">Aman</span>
-                                @endif
-                            </td>
+                            <td><x-status-badge :status="$item->display_status" /></td>
                             @if (auth()->user()->isMaster())
-                                <td class="text-end text-nowrap">Rp {{ number_format($item->display_hpp, 0, ',', '.') }}</td>
-                                <td class="text-end text-nowrap">Rp {{ number_format($item->display_value, 0, ',', '.') }}</td>
+                                <td class="text-end">{{ Format::rupiah($item->display_hpp) }}</td>
+                                <td class="text-end">{{ Format::rupiah($item->display_value) }}</td>
                             @endif
-                            <td class="text-end text-nowrap">
-                                <a href="{{ route('stock-cards.index', ['item_id' => $item->id]) }}" class="btn btn-sm btn-outline-secondary">
-                                    <i class="bi bi-journal-text me-1"></i>Kartu Stok
-                                </a>
+                            <td class="text-end">
+                                <x-row-actions>
+                                    <a href="{{ route('stock-cards.index', ['item_id' => $item->id]) }}" class="btn btn-sm btn-outline-secondary btn-icon-sm"
+                                       data-bs-toggle="tooltip" title="Kartu Stok" aria-label="Kartu Stok"><i class="bi bi-journal-text"></i></a>
+                                </x-row-actions>
                             </td>
                         </tr>
                     @empty
-                        <tr>
-                            <td colspan="{{ auth()->user()->isMaster() ? 9 : 7 }}" class="text-center text-muted py-4">
-                                {{ request()->hasAny(['category_id', 'supplier_id', 'status', 'date', 'q']) ? 'Tidak ada barang yang cocok dengan filter.' : 'Belum ada barang.' }}
-                            </td>
-                        </tr>
+                        <x-empty-state :colspan="auth()->user()->isMaster() ? 9 : 7"
+                                       :message="request()->hasAny(['category_id', 'supplier_id', 'status', 'date', 'q']) ? 'Tidak ada barang yang cocok dengan filter.' : 'Belum ada barang.'" />
                     @endforelse
                 </tbody>
                 @if (auth()->user()->isMaster())
                     <tfoot>
                         <tr>
                             <th colspan="7" class="text-end">Total nilai stok</th>
-                            <th class="text-end text-nowrap">Rp {{ number_format($totalValue, 0, ',', '.') }}</th>
+                            <th class="text-end">{{ Format::rupiah($totalValue) }}</th>
                             <th></th>
                         </tr>
                     </tfoot>
@@ -166,11 +143,7 @@
             </table>
         </div>
 
-        @if ($items->hasPages())
-            <div class="card-body border-top">
-                {{ $items->links() }}
-            </div>
-        @endif
+        <x-pagination :paginator="$items" />
     </div>
 
     @if (auth()->user()->isMaster())
@@ -222,7 +195,7 @@
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
-                        <button type="submit" class="btn btn-primary">Simpan</button>
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Simpan</button>
                     </div>
                 </form>
             </div>
@@ -260,7 +233,7 @@
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
-                        <button type="submit" class="btn btn-primary">Simpan</button>
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Simpan</button>
                     </div>
                 </form>
             </div>

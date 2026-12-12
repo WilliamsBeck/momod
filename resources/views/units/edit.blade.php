@@ -3,19 +3,18 @@
 @section('title', 'Ubah Satuan')
 
 @section('content')
-    <x-page-header title="Ubah satuan" subtitle="Barang yang memakai satuan ini ikut memakai nama baru" />
+    <x-page-header title="Ubah satuan" subtitle="Barang yang memakai satuan ini ikut memakai nama baru" :breadcrumb="['Barang' => route('items.index'), 'Kelola Satuan' => route('units.index'), 'Ubah' => null]" />
 
-    <div class="row">
-        <div class="col-lg-7">
-            <div class="card">
-                <div class="card-body">
-                    <form method="POST" action="{{ route('units.update', $unit) }}">
-                        @csrf
-                        @method('PUT')
-                        @include('units._form')
-                    </form>
-                </div>
+    <form method="POST" action="{{ route('units.update', $unit) }}" class="form-page">
+        @csrf
+        @method('PUT')
+        <div class="card">
+            <div class="card-body">
+                @include('units._form')
+            </div>
+            <div class="card-footer">
+                <x-form-actions :cancel-url="route('units.index')" />
             </div>
         </div>
-    </div>
+    </form>
 @endsection

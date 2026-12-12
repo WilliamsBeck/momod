@@ -5,15 +5,14 @@
 @section('content')
     <x-page-header title="Supplier" subtitle="Pemasok barang toko" :create-url="route('suppliers.create')" />
 
-    <div class="card">
-        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <span>Daftar supplier</span>
-            <form method="GET" action="{{ route('suppliers.index') }}" class="d-flex gap-2">
-                <input type="search" name="q" value="{{ request('q') }}" class="form-control form-control-sm" placeholder="Cari nama atau telepon">
-                <button type="submit" class="btn btn-sm btn-outline-secondary">Terapkan</button>
-            </form>
+    <x-filter-bar :action="route('suppliers.index')">
+        <div class="col-sm-8 col-lg-4">
+            <label for="q" class="form-label">Pencarian</label>
+            <input type="search" id="q" name="q" value="{{ request('q') }}" class="form-control form-control-sm" placeholder="Cari nama atau telepon" autofocus>
         </div>
+    </x-filter-bar>
 
+    <div class="card">
         <div class="table-responsive">
             <table class="table table-hover">
                 <thead>
@@ -30,31 +29,23 @@
                     @forelse ($suppliers as $supplier)
                         <tr>
                             <td class="fw-semibold">{{ $supplier->name }}</td>
-                            <td>{{ $supplier->phone }}</td>
+                            <td class="text-nowrap">{{ $supplier->phone }}</td>
                             <td class="text-muted">{{ $supplier->email ?? '-' }}</td>
                             <td class="text-end">{{ $supplier->items_count }}</td>
                             <td class="text-end">{{ $supplier->purchases_count }}</td>
-                            <td class="text-end text-nowrap">
-                                <a href="{{ route('suppliers.show', $supplier) }}" class="btn btn-sm btn-outline-secondary" title="Detail"><i class="bi bi-eye"></i></a>
-                                <a href="{{ route('suppliers.edit', $supplier) }}" class="btn btn-sm btn-outline-secondary" title="Ubah"><i class="bi bi-pencil"></i></a>
-                                <x-delete-button :action="route('suppliers.destroy', $supplier)" label="" />
+                            <td class="text-end">
+                                <x-row-actions :show="route('suppliers.show', $supplier)" :edit="route('suppliers.edit', $supplier)" :delete="route('suppliers.destroy', $supplier)" />
                             </td>
                         </tr>
                     @empty
-                        <tr>
-                            <td colspan="6" class="text-center text-muted py-4">
-                                {{ request('q') ? 'Supplier tidak ditemukan.' : 'Belum ada supplier.' }}
-                            </td>
-                        </tr>
+                        <x-empty-state :colspan="6"
+                                       :message="request('q') ? 'Supplier tidak ditemukan.' : 'Belum ada supplier.'"
+                                       :action-url="request('q') ? null : route('suppliers.create')" action-label="Tambah supplier" />
                     @endforelse
                 </tbody>
             </table>
         </div>
 
-        @if ($suppliers->hasPages())
-            <div class="card-body border-top">
-                {{ $suppliers->links() }}
-            </div>
-        @endif
+        <x-pagination :paginator="$suppliers" />
     </div>
 @endsection

@@ -23,34 +23,22 @@
                     @forelse ($opnames as $opname)
                         <tr>
                             <td class="text-nowrap fw-semibold">{{ $opname->code }}</td>
-                            <td class="text-nowrap">{{ $opname->created_at->format('d/m/Y H:i') }}</td>
+                            <td class="text-nowrap">{{ Format::tanggalJam($opname->created_at) }}</td>
                             <td>{{ $opname->category->name ?? 'Semua barang' }}</td>
                             <td class="text-end">{{ $opname->items_count }}</td>
-                            <td>
-                                @if ($opname->status === 'final')
-                                    <span class="badge text-bg-success">Final</span>
-                                @else
-                                    <span class="badge text-bg-warning">Draft</span>
-                                @endif
-                            </td>
+                            <td><x-status-badge :status="$opname->status" /></td>
                             <td>{{ $opname->user->name }}</td>
                             <td class="text-end">
-                                <a href="{{ route('opnames.show', $opname) }}" class="btn btn-sm btn-outline-secondary" title="Detail"><i class="bi bi-eye"></i></a>
+                                <x-row-actions :show="route('opnames.show', $opname)" />
                             </td>
                         </tr>
                     @empty
-                        <tr>
-                            <td colspan="7" class="text-center text-muted py-4">Belum ada stock opname.</td>
-                        </tr>
+                        <x-empty-state :colspan="7" message="Belum ada stock opname." :action-url="route('opnames.create')" action-label="Mulai opname" />
                     @endforelse
                 </tbody>
             </table>
         </div>
 
-        @if ($opnames->hasPages())
-            <div class="card-body border-top">
-                {{ $opnames->links() }}
-            </div>
-        @endif
+        <x-pagination :paginator="$opnames" />
     </div>
 @endsection

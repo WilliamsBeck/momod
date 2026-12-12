@@ -3,33 +3,38 @@
 @section('title', 'Tambah Penyesuaian Stok')
 
 @section('content')
-    <x-page-header title="Tambah penyesuaian stok" subtitle="Setiap baris punya alasan sendiri, arah stok mengikuti alasannya" />
+    <x-page-header title="Tambah penyesuaian stok" subtitle="Setiap baris punya alasan sendiri, arah stok mengikuti alasannya"
+                   :breadcrumb="['Penyesuaian Stok' => route('adjustments.index'), 'Tambah' => null]" />
 
     <form method="POST" action="{{ route('adjustments.store') }}" enctype="multipart/form-data">
         @csrf
 
         {{-- Bagian atas: data dokumen --}}
         <div class="card mb-3">
+            <div class="card-header">
+                Informasi penyesuaian
+                <span class="card-subtitle">Tanggal, catatan, dan foto bukti</span>
+            </div>
             <div class="card-body">
                 <div class="row g-3">
                     <div class="col-md-3">
-                        <label for="adjustment_date" class="form-label">Tanggal</label>
+                        <label for="adjustment_date" class="form-label required">Tanggal</label>
                         <input type="date" id="adjustment_date" name="adjustment_date" max="{{ now()->toDateString() }}" required
                                value="{{ old('adjustment_date', now()->toDateString()) }}"
                                class="form-control @error('adjustment_date') is-invalid @enderror">
                         @error('adjustment_date')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
                     <div class="col-md-5">
-                        <label for="note" class="form-label">Catatan</label>
+                        <label for="note" class="form-label required">Catatan</label>
                         <textarea id="note" name="note" rows="1" class="form-control @error('note') is-invalid @enderror" required
                                   placeholder="Contoh: hasil cek gudang pagi">{{ old('note') }}</textarea>
                         @error('note')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
                     <div class="col-md-4">
-                        <label for="evidence_image" class="form-label">Foto bukti <span class="text-muted">(opsional)</span></label>
+                        <label for="evidence_image" class="form-label">Foto bukti</label>
                         <input type="file" id="evidence_image" name="evidence_image" accept="image/*" class="form-control @error('evidence_image') is-invalid @enderror">
+                        <div class="form-text">Opsional, format gambar, maksimal 2 MB.</div>
                         @error('evidence_image')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                        <div class="form-text">Format gambar, maksimal 2 MB.</div>
                     </div>
                 </div>
             </div>
@@ -76,10 +81,7 @@
             </div>
         </div>
 
-        <div class="d-flex gap-2">
-            <button type="submit" class="btn btn-primary">Simpan</button>
-            <a href="{{ route('adjustments.index') }}" class="btn btn-outline-secondary">Batal</a>
-        </div>
+        <x-form-actions :cancel-url="route('adjustments.index')" submit-label="Simpan penyesuaian" />
     </form>
 
     {{-- Contoh satu baris. Disalin oleh JavaScript setiap kali tombol Tambah baris ditekan --}}
@@ -145,9 +147,9 @@
 
                     // Badge arah otomatis dari alasan yang dipilih
                     if (direction === 'in') {
-                        directionCell.innerHTML = '<span class="badge text-bg-success">+ Tambah</span>';
+                        directionCell.innerHTML = '<span class="badge status-badge bg-success-subtle text-success-emphasis">Tambah</span>';
                     } else if (direction === 'out') {
-                        directionCell.innerHTML = '<span class="badge text-bg-danger">- Kurang</span>';
+                        directionCell.innerHTML = '<span class="badge status-badge bg-danger-subtle text-danger-emphasis">Kurang</span>';
                     } else {
                         directionCell.textContent = '-';
                     }
