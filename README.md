@@ -23,6 +23,10 @@ Login memakai **username** dan password, bukan email. Akun bawaan dari seeder:
 
 Pengguna lain dibuat master lewat Pengaturan > Pengguna. Username 3 sampai 30 huruf (besar atau kecil), tanpa angka, spasi, atau simbol; email opsional.
 
+## Identitas toko
+
+Nama toko, alamat, telepon, dan penutup struk diubah master lewat **Pengaturan > Identitas Toko**. Sebelum pernah disimpan, nilai awal diambil dari `STORE_NAME`, `STORE_ADDRESS`, `STORE_PHONE`, dan `STORE_RECEIPT_FOOTER` di `.env`.
+
 ---
 
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>

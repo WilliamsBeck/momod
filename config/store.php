@@ -1,8 +1,9 @@
 <?php
 
-// Identitas perusahaan di satu tempat. Dipakai sidebar, halaman login, struk penjualan, dan kop PDF laporan.
-// Nilainya dibaca dari .env, jadi bisa diganti tanpa mengubah kode. Di view: config('store.name').
-// Setelah mengubah .env, jalankan php artisan config:clear.
+// Nilai AWAL identitas toko, dibaca dari .env.
+// Yang tampil di sidebar, login, struk, dan PDF diambil lewat StoreSetting::current():
+// selama master belum menyimpan Pengaturan > Identitas Toko, nilai di bawah ini yang dipakai.
+// Setelah disimpan, nilai di tabel store_settings yang dipakai dan .env tidak berpengaruh lagi.
 return [
 
     'name' => env('STORE_NAME', 'CV. XYZ Bangunan'),

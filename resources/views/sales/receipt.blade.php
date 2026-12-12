@@ -69,10 +69,15 @@
 
     <div class="receipt">
         <div class="center">
-            {{-- Identitas perusahaan dari config/store.php --}}
-            <div class="store">{{ config('store.name') }}</div>
-            <div>{{ config('store.address') }}</div>
-            <div>Telp. {{ config('store.phone') }}</div>
+            {{-- Identitas toko dari Pengaturan > Identitas Toko. Alamat dan telepon yang kosong tidak ditampilkan. --}}
+            @php($store = \App\Models\StoreSetting::current())
+            <div class="store">{{ $store->name }}</div>
+            @if ($store->address)
+                <div>{{ $store->address }}</div>
+            @endif
+            @if ($store->phone)
+                <div>Telp. {{ $store->phone }}</div>
+            @endif
         </div>
 
         <div class="line"></div>
@@ -134,7 +139,9 @@
 
         <div class="line"></div>
 
-        <div class="center">{{ config('store.receipt_footer') }}</div>
+        @if ($store->receipt_footer)
+            <div class="center">{{ $store->receipt_footer }}</div>
+        @endif
     </div>
 
     {{-- Kalau dibuka dengan ?autoprint=1 (dari halaman POS setelah transaksi), langsung cetak --}}

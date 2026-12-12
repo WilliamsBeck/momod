@@ -52,6 +52,7 @@
     if (auth()->check() && auth()->user()->isMaster()) {
         $menu['Pengaturan'] = [
             ['Pengguna', 'bi-people', 'users', []],
+            ['Identitas Toko', 'bi-shop', 'store-settings', []],
         ];
     }
 @endphp
@@ -64,8 +65,8 @@
                 <span class="brand-mark">M</span>
                 <div>
                     <div class="brand-name">MOMOD</div>
-                    {{-- Nama perusahaan dari config/store.php (diisi lewat STORE_NAME di .env) --}}
-                    <div class="brand-sub">{{ config('store.name') }}</div>
+                    {{-- Nama toko dari Pengaturan > Identitas Toko --}}
+                    <div class="brand-sub">{{ \App\Models\StoreSetting::current()->name }}</div>
                 </div>
                 <button type="button" class="btn-close d-lg-none ms-auto" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Tutup"></button>
             </div>
