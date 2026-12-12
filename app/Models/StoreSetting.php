@@ -4,7 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-// Identitas toko yang tampil di sidebar, halaman login, struk, dan kop PDF.
+// Identitas toko yang tampil di sidebar, halaman login, struk, dan kop PDF,
+// ditambah lama tunggu dan stok pengaman untuk stok minimum otomatis.
 // Tabelnya hanya berisi satu baris, diubah master lewat Pengaturan > Identitas Toko.
 class StoreSetting extends Model
 {
@@ -13,6 +14,13 @@ class StoreSetting extends Model
         'address',
         'phone',
         'receipt_footer',
+        'lead_time_days',
+        'safety_days',
+    ];
+
+    protected $casts = [
+        'lead_time_days' => 'integer',
+        'safety_days' => 'integer',
     ];
 
     // Identitas toko yang sedang berlaku.
