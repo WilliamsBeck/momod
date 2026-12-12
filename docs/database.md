@@ -108,7 +108,8 @@ Data barang. Kolom stock dan avg_cost hanya diubah oleh kelas transaksi, tidak l
 | category_id | BIGINT UNSIGNED | NOT NULL, FK ke categories.id | Kategori barang |
 | unit | VARCHAR(20) | NOT NULL | Nama satuan terkecil dari tabel units, misalnya sak, batang, kg, meter |
 | stock | DECIMAL(12,2) | NOT NULL, DEFAULT 0 | Stok saat ini |
-| min_stock | DECIMAL(12,2) | NOT NULL, DEFAULT 0 | Batas stok menipis |
+| min_stock | DECIMAL(12,2) | NOT NULL, DEFAULT 0 | Batas stok menipis, satu-satunya batas untuk status Aman/Menipis/Habis |
+| min_stock_mode | VARCHAR(10) | NOT NULL, DEFAULT manual | Isi: manual (min_stock diisi master) atau auto (min_stock dihitung ReorderPointCalculator dari riwayat penjualan) |
 | buy_price | DECIMAL(15,2) | NOT NULL, DEFAULT 0 | Harga beli terakhir (BR-12) |
 | avg_cost | DECIMAL(15,2) | NOT NULL, DEFAULT 0 | HPP rata-rata tertimbang (BR-14) |
 | sell_price | DECIMAL(15,2) | NOT NULL | Harga jual, minimal sama dengan buy_price |
@@ -296,6 +297,8 @@ Identitas toko yang tampil di sidebar, halaman login, struk penjualan, dan kop P
 | address | VARCHAR(255) | NULL | Alamat; kosong berarti tidak ditampilkan |
 | phone | VARCHAR(30) | NULL | Telepon; kosong berarti tidak ditampilkan |
 | receipt_footer | VARCHAR(150) | NULL | Kalimat penutup di bawah struk |
+| lead_time_days | SMALLINT UNSIGNED | NOT NULL, DEFAULT 3 | Lama tunggu barang dari supplier (hari), 1 sampai 90. Untuk stok minimum otomatis |
+| safety_days | SMALLINT UNSIGNED | NOT NULL, DEFAULT 2 | Stok pengaman (hari), 0 sampai 60. Untuk stok minimum otomatis |
 | created_at, updated_at | TIMESTAMP | NULL | Diisi otomatis oleh Laravel |
 
-Dibaca lewat StoreSetting::current(). Selama tabel masih kosong, dipakai nilai awal dari config/store.php (STORE_NAME, STORE_ADDRESS, STORE_PHONE, STORE_RECEIPT_FOOTER di .env). Baris pertama baru dibuat saat master menyimpan form.
+Dibaca lewat StoreSetting::current(). Selama tabel masih kosong, dipakai nilai awal dari config/store.php (STORE_NAME, STORE_ADDRESS, STORE_PHONE, STORE_RECEIPT_FOOTER, STORE_LEAD_TIME_DAYS, STORE_SAFETY_DAYS di .env). Baris pertama baru dibuat saat master menyimpan form.
