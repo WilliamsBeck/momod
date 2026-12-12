@@ -27,6 +27,36 @@ Pengguna lain dibuat master lewat Pengaturan > Pengguna. Username 3 sampai 30 hu
 
 Nama toko, alamat, telepon, dan penutup struk diubah master lewat **Pengaturan > Identitas Toko**. Sebelum pernah disimpan, nilai awal diambil dari `STORE_NAME`, `STORE_ADDRESS`, `STORE_PHONE`, dan `STORE_RECEIPT_FOOTER` di `.env`.
 
+## Stok minimum otomatis
+
+Setiap barang punya stok minimum (`items.min_stock`). Angka ini yang menentukan status Aman, Menipis, atau Habis di semua halaman. Di halaman **Stok Barang**, master memilih mode per barang:
+
+- **Manual**: angka diisi sendiri.
+- **Otomatis**: angka dihitung dari riwayat penjualan.
+
+Rumus mode Otomatis:
+
+```
+stok minimum = dibulatkan ke atas( rata-rata terjual per hari × (lama tunggu + stok pengaman) )
+```
+
+- Rata-rata terjual per hari = jumlah terjual 30 hari terakhir dibagi 30. Kalau barang baru dijual kurang dari 30 hari, pembaginya jumlah hari sejak penjualan pertama.
+- Lama tunggu barang dari supplier dan stok pengaman (dalam hari) diatur di **Pengaturan > Identitas Toko**. Nilai awalnya `STORE_LEAD_TIME_DAYS=3` dan `STORE_SAFETY_DAYS=2` di `.env`.
+- Kalau barang belum pernah terjual, atau penjualan pertamanya kurang dari 14 hari lalu, datanya dianggap belum cukup dan angka manual terakhir tetap dipakai.
+- Contoh: terjual 240 sak dalam 30 hari = 8 sak/hari. Dengan lama tunggu 3 dan pengaman 2: 8 × (3 + 2) = 40 sak.
+
+Barang mode Otomatis dihitung ulang:
+
+- setiap hari pukul 00.30 oleh perintah `php artisan stock:reorder-points` (jadwal hanya berjalan kalau `php artisan schedule:work` aktif, atau cron menjalankan `php artisan schedule:run` setiap menit),
+- saat master menekan **Hitung ulang stok minimum** di halaman Stok Barang,
+- setelah master menyimpan Identitas Toko.
+
+Perintah bisa juga dijalankan langsung:
+
+```
+php artisan stock:reorder-points
+```
+
 ---
 
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>

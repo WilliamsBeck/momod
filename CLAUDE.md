@@ -37,6 +37,7 @@ Jangan pakai (terlalu advance untuk mata kuliah ini):
 - Stok tidak boleh negatif. Transaksi yang tersimpan tidak bisa diedit atau dihapus, kecuali hapus pembelian (khusus master), refund penjualan (khusus master, konfirmasi password sendiri), hapus penyesuaian (khusus master), dan hapus stock opname (khusus master; draft langsung dihapus). Semuanya lewat StockReversal, yang mencatat kartu stok dengan type void ("Pembatalan") dan kode BATAL-<kode dokumen>.
 - BR-19 (kunci periode setelah stock opname): transaksi bertanggal sebelum atau sama dengan finalisasi stock opname terakhir tidak bisa dibuat, dihapus, atau di-refund. Koreksinya lewat penyesuaian stok bertanggal hari ini. Cek lewat app/Support/PeriodLock (lockedUntil, isLocked, ensureOpen). Stock opname final hanya bisa dihapus kalau itu opname terakhir dan barangnya belum ada mutasi sesudahnya (StockOpname::canBeDeleted()).
 - HPP memakai rata-rata tertimbang (HppCalculator::newAverage), hanya berubah saat pembelian.
+- Stok minimum: items.min_stock satu-satunya batas untuk status Aman/Menipis/Habis, dashboard, dan laporan. items.min_stock_mode = manual (angka diisi master) atau auto. Mode auto mengisi min_stock lewat app/Services/ReorderPointCalculator: ceil(rata-rata terjual per hari × (lama tunggu + hari pengaman)). Rata-rata dari penjualan 30 hari terakhir (pembagi = hari sejak penjualan pertama kalau kurang dari 30). Barang yang belum pernah terjual atau penjualan pertamanya kurang dari 14 hari lalu tidak diubah. Lama tunggu dan hari pengaman diatur di Identitas Toko (store_settings). Dihitung ulang setiap hari oleh php artisan stock:reorder-points, lewat tombol "Hitung ulang stok minimum", dan setelah Identitas Toko disimpan.
 - Setiap baris transaksi menyimpan harga dan cost_price saat itu.
 - Jumlah dan stok bertipe decimal 2 angka di belakang koma. Uang decimal(15,2).
 - Kode dokumen dibuat sistem: BRG-0001, PB-/PJ-/PY-/SO-YYYYMMDD-001 lewat CodeGenerator.
@@ -52,7 +53,7 @@ Jangan pakai (terlalu advance untuk mata kuliah ini):
 | POS dan riwayat penjualan | Ya | Ya |
 | Refund penjualan | Ya, konfirmasi dengan password sendiri | Tidak (route role:master, 403) |
 | Pembelian | Buat dan hapus | Buat saja |
-| Stok Barang, Kartu Stok | Ya, termasuk ubah stok minimum | Ya, stok minimum hanya dilihat |
+| Stok Barang, Kartu Stok | Ya, termasuk ubah stok minimum, mode Manual/Otomatis, dan hitung ulang | Ya, stok minimum dan mode hanya dilihat |
 | Penyesuaian Stok | Buat dan hapus | Buat saja |
 | Stock Opname | Buat, isi, finalisasi, hapus | Buat dan isi jumlah fisik |
 | Laporan penjualan dan pembelian | Ya | Ya |
@@ -75,7 +76,7 @@ Kode lengkapnya ada di `docs/oop.md` (salinan Panduan Teknis bagian 4). Baca fil
 - Turunan: PurchaseTransaction, OpnameTransaction (Lead), SaleTransaction (Dev A), AdjustmentTransaction (Dev B)
 - StockTransactionFactory::make($type, $user, $data)
 - StockReversal::run($user, $code, $changes): membatalkan pengaruh transaksi ke stok (lihat docs/oop.md bagian 4.5)
-- app/Support/CodeGenerator, app/Support/PeriodLock (BR-19, lihat docs/oop.md bagian 4.6), app/Services/HppCalculator
+- app/Support/CodeGenerator, app/Support/PeriodLock (BR-19, lihat docs/oop.md bagian 4.6), app/Services/HppCalculator, app/Services/ReorderPointCalculator (stok minimum otomatis)
 - app/Exceptions: InsufficientStockException, InvalidOpnameException
 Kelas turunan baru cukup meng-override method abstract. Jangan menyalin ulang logika process().
 
@@ -84,11 +85,11 @@ Kelas turunan baru cukup meng-override method abstract. Jangan menyalin ulang lo
 - Semua informasi stok tampil di modul Stok: Stok Barang (/stocks), Kartu Stok (/stock-cards), Penyesuaian Stok, Stock Opname.
 - Alasan Penyesuaian tidak punya menu sendiri. Dikelola dari tombol "Kelola Alasan" di halaman Penyesuaian Stok (url /adjustment-reasons), dan menu Penyesuaian Stok tetap aktif saat halaman itu dibuka.
 - Satuan juga tidak punya menu sendiri. Dikelola master dari tombol "Kelola Satuan" di halaman Barang (url /units), dan menu Barang tetap aktif saat halaman itu dibuka.
-- Kolom items.stock dan items.avg_cost tetap ada di database dan hanya diubah oleh kelas transaksi.
+- Kolom items.stock dan items.avg_cost tetap ada di database dan hanya diubah oleh kelas transaksi. items.min_stock dan items.min_stock_mode diubah master di halaman Stok Barang atau oleh ReorderPointCalculator.
 
 ## Pemilik file
 Hanya ubah file milik sendiri. Kalau perlu perubahan di file orang lain, minta pemiliknya.
-- Lead (Williams): app/Contracts (kecuali PaymentMethodInterface), app/Services/Stock (kecuali Adjustment dan Sale), app/Support, app/Exceptions, HppCalculator, RoleMiddleware, database/migrations, app/Models, database/seeders (data dasar), database/data, layouts, components (kecuali transaction-lines, search, sort-link), auth, categories, items, units (Kelola Satuan), store-settings (Identitas Toko), purchases, opnames, users, ReportController dan views reports (menu laporan dan template PDF), laporan stok dan opname, routes/web.php
+- Lead (Williams): app/Contracts (kecuali PaymentMethodInterface), app/Services/Stock (kecuali Adjustment dan Sale), app/Support, app/Exceptions, HppCalculator, ReorderPointCalculator, app/Console/Commands, RoleMiddleware, database/migrations, app/Models, database/seeders (data dasar), database/data, layouts, components (kecuali transaction-lines, search, sort-link), auth, categories, items, units (Kelola Satuan), store-settings (Identitas Toko), purchases, opnames, users, ReportController dan views reports (menu laporan dan template PDF), laporan stok dan opname, routes/web.php
 - Dev A (Gilbert): SaleTransaction, PaymentMethodInterface, app/Services/Payment, LowStockNotifier, LowStockAlert, DummyTransactionSeeder, views pos, notifications, stocks (Stok Barang), stock-cards (Kartu Stok), StockController, StockCardController, laporan laba kotor dan kerugian
 - Dev B (Ruben): AdjustmentTransaction, app/Services/Export, DashboardService, components transaction-lines, search, dan sort-link, views suppliers, sales (riwayat dan struk), adjustments, adjustment-reasons, dashboard, cetak nota, laporan penjualan dan pembelian
 - File route: routes/master.php (Data Master), routes/transaksi.php (pembelian, POS, riwayat penjualan dan struk), routes/stok.php (stok barang, kartu stok, penyesuaian, opname), routes/laporan.php (semua laporan; penjualan, pembelian, dan stok untuk semua user, laba kotor, kerugian, dan hasil opname khusus master; nama route laporan lihat ReportController). Setiap orang hanya menambah route modulnya sendiri di blok yang diberi komentar nama pemilik.
@@ -105,6 +106,7 @@ Hanya ubah file milik sendiri. Kalau perlu perubahan di file orang lain, minta p
 - php artisan serve
 - php artisan migrate:fresh --seed
 - php artisan test
+- php artisan stock:reorder-points (hitung ulang stok minimum mode otomatis; terjadwal harian 00.30, aktif kalau php artisan schedule:work berjalan)
 - git checkout <nama-kamu> lalu git pull origin main (setiap mulai kerja, supaya dapat kode terbaru tim)
 - git push origin <nama-kamu>, lalu buka Pull Request ke main di GitHub
 
