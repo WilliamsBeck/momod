@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
             UnitSeeder::class,               // satuan harus ada sebelum barang
             ItemSeeder::class,
             DummyTransactionSeeder::class,   // transaksi contoh 30 hari terakhir, butuh user, supplier, dan barang
+            FeatureDemoSeeder::class,        // contoh stok minimum otomatis dan notifikasi, butuh riwayat penjualan
         ]);
     }
 }

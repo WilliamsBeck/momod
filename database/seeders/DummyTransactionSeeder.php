@@ -39,8 +39,13 @@ class DummyTransactionSeeder extends Seeder
         // 30 hari lalu: isi stok semua barang
         $this->purchaseAllItems();
 
-        // 14 hari lalu sampai kemarin: penjualan harian, ditambah penyesuaian dan opname di hari tertentu
-        for ($daysAgo = 14; $daysAgo >= 1; $daysAgo--) {
+        // 29 hari lalu sampai kemarin: penjualan harian, ditambah pembelian ulang, penyesuaian, dan opname di hari tertentu.
+        // Riwayat hampir 30 hari ini dipakai juga oleh stok minimum otomatis (referensi 7, 15, atau 30 hari).
+        for ($daysAgo = 29; $daysAgo >= 1; $daysAgo--) {
+            if ($daysAgo === 15) {
+                $this->restockLowItems($daysAgo);
+            }
+
             $this->dailySales($daysAgo);
 
             if ($daysAgo === 10) {
@@ -91,10 +96,37 @@ class DummyTransactionSeeder extends Seeder
         }
     }
 
-    // 3 s.d. 8 penjualan, masing-masing 1 s.d. 4 barang dengan jumlah kecil
+    // Pembelian ulang di pertengahan bulan: barang yang stoknya menipis atau habis dibeli lagi.
+    // Notifikasi stok menipis barang-barang itu otomatis ditandai dibaca (stok aman lagi).
+    private function restockLowItems(int $daysAgo): void
+    {
+        $groups = Item::with('suppliers')->whereColumn('stock', '<=', 'min_stock')->orderBy('id')->get()
+            ->groupBy(fn ($item) => $item->suppliers->first()->id);
+
+        $hour = 8;
+        foreach ($groups as $supplierId => $items) {
+            $this->at($daysAgo, sprintf('%02d:00', $hour++));
+
+            $lines = $items->map(fn ($item) => [
+                'item_id' => $item->id,
+                'quantity' => (int) $item->min_stock + mt_rand(20, 60),   // cukup sampai di atas stok minimum
+                'price' => $item->buy_price,
+            ])->values()->all();
+
+            StockTransactionFactory::make('purchase', $this->master, [
+                'supplier_id' => $supplierId,
+                'lines' => $lines,
+                'supplier_invoice' => 'INV-' . mt_rand(10000, 99999),
+                'note' => 'Pembelian ulang barang menipis',
+            ])->process();
+        }
+    }
+
+    // 3 s.d. 8 penjualan per hari, masing-masing 1 s.d. 4 barang dengan jumlah kecil.
+    // Seminggu terakhir lebih ramai (6 s.d. 10 penjualan), supaya referensi 7 hari dan 30 hari memberi hasil berbeda.
     private function dailySales(int $daysAgo): void
     {
-        $count = mt_rand(3, 8);
+        $count = $daysAgo <= 7 ? mt_rand(6, 10) : mt_rand(3, 8);
         $minutes = 8 * 60;   // mulai jam 08.00
 
         for ($i = 0; $i < $count; $i++) {
