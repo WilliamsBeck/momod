@@ -44,9 +44,7 @@
                             <td class="text-end">{{ $supplier->purchases_count }}</td>
                             <td><x-status-badge :status="$supplier->is_active ? 'active' : 'inactive'" /></td>
                             <td class="text-end">
-                                <x-row-actions :show="route('suppliers.show', $supplier)" :edit="route('suppliers.edit', $supplier)" :delete="route('suppliers.destroy', $supplier)">
-                                    <x-toggle-active-button :action="route('suppliers.toggle-active', $supplier)" :active="$supplier->is_active" :name="$supplier->name" />
-                                </x-row-actions>
+                                <x-row-actions :show="route('suppliers.show', $supplier)" :edit="route('suppliers.edit', $supplier)" />
                             </td>
                         </tr>
                     @empty

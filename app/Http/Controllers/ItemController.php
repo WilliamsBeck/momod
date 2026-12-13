@@ -115,6 +115,17 @@ class ItemController extends Controller
     {
         $data = $request->validate($this->rules($item), $this->messages());
 
+        // Saklar Aktif di form ubah. Kalau tidak terkirim, nilai lama dipakai.
+        $isActive = $request->boolean('is_active', $item->is_active);
+
+        // Barang yang masih punya stok tidak boleh dinonaktifkan, supaya stoknya tidak "tersembunyi"
+        if ($item->is_active && ! $isActive && $item->stock != 0) {
+            return back()->withInput()->withErrors([
+                'is_active' => 'Barang masih punya stok ' . Format::qty($item->stock, $item->unit)
+                    . '. Habiskan atau sesuaikan stoknya dulu sebelum dinonaktifkan.',
+            ]);
+        }
+
         // Kalau tidak ada gambar baru, tetap pakai gambar lama
         $imagePath = $item->image_path;
         if ($request->hasFile('image')) {
@@ -135,10 +146,12 @@ class ItemController extends Controller
             'buy_price' => $data['buy_price'],
             'sell_price' => $data['sell_price'],
             'image_path' => $imagePath,
+            'is_active' => $isActive,
         ]);
 
-        // Stok minimum diubah dari form barang: cek ulang notifikasi stok menipis
-        if ($item->wasChanged('min_stock')) {
+        // Stok minimum atau status aktif berubah: cek ulang notifikasi stok menipis
+        // (barang nonaktif tidak dikirimi notifikasi, yang belum dibaca ditandai dibaca)
+        if ($item->wasChanged('min_stock') || $item->wasChanged('is_active')) {
             LowStockNotifier::check($item);
         }
 
@@ -165,25 +178,6 @@ class ItemController extends Controller
         $item->delete();
 
         return redirect()->route('items.index')->with('success', 'Barang berhasil dihapus.');
-    }
-
-    // Nonaktifkan atau aktifkan lagi. Barang nonaktif tidak muncul di POS, pembelian, penyesuaian, dan opname baru.
-    public function toggleActive(Item $item)
-    {
-        // Barang yang masih punya stok tidak boleh dinonaktifkan, supaya stoknya tidak "tersembunyi"
-        if ($item->is_active && $item->stock != 0) {
-            return back()->with('error', 'Barang masih punya stok ' . Format::qty($item->stock, $item->unit)
-                . '. Habiskan atau sesuaikan stoknya dulu sebelum dinonaktifkan.');
-        }
-
-        $item->update(['is_active' => ! $item->is_active]);
-
-        // Barang nonaktif tidak dikirimi notifikasi stok menipis; yang belum dibaca ditandai dibaca
-        LowStockNotifier::check($item);
-
-        $status = $item->is_active ? 'diaktifkan' : 'dinonaktifkan';
-
-        return back()->with('success', "Barang {$item->name} berhasil {$status}.");
     }
 
     // Aturan validasi yang sama untuk store dan update.

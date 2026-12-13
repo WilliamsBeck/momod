@@ -40,9 +40,7 @@
                             <td class="text-end">{{ $category->items_count }}</td>
                             <td><x-status-badge :status="$category->is_active ? 'active' : 'inactive'" /></td>
                             <td class="text-end">
-                                <x-row-actions :show="route('categories.show', $category)" :edit="route('categories.edit', $category)" :delete="route('categories.destroy', $category)">
-                                    <x-toggle-active-button :action="route('categories.toggle-active', $category)" :active="$category->is_active" :name="$category->name" />
-                                </x-row-actions>
+                                <x-row-actions :show="route('categories.show', $category)" :edit="route('categories.edit', $category)" />
                             </td>
                         </tr>
                     @empty

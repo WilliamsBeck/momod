@@ -61,11 +61,13 @@ class UnitController extends Controller
         ]);
 
         // Dua tabel berubah bersama, jadi dibungkus transaksi database: berhasil semua atau batal semua
-        DB::transaction(function () use ($unit, $data) {
+        DB::transaction(function () use ($request, $unit, $data) {
             Item::where('unit', $unit->name)->update(['unit' => $data['name']]);
 
             $unit->update([
                 'name' => $data['name'],
+                // Saklar Aktif di form ubah. Kalau tidak terkirim, nilai lama dipakai.
+                'is_active' => $request->boolean('is_active', $unit->is_active),
             ]);
         });
 
@@ -82,15 +84,5 @@ class UnitController extends Controller
         $unit->delete();
 
         return redirect()->route('units.index')->with('success', 'Satuan berhasil dihapus.');
-    }
-
-    // Nonaktifkan atau aktifkan lagi. Satuan nonaktif tidak muncul di pilihan form barang.
-    public function toggleActive(Unit $unit)
-    {
-        $unit->update(['is_active' => ! $unit->is_active]);
-
-        $status = $unit->is_active ? 'diaktifkan' : 'dinonaktifkan';
-
-        return back()->with('success', "Satuan {$unit->name} berhasil {$status}.");
     }
 }

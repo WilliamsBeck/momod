@@ -58,7 +58,11 @@ class SupplierController extends Controller
 
     public function update(Request $request, Supplier $supplier)
     {
-        $supplier->update($this->validated($request));
+        $data = $this->validated($request);
+        // Saklar Aktif di form ubah. Kalau tidak terkirim, nilai lama dipakai.
+        $data['is_active'] = $request->boolean('is_active', $supplier->is_active);
+
+        $supplier->update($data);
 
         return redirect()->route('suppliers.index')
             ->with('success', 'Data supplier berhasil diperbarui.');
@@ -75,16 +79,6 @@ class SupplierController extends Controller
 
         return redirect()->route('suppliers.index')
             ->with('success', 'Supplier berhasil dihapus.');
-    }
-
-    // Nonaktifkan atau aktifkan lagi. Supplier nonaktif tidak muncul di pilihan form pembelian dan barang.
-    public function toggleActive(Supplier $supplier)
-    {
-        $supplier->update(['is_active' => ! $supplier->is_active]);
-
-        $status = $supplier->is_active ? 'diaktifkan' : 'dinonaktifkan';
-
-        return back()->with('success', "Supplier {$supplier->name} berhasil {$status}.");
     }
 
     // Aturan validasi dipakai bersama oleh store() dan update()

@@ -43,9 +43,7 @@
                             <td class="text-end">{{ $unit->items_count }}</td>
                             <td><x-status-badge :status="$unit->is_active ? 'active' : 'inactive'" /></td>
                             <td class="text-end">
-                                <x-row-actions :edit="route('units.edit', $unit)" :delete="route('units.destroy', $unit)">
-                                    <x-toggle-active-button :action="route('units.toggle-active', $unit)" :active="$unit->is_active" :name="$unit->name" />
-                                </x-row-actions>
+                                <x-row-actions :edit="route('units.edit', $unit)" />
                             </td>
                         </tr>
                     @empty

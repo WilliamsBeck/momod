@@ -47,13 +47,7 @@
                             <td><x-status-badge :status="$user->role" :label="ucfirst($user->role)" /></td>
                             <td><x-status-badge :status="$user->is_active ? 'active' : 'inactive'" /></td>
                             <td class="text-end">
-                                {{-- Akun sendiri tidak bisa dihapus --}}
-                                <x-row-actions :edit="route('users.edit', $user)" :delete="$user->id !== auth()->id() ? route('users.destroy', $user) : null">
-                                    {{-- Akun sendiri tidak bisa dinonaktifkan --}}
-                                    @if ($user->id !== auth()->id())
-                                        <x-toggle-active-button :action="route('users.toggle-active', $user)" :active="$user->is_active" :name="$user->name" />
-                                    @endif
-                                </x-row-actions>
+                                <x-row-actions :edit="route('users.edit', $user)" />
                             </td>
                         </tr>
                     @empty

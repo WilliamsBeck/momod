@@ -72,6 +72,8 @@ class CategoryController extends Controller
         $category->update([
             'name' => $data['name'],
             'description' => $data['description'] ?? null,
+            // Saklar Aktif di form ubah. Kalau tidak terkirim, nilai lama dipakai.
+            'is_active' => $request->boolean('is_active', $category->is_active),
         ]);
 
         return redirect()->route('categories.index')->with('success', 'Kategori berhasil diperbarui.');
@@ -87,15 +89,5 @@ class CategoryController extends Controller
         $category->delete();
 
         return redirect()->route('categories.index')->with('success', 'Kategori berhasil dihapus.');
-    }
-
-    // Nonaktifkan atau aktifkan lagi. Kategori nonaktif tidak muncul di pilihan form barang.
-    public function toggleActive(Category $category)
-    {
-        $category->update(['is_active' => ! $category->is_active]);
-
-        $status = $category->is_active ? 'diaktifkan' : 'dinonaktifkan';
-
-        return back()->with('success', "Kategori {$category->name} berhasil {$status}.");
     }
 }
