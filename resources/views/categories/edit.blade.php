@@ -18,6 +18,6 @@
         </div>
     </form>
 
-    {{-- Form hapus di luar form ubah; tombolnya ada di x-form-actions --}}
+    {{-- Form hapus harus di luar form ubah (form tidak boleh nested) --}}
     <x-delete-form :action="route('categories.destroy', $category)" message="Hapus kategori ini?" />
 @endsection

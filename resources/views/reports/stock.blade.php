@@ -5,7 +5,7 @@
 @section('content')
     <x-page-header title="Laporan Stok" :subtitle="$period">
         <a href="{{ route('reports.index') }}" class="btn btn-outline-secondary">Kembali</a>
-        {{-- Url yang sama dengan filter yang sedang dipakai, ditambah export=pdf --}}
+        {{-- Link PDF ikut filter yang sedang aktif --}}
         <a href="{{ route('reports.stock', array_merge(request()->query(), ['export' => 'pdf'])) }}" class="btn btn-primary">
             <i class="bi bi-file-earmark-pdf me-1"></i>Unduh PDF
         </a>
@@ -34,7 +34,7 @@
     </div>
 
     @php
-        // Admin melihat posisi stok saja, tanpa HPP dan nilai Rupiah
+        // admin tanpa HPP & Rupiah
         $isMaster = auth()->user()->isMaster();
         $columns = $isMaster ? 6 : 4;
     @endphp

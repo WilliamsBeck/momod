@@ -30,7 +30,7 @@ class StockAdjustmentItem extends Model
         return $this->belongsTo(Item::class);
     }
 
-    // Alasan baris ini. Arah stok (in/out) diambil dari alasan.
+    // arah stok (in/out) ikut alasannya
     public function adjustmentReason(): BelongsTo
     {
         return $this->belongsTo(AdjustmentReason::class);

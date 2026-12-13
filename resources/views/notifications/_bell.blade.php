@@ -1,5 +1,5 @@
-{{-- Lonceng notifikasi stok menipis di topbar (dipanggil layouts/app lewat @includeIf). --}}
-{{-- Isi dropdown diambil JavaScript dari route notifications.unread setiap 10 detik. --}}
+{{-- Lonceng notifikasi di topbar --}}
+{{-- isinya diambil dari notifications.unread tiap 10 detik --}}
 @auth
     @php($unreadCount = auth()->user()->unreadNotifications()->count())
 
@@ -27,7 +27,7 @@
         </div>
     </div>
 
-    {{-- Contoh satu baris notifikasi. JavaScript menyalinnya lalu mengisi pesan, ikon, dan waktunya. --}}
+    {{-- template satu notifikasi, diisi JS --}}
     <template id="notif-item-template">
         <form method="POST" class="border-bottom" data-no-lock>
             @csrf
@@ -41,12 +41,12 @@
         </form>
     </template>
 
-    {{-- Tempat toast notifikasi baru, pojok kanan bawah --}}
+    {{-- toast di kanan bawah --}}
     <div class="toast-container position-fixed bottom-0 end-0 p-3" id="notif-toasts"></div>
 
     @push('scripts')
         <script>
-            // Polling notifikasi stok menipis: tanya server setiap 10 detik (tanpa library tambahan).
+            // Polling ke server tiap 10 detik
             (function () {
                 const bell = document.getElementById('notif-bell');
                 const badge = document.getElementById('notif-count');
@@ -54,11 +54,11 @@
                 const template = document.getElementById('notif-item-template');
                 const toasts = document.getElementById('notif-toasts');
 
-                // Id notifikasi yang sudah pernah tampil disimpan di browser,
-                // supaya toast tidak muncul lagi saat pindah halaman.
+                // simpan id yang sudah pernah tampil,
+                // biar toast tidak muncul lagi tiap pindah halaman
                 const storageKey = 'momod-notif-shown';
                 let shown = JSON.parse(localStorage.getItem(storageKey) || 'null');
-                let firstVisit = shown === null;   // pertama kali dibuka: notifikasi lama tidak dijadikan toast
+                let firstVisit = shown === null;   // pertama buka: notif lama tidak jadi toast
                 shown = shown || [];
 
                 const icons = {
@@ -108,14 +108,14 @@
                         toast.addEventListener('hidden.bs.toast', () => toast.remove());
                     });
 
-                    // Cukup simpan 50 id terakhir
+                    // simpan 50 terakhir saja
                     shown = shown.slice(-50);
                     localStorage.setItem(storageKey, JSON.stringify(shown));
                     firstVisit = false;
                 }
 
                 function poll() {
-                    // Lewati kalau tab sedang tidak dibuka
+                    // skip kalau tab tidak aktif
                     if (document.hidden) {
                         return;
                     }
@@ -126,12 +126,12 @@
                             render(data);
                             showToasts(data.items);
                         })
-                        .catch(() => {});   // misalnya sesi login habis: diam saja
+                        .catch(() => {});   // misal sesi habis, diamkan
                 }
 
                 poll();
                 setInterval(poll, 10000);
-                // Begitu tab dibuka lagi, langsung ambil yang terbaru
+                // tab aktif lagi, langsung ambil
                 document.addEventListener('visibilitychange', poll);
             })();
         </script>

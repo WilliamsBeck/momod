@@ -1,4 +1,4 @@
-{{-- Tombol hapus dengan modal konfirmasi (x-confirm-modal). --}}
+{{-- Tombol hapus + modal konfirmasi --}}
 {{-- Di tabel (ikon kecil): <x-delete-button :action="route('categories.destroy', $category)" label="" /> --}}
 {{-- Di judul halaman, sejajar tombol Kembali: <x-delete-button ... :small="false" /> --}}
 @props(['action', 'label' => 'Hapus', 'small' => true, 'message' => 'Hapus data ini?'])

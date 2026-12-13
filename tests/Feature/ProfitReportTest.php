@@ -11,7 +11,7 @@ use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 // Menguji Laporan Laba Kotor: akses role, perhitungan per barang,
-// ringkasan diskon, filter tanggal, dan unduhan PDF.
+// ringkasan diskon, filter tanggal, dan unduhan PDF
 class ProfitReportTest extends TestCase
 {
     use RefreshDatabase;
@@ -20,7 +20,7 @@ class ProfitReportTest extends TestCase
     {
         parent::setUp();
 
-        // Waktu dikunci supaya "hari ini" dan "bulan ini" tidak berubah saat tes berjalan.
+        // Waktu dikunci supaya "hari ini" dan "bulan ini" tidak berubah saat tes berjalan
         $this->travelTo(Carbon::parse('2026-05-15 10:00:00'));
     }
 
@@ -55,7 +55,7 @@ class ProfitReportTest extends TestCase
         ]);
     }
 
-    // Membuat satu nota penjualan lengkap dengan baris barangnya.
+    // Membuat satu nota penjualan lengkap dengan baris barangnya
     private function createSale(User $user, array $lines, float $discount = 0, $date = null): Sale
     {
         $subtotal = array_sum(array_map(fn ($line) => $line['quantity'] * $line['price'], $lines));
@@ -117,7 +117,7 @@ class ProfitReportTest extends TestCase
         $master = $this->createUser('master');
         $item = $this->createItem();
 
-        // Barang sama terjual di dua nota: total 3 unit.
+        // Barang sama terjual di dua nota: total 3 unit
         $this->createSale($master, [['item_id' => $item->id, 'quantity' => 2, 'price' => 70000, 'cost_price' => 50000]]);
         $this->createSale($master, [['item_id' => $item->id, 'quantity' => 1, 'price' => 70000, 'cost_price' => 50000]]);
 
@@ -155,14 +155,14 @@ class ProfitReportTest extends TestCase
         $master = $this->createUser('master');
         $item = $this->createItem();
 
-        // Jam 23.30 pada tanggal akhir harus tetap ikut (endOfDay).
+        // Jam 23.30 pada tanggal akhir harus tetap ikut (endOfDay)
         $this->createSale(
             $master,
             [['item_id' => $item->id, 'quantity' => 1, 'price' => 70000, 'cost_price' => 50000]],
             0,
             Carbon::parse('2026-05-10 23:30:00')
         );
-        // Sehari setelahnya tidak boleh ikut.
+        // Sehari setelahnya tidak boleh ikut
         $this->createSale(
             $master,
             [['item_id' => $item->id, 'quantity' => 4, 'price' => 70000, 'cost_price' => 50000]],
@@ -247,7 +247,7 @@ class ProfitReportTest extends TestCase
             $routes->getByName('reports.gross-profit')->getActionName()
         );
 
-        // Alias tetap menampilkan laporan yang sama, bukan halaman kosong.
+        // Alias tetap menampilkan laporan yang sama, bukan halaman kosong
         $this->actingAs($master)
             ->get('/reports/gross-profit')
             ->assertOk()

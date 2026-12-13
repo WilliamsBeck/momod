@@ -8,7 +8,7 @@
         $user = auth()->user();
     @endphp
 
-    {{-- Sambutan tanpa latar, dengan tombol cepat ke POS --}}
+    {{-- sambutan + tombol ke POS --}}
     <section class="welcome-banner">
         <div>
             <h1 class="welcome-title">Selamat datang, {{ $user->name }}!</h1>
@@ -19,9 +19,8 @@
         </div>
     </section>
 
-    {{-- Kartu angka. Angka keuangan khusus master. --}}
+    {{-- kartu angka (keuangan khusus master) --}}
     @if ($isMaster)
-        {{-- Omzet paling lebar di layar kecil, lalu 3 + 2 kartu --}}
         <div class="row g-3 dashboard-section">
             <x-stat-card icon="cash-stack" tone="blue" label="Omzet hari ini" primary col="col-12 col-lg-4"
                          :value="Format::rupiah($todayRevenue)"
@@ -62,9 +61,9 @@
     @endif
 
     <div class="row g-3">
-        {{-- Kolom kiri (lebar): grafik dan barang menipis --}}
+        {{-- kolom kiri --}}
         <div class="col-xl-8 d-flex flex-column gap-3">
-            {{-- Grafik omzet dan laba kotor 30 hari. Angka keuangan, jadi khusus master. --}}
+            {{-- grafik 30 hari, khusus master --}}
             @if ($isMaster)
                 <div class="card">
                     <div class="card-header chart-header">
@@ -82,7 +81,7 @@
                 </div>
             @endif
 
-            {{-- 5 barang menipis, menaut ke kartu stok. flex-grow-1 supaya bawahnya sejajar dengan kolom kanan. --}}
+            {{-- 5 barang menipis (link ke kartu stok) --}}
             <div class="card flex-grow-1">
                 <div class="card-header card-header-icon"><i class="bi bi-exclamation-triangle"></i>5 barang menipis</div>
                 <div class="table-responsive">
@@ -121,7 +120,7 @@
             </div>
         </div>
 
-        {{-- Kolom kanan (sempit): perlu perhatian dan barang terlaris --}}
+        {{-- kolom kanan --}}
         <div class="col-xl-4 d-flex flex-column gap-3">
             <div class="attention-card">
                 <div class="attention-head">
@@ -144,7 +143,6 @@
                 </a>
             </div>
 
-            {{-- flex-grow-1 supaya bawahnya sejajar dengan kolom kiri --}}
             <div class="card flex-grow-1">
                 <div class="card-header card-header-icon"><i class="bi bi-trophy"></i>5 barang terlaris</div>
                 <div class="list-group list-group-flush activity-list">
@@ -183,18 +181,18 @@
 
                     const days = @json($salesChart);
 
-                    // Omzet memakai aksen biru di public/css/app.css, laba kotor hijau seperti kartu laba
+                    // omzet biru, laba hijau
                     const styles = getComputedStyle(document.documentElement);
                     const accentRgb = styles.getPropertyValue('--bs-primary-rgb').trim() || '47, 91, 211';
                     const profitColor = '#1e8a4c';
 
                     const rupiah = value => 'Rp ' + Number(value).toLocaleString('id-ID', { maximumFractionDigits: 0 });
-                    // Sumbu kiri dibuat ringkas: Rp 1,2 jt
+                    // sumbu Y: Rp 1,2 jt
                     const shortRupiah = value => 'Rp ' + new Intl.NumberFormat('id-ID', { notation: 'compact', maximumFractionDigits: 1 }).format(value);
-                    // Di layar sempit label tanggal dikurangi supaya tidak menumpuk
+                    // layar kecil: label tanggal dikurangi
                     const tickLimit = width => width < 576 ? 6 : 10;
 
-                    // Area lembut di bawah garis omzet: biru memudar ke bawah
+                    // gradien di bawah garis omzet
                     const area = canvas.getContext('2d').createLinearGradient(0, 0, 0, 300);
                     area.addColorStop(0, `rgba(${accentRgb}, 0.18)`);
                     area.addColorStop(1, `rgba(${accentRgb}, 0)`);
@@ -246,7 +244,7 @@
                                 },
                             },
                             plugins: {
-                                // Legenda sudah ada di kepala kartu (kanan atas)
+                                // legenda sudah di header kartu
                                 legend: { display: false },
                                 tooltip: {
                                     backgroundColor: `rgb(${accentRgb})`,

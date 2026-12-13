@@ -10,7 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
-// Menguji halaman Dashboard: akses per role, angka yang tampil, grafik, dan tabel.
+// Menguji halaman Dashboard: akses per role, angka yang tampil, grafik, dan tabel
 class DashboardPageTest extends TestCase
 {
     use RefreshDatabase;
@@ -89,7 +89,7 @@ class DashboardPageTest extends TestCase
         $response->assertSee('Barang menipis');
         $response->assertSee('Nota penjualan hari ini');
 
-        // Angka keuangan tidak boleh tampil untuk admin.
+        // Angka keuangan tidak boleh tampil untuk admin
         $response->assertDontSee('Omzet hari ini');
         $response->assertDontSee('Nilai stok');
         $response->assertDontSee('Kerugian bulan ini');

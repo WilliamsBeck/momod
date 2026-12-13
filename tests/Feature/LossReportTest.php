@@ -12,7 +12,7 @@ use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 // Menguji Laporan Kerugian: hanya alasan is_loss, filter tanggal penyesuaian,
-// agregasi per alasan dan per barang, grand total, serta unduhan PDF.
+// agregasi per alasan dan per barang, grand total, serta unduhan PDF
 class LossReportTest extends TestCase
 {
     use RefreshDatabase;
@@ -64,7 +64,7 @@ class LossReportTest extends TestCase
         ]);
     }
 
-    // Membuat satu dokumen penyesuaian stok beserta baris barangnya.
+    // Membuat satu dokumen penyesuaian stok beserta baris barangnya
     private function createAdjustment(User $user, AdjustmentReason $reason, array $lines, $date = null): StockAdjustment
     {
         $adjustment = StockAdjustment::create([
@@ -136,12 +136,12 @@ class LossReportTest extends TestCase
         $itemB = $this->createItem();
         $reason = $this->createReason('Rusak', true);
 
-        // Dokumen pertama berisi dua baris barang: tetap dihitung satu kejadian.
+        // Dokumen pertama berisi dua baris barang: tetap dihitung satu kejadian
         $this->createAdjustment($master, $reason, [
             ['item_id' => $itemA->id, 'quantity' => 2, 'cost_price' => 5000],
             ['item_id' => $itemB->id, 'quantity' => 1, 'cost_price' => 10000],
         ]);
-        // Dokumen kedua: kejadian kedua.
+        // Dokumen kedua: kejadian kedua
         $this->createAdjustment($master, $reason, [
             ['item_id' => $itemA->id, 'quantity' => 3, 'cost_price' => 5000],
         ]);
@@ -198,7 +198,7 @@ class LossReportTest extends TestCase
         $itemBaru = $this->createItem();
         $reason = $this->createReason('Rusak', true);
 
-        // Tanggal penyesuaian bulan lalu, baris dibuat sekarang: tidak boleh ikut.
+        // Tanggal penyesuaian bulan lalu, baris dibuat sekarang: tidak boleh ikut
         $this->createAdjustment(
             $master,
             $reason,
@@ -206,7 +206,7 @@ class LossReportTest extends TestCase
             Carbon::parse('2026-04-20 09:00:00')
         );
 
-        // Tanggal penyesuaian hari ini, tapi created_at diubah ke bulan lalu: tetap ikut.
+        // Tanggal penyesuaian hari ini, tapi created_at diubah ke bulan lalu: tetap ikut
         $baru = $this->createAdjustment(
             $master,
             $reason,

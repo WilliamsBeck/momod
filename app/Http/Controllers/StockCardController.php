@@ -7,17 +7,16 @@ use App\Models\StockMovement;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
-// Kartu stok satu barang: pergerakan masuk, keluar, saldo, dan petugas.
-// Halaman ini hanya membaca data.
+// Kartu stok satu barang: masuk, keluar, saldo, dan petugasnya
+// Read only
 class StockCardController extends Controller
 {
-    // Label tipe movement untuk tampilan.
     private const TYPE_LABELS = [
         'purchase' => 'Pembelian',
         'sale' => 'Penjualan',
         'adjustment' => 'Penyesuaian',
         'opname' => 'Stock Opname',
-        'void' => 'Pembatalan',   // hapus pembelian atau refund penjualan (StockReversal)
+        'void' => 'Pembatalan',   // hapus pembelian / refund (StockReversal)
     ];
 
     public function index(Request $request)
@@ -28,8 +27,8 @@ class StockCardController extends Controller
             'to' => 'nullable|date|after_or_equal:from',
         ]);
 
-        // Daftar barang untuk dropdown. Hanya kolom yang dipakai di tampilan.
-        // Semua barang tetap tampil (termasuk nonaktif), karena riwayatnya tetap perlu dilihat
+        // Dropdown barang
+        // Barang nonaktif tetap ada karena riwayatnya masih perlu dilihat
         $items = Item::orderBy('name')->get(['id', 'code', 'name', 'unit', 'is_active']);
 
         $item = isset($data['item_id'])
@@ -46,8 +45,8 @@ class StockCardController extends Controller
         $totalOut = 0.0;
 
         if ($item) {
-            // Saldo awal = stock_after movement terakhir sebelum tanggal mulai.
-            // Urutan created_at lalu id sama dengan posisi historis di halaman /stocks.
+            // Saldo awal = stock_after terakhir sebelum tanggal mulai
+            // Urut created_at lalu id, sama dengan halaman /stocks
             if ($from) {
                 $opening = (float) (StockMovement::where('item_id', $item->id)
                     ->where('created_at', '<', $from)
@@ -56,8 +55,8 @@ class StockCardController extends Controller
                     ->value('stock_after') ?? 0);
             }
 
-            // Saldo akhir = stock_after movement terakhir sampai akhir tanggal selesai.
-            // Jika tanggal selesai kosong, ambil movement terakhir keseluruhan.
+            // Saldo akhir = stock_after terakhir sampai tanggal selesai
+            // Tanggal selesai kosong = ambil yang paling terakhir
             $closingQuery = StockMovement::where('item_id', $item->id);
             if ($to) {
                 $closingQuery->where('created_at', '<=', $to);
@@ -67,7 +66,7 @@ class StockCardController extends Controller
                 ->orderByDesc('id')
                 ->value('stock_after') ?? 0);
 
-            // Query movement dalam rentang tanggal, dipakai untuk total dan tabel.
+            // Movement di rentang tanggal (untuk total dan tabel)
             $range = StockMovement::where('item_id', $item->id)
                 ->when($from, fn ($q) => $q->where('created_at', '>=', $from))
                 ->when($to, fn ($q) => $q->where('created_at', '<=', $to));

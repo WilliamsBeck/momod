@@ -10,8 +10,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 // Identitas perusahaan tidak ditulis langsung di view. Selama Pengaturan > Identitas Toko belum disimpan,
-// nilai awal dari config/store.php yang dipakai: nilai config diganti di tes, lalu dicek muncul di sidebar, login, struk, dan PDF.
-// Data yang disimpan master dari aplikasi dites di StoreSettingTest.
+// nilai awal dari config/store.php yang dipakai: nilai config diganti di tes, lalu dicek muncul di sidebar, login, struk, dan PDF
+// Data yang disimpan master dari aplikasi dites di StoreSettingTest
 class StoreIdentityTest extends TestCase
 {
     use RefreshDatabase;

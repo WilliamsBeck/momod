@@ -8,6 +8,6 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-// Stok minimum otomatis dihitung ulang setiap hari pukul 00.30.
-// Jadwal ini berjalan kalau php artisan schedule:work (atau cron schedule:run) sedang aktif.
+// Hitung ulang stok minimum otomatis tiap hari jam 00.30.
+// Jalan kalau schedule:work atau cron schedule:run aktif
 Schedule::command('stock:reorder-points')->dailyAt('00:30');

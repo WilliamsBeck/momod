@@ -4,8 +4,8 @@ namespace App\Exceptions;
 
 use Exception;
 
-// Dilempar OpnameTransaction kalau draft opname tidak bisa difinalisasi
-// (misalnya sudah final atau jumlah fisik belum diisi). Pesannya ditulis saat melempar.
+// Dilempar OpnameTransaction kalau draft tidak bisa difinalisasi,
+// misalnya sudah final atau jumlah fisik belum diisi semua
 class InvalidOpnameException extends Exception
 {
 }

@@ -13,8 +13,8 @@ use App\Support\CodeGenerator;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 
-// Data contoh untuk fitur stok minimum otomatis dan notifikasi stok menipis.
-// Dijalankan setelah DummyTransactionSeeder, karena butuh riwayat penjualan 30 hari terakhir.
+// Data contoh untuk fitur stok minimum otomatis dan notifikasi stok menipis
+// Dijalankan setelah DummyTransactionSeeder, karena butuh riwayat penjualan 30 hari terakhir
 //
 // Hasilnya di halaman Stok Barang dan lonceng notifikasi:
 // - Barang kategori Semen & Pasir dan Besi & Baja memakai mode Otomatis (angkanya dari penjualan).

@@ -5,9 +5,9 @@ namespace App\Notifications;
 use App\Models\Item;
 use Illuminate\Notifications\Notification;
 
-// Notifikasi stok menipis atau habis, disimpan di tabel notifications (channel database).
-// Tidak memakai antrean (tanpa ShouldQueue), jadi langsung tersimpan tanpa queue worker
-// dan ikut batal kalau DB::transaction di kelas transaksi gagal.
+// Notifikasi stok menipis/habis, disimpan di tabel notifications
+// Sengaja tanpa queue: langsung tersimpan, dan ikut batal
+// kalau DB::transaction di kelas transaksi gagal
 class LowStockNotification extends Notification
 {
     // $level: 'menipis' atau 'habis'
@@ -20,7 +20,7 @@ class LowStockNotification extends Notification
         return ['database'];
     }
 
-    // Isi kolom data (JSON). Angka disimpan apa adanya saat notifikasi dibuat.
+    // Kolom data (JSON), angkanya disimpan saat notifikasi dibuat
     public function toArray(object $notifiable): array
     {
         $stock = (float) $this->item->stock;

@@ -15,13 +15,12 @@ use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 // Alur stock opname:
-// 1. store()    : buat draft. Stok sistem setiap barang dicatat saat itu (system_qty).
-// 2. update()   : admin/master mengisi jumlah fisik, bisa disimpan berkali-kali. Status tetap draft.
-// 3. finalize() : master memfinalkan lewat OpnameTransaction. Stok disamakan dengan jumlah fisik.
-// 4. destroy()  : master menghapus. Kalau sudah final, selisihnya dibatalkan lewat StockReversal.
+// 1. store()    : buat draft, stok sistem dicatat saat itu (system_qty)
+// 2. update()   : isi jumlah fisik, boleh disimpan berkali-kali (masih draft)
+// 3. finalize() : master finalisasi lewat OpnameTransaction, stok = jumlah fisik
+// 4. destroy()  : hapus (master). Kalau sudah final, selisihnya dibalik lewat StockReversal
 class OpnameController extends Controller
 {
-    // Daftar sesi opname
     public function index()
     {
         $opnames = StockOpname::with('category', 'user')
@@ -32,7 +31,6 @@ class OpnameController extends Controller
         return view('opnames.index', compact('opnames'));
     }
 
-    // Form mulai opname baru
     public function create()
     {
         $categories = Category::orderBy('name')->get();
@@ -40,7 +38,7 @@ class OpnameController extends Controller
         return view('opnames.create', compact('categories'));
     }
 
-    // Buat draft opname dan satu baris untuk setiap barang yang dihitung
+    // Draft + satu baris per barang yang dihitung
     public function store(Request $request)
     {
         $data = $request->validate([
@@ -48,7 +46,7 @@ class OpnameController extends Controller
             'note' => 'nullable|string',
         ]);
 
-        // Hanya barang aktif yang dihitung di opname baru
+        // barang aktif saja
         $items = Item::where('is_active', true)
             ->when($data['category_id'] ?? null, fn ($query, $categoryId) => $query->where('category_id', $categoryId))
             ->orderBy('name')
@@ -58,7 +56,7 @@ class OpnameController extends Controller
             return back()->withInput()->with('error', 'Tidak ada barang di kategori ini.');
         }
 
-        // Header dan semua barisnya disimpan sekaligus: kalau satu gagal, semua dibatalkan
+        // header dan baris disimpan dalam satu transaksi
         $opname = DB::transaction(function () use ($request, $data, $items) {
             $opname = StockOpname::create([
                 'code' => CodeGenerator::next('SO', StockOpname::class),
@@ -71,7 +69,7 @@ class OpnameController extends Controller
             foreach ($items as $item) {
                 $opname->items()->create([
                     'item_id' => $item->id,
-                    'system_qty' => $item->stock,   // stok sistem saat draft dibuat
+                    'system_qty' => $item->stock,
                 ]);
             }
 
@@ -82,7 +80,7 @@ class OpnameController extends Controller
             ->with('success', "Draft opname {$opname->code} dibuat. Isi jumlah fisik setiap barang.");
     }
 
-    // Detail: draft = form isi jumlah fisik, final = hanya dibaca
+    // draft = form isi jumlah fisik, final = read only
     public function show(StockOpname $opname)
     {
         $opname->load('category', 'user', 'finalizer', 'items.item');
@@ -90,7 +88,7 @@ class OpnameController extends Controller
         return view('opnames.show', compact('opname'));
     }
 
-    // Simpan jumlah fisik. Status tetap draft, stok belum berubah.
+    // Simpan jumlah fisik, stok belum berubah
     public function update(Request $request, StockOpname $opname)
     {
         if ($opname->status === 'final') {
@@ -102,7 +100,7 @@ class OpnameController extends Controller
             'physical_qty.*' => 'nullable|numeric|min:0',
         ]);
 
-        // physical_qty berbentuk [id baris opname => jumlah fisik]
+        // physical_qty = [id baris => jumlah fisik]
         foreach ($opname->items as $row) {
             $row->update([
                 'physical_qty' => $data['physical_qty'][$row->id] ?? null,
@@ -112,7 +110,7 @@ class OpnameController extends Controller
         return redirect()->route('opnames.show', $opname)->with('success', 'Jumlah fisik tersimpan. Status masih draft.');
     }
 
-    // Finalisasi (khusus master, lihat middleware role:master di routes/stok.php)
+    // Finalisasi, khusus master
     public function finalize(Request $request, StockOpname $opname)
     {
         try {
@@ -125,18 +123,18 @@ class OpnameController extends Controller
             ->with('success', "Opname {$opname->code} sudah final. Stok barang disamakan dengan jumlah fisik.");
     }
 
-    // Hapus opname (khusus master). Draft belum mengubah stok, jadi langsung dihapus.
-    // Yang sudah final, selisihnya dibalik dulu lewat StockReversal (delta = -selisih per barang).
+    // Hapus opname (master). Draft belum ubah stok, jadi langsung hapus.
+    // Yang sudah final, selisihnya dibalik dulu (delta = -selisih)
     public function destroy(Request $request, StockOpname $opname)
     {
-        // BR-19: opname final hanya boleh dihapus kalau itu yang terakhir dan belum ada mutasi sesudahnya
+        // BR-19: cuma boleh kalau ini opname terakhir dan belum ada mutasi sesudahnya
         if (! $opname->canBeDeleted()) {
             return back()->with('error', 'Stock opname tidak bisa dihapus karena sudah ada transaksi setelahnya. Buat opname baru atau penyesuaian stok untuk koreksi.');
         }
 
         $opname->load('items');
 
-        // Barang tanpa selisih tidak mengubah stok, jadi tidak perlu dibalik
+        // yang selisihnya 0 skip
         $changes = $opname->status === 'final'
             ? $opname->items->filter(fn ($row) => $row->difference != 0)->map(fn ($row) => [
                 'item_id' => $row->item_id,
@@ -145,13 +143,13 @@ class OpnameController extends Controller
             : [];
 
         try {
-            // Pembatalan stok dan penghapusan dokumen berhasil semua atau batal semua
+            // Balik stok + hapus dokumen dalam satu transaksi
             DB::transaction(function () use ($request, $opname, $changes) {
                 if ($changes) {
                     StockReversal::run($request->user(), $opname->code, $changes);
                 }
 
-                $opname->items()->delete();   // baris dulu, karena foreign key menahan header
+                $opname->items()->delete();   // baris dulu, kalau tidak ketahan foreign key
                 $opname->delete();
             });
         } catch (InsufficientStockException $e) {

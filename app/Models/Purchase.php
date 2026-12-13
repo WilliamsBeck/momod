@@ -33,7 +33,6 @@ class Purchase extends Model
         return $this->belongsTo(User::class);
     }
 
-    // Baris barang pada dokumen pembelian ini
     public function items(): HasMany
     {
         return $this->hasMany(PurchaseItem::class);

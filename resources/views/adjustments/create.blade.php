@@ -9,7 +9,7 @@
     <form method="POST" action="{{ route('adjustments.store') }}" enctype="multipart/form-data">
         @csrf
 
-        {{-- Bagian atas: data dokumen --}}
+        {{-- data dokumen --}}
         <div class="card mb-3">
             <div class="card-header">
                 Informasi penyesuaian
@@ -40,7 +40,6 @@
             </div>
         </div>
 
-        {{-- Tabel baris barang --}}
         <div class="card mb-3">
             <div class="card-header">Barang</div>
 
@@ -84,7 +83,7 @@
         <x-form-actions :cancel-url="route('adjustments.index')" submit-label="Simpan penyesuaian" />
     </form>
 
-    {{-- Contoh satu baris. Disalin oleh JavaScript setiap kali tombol Tambah baris ditekan --}}
+    {{-- template baris, disalin JS waktu Tambah baris diklik --}}
     <template id="line-template">
         <tr>
             <td>
@@ -129,8 +128,8 @@
                 return value.toLocaleString('id-ID', { maximumFractionDigits: 2 });
             }
 
-            // Hitung ulang arah, stok saat ini, dan stok setelah di setiap baris.
-            // Stok dihitung berjalan per barang: baris kedua untuk barang yang sama mulai dari stok setelah baris pertama.
+            // hitung ulang arah dan stok tiap baris
+            // stok berjalan per barang, baris kedua barang yang sama lanjut dari baris pertama
             function refresh() {
                 const running = {};
 
@@ -145,7 +144,7 @@
                     const itemId = itemOption ? itemOption.value : '';
                     const direction = reasonOption ? reasonOption.dataset.direction : undefined;
 
-                    // Badge arah otomatis dari alasan yang dipilih
+                    // badge arah ikut alasan
                     if (direction === 'in') {
                         directionCell.innerHTML = '<span class="badge status-badge bg-success-subtle text-success-emphasis">Tambah</span>';
                     } else if (direction === 'out') {
@@ -204,7 +203,7 @@
 
             body.addEventListener('click', function (event) {
                 const button = event.target.closest('[data-remove]');
-                // Minimal satu baris harus tersisa
+                // sisakan minimal 1 baris
                 if (button && body.children.length > 1) {
                     button.closest('tr').remove();
                     refresh();

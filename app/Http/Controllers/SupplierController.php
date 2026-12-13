@@ -17,7 +17,7 @@ class SupplierController extends Controller
                         ->orWhere('phone', 'like', "%{$q}%");
                 });
             })
-            // Filter status: ?status=active atau ?status=inactive, kosong = semua
+            // ?status=active / inactive, kosong = semua
             ->when($request->status === 'active', fn ($query) => $query->where('is_active', true))
             ->when($request->status === 'inactive', fn ($query) => $query->where('is_active', false))
             ->orderBy('name')
@@ -42,7 +42,6 @@ class SupplierController extends Controller
 
     public function show(Supplier $supplier)
     {
-        // Riwayat pembelian dari supplier ini
         $purchases = $supplier->purchases()
             ->with('user')
             ->latest('purchase_date')
@@ -59,7 +58,7 @@ class SupplierController extends Controller
     public function update(Request $request, Supplier $supplier)
     {
         $data = $this->validated($request);
-        // Saklar Aktif di form ubah. Kalau tidak terkirim, nilai lama dipakai.
+        // kalau switch Aktif tidak terkirim, pakai nilai lama
         $data['is_active'] = $request->boolean('is_active', $supplier->is_active);
 
         $supplier->update($data);
@@ -70,7 +69,7 @@ class SupplierController extends Controller
 
     public function destroy(Supplier $supplier)
     {
-        // Supplier yang sudah dipakai barang atau pembelian tidak boleh dihapus (BR-08)
+        // BR-08: sudah dipakai barang/pembelian, tidak boleh dihapus
         if ($supplier->items()->exists() || $supplier->purchases()->exists()) {
             return back()->with('error', 'Supplier tidak bisa dihapus karena sudah dipakai pada barang atau pembelian. Nonaktifkan saja supaya tidak muncul di pilihan transaksi.');
         }
@@ -81,7 +80,7 @@ class SupplierController extends Controller
             ->with('success', 'Supplier berhasil dihapus.');
     }
 
-    // Aturan validasi dipakai bersama oleh store() dan update()
+    // Validasi dipakai store() dan update()
     private function validated(Request $request): array
     {
         return $request->validate([

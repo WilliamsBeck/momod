@@ -14,7 +14,7 @@ use InvalidArgumentException;
 
 class SaleController extends Controller
 {
-    // Label metode bayar untuk ditampilkan ke pengguna
+    // Label metode bayar
     private const METHODS = [
         'cash' => 'Tunai',
         'qris' => 'QRIS',
@@ -71,13 +71,12 @@ class SaleController extends Controller
         ]);
     }
 
-    // Refund: penjualan dibatalkan, stok dikembalikan, lalu penjualan dihapus.
-    // Boleh dilakukan master dan admin, tetapi harus memasukkan password salah satu master yang aktif.
+    // Refund: stok dikembalikan lalu penjualannya dihapus
+    // Khusus master dan harus konfirmasi password sendiri
     public function refund(Request $request, Sale $sale)
     {
-        // Refund khusus master (route dijaga role:master).
-        // BR-19: penjualan yang tanggalnya sudah dikunci stock opname tidak bisa di-refund.
-        // Dicek sebelum password, supaya tidak perlu meminta password untuk hal yang pasti ditolak.
+        // BR-19: sudah terkunci opname, tidak bisa refund
+        // Dicek sebelum password, percuma minta password kalau pasti ditolak
         try {
             PeriodLock::ensureOpen($sale->sale_date, 'Penjualan');
         } catch (InvalidArgumentException $e) {
@@ -92,29 +91,28 @@ class SaleController extends Controller
             'reason'   => 'alasan',
         ]);
 
-        // Konfirmasi dengan password master yang sedang login.
-        // Hash::check membandingkan password yang diketik dengan hash password user ini di database.
+        // Cek password master yang sedang login
         if (! Hash::check($data['password'], $request->user()->password)) {
             return back()->with('error', 'Password salah.');
         }
 
         $sale->load('items');
 
-        // Setiap baris penjualan dibalik: barang kembali masuk ke stok, HPP tidak berubah
+        // Barang masuk lagi ke stok, HPP tidak berubah
         $changes = $sale->items->map(fn ($line) => [
             'item_id' => $line->item_id,
             'delta'   => $line->quantity,
         ])->all();
 
-        // Pengembalian stok dan penghapusan dokumen berhasil semua atau batal semua
+        // Balik stok + hapus dokumen dalam satu transaksi
         DB::transaction(function () use ($request, $sale, $changes) {
             StockReversal::run($request->user(), $sale->code, $changes);
 
-            $sale->items()->delete();   // baris dulu, karena foreign key menahan header
+            $sale->items()->delete();   // baris dulu, kalau tidak ketahan foreign key
             $sale->delete();
         });
 
-        // Tabel sales tidak punya kolom alasan, jadi siapa dan kenapa refund dicatat di log Laravel (storage/logs)
+        // Tidak ada kolom alasan di sales, jadi siapa yang refund dicatat di storage/logs
         Log::info("Refund {$sale->code}", [
             'oleh'   => $request->user()->username,
             'alasan' => $data['reason'] ?? '-',
@@ -123,7 +121,7 @@ class SaleController extends Controller
         return redirect()->route('sales.index')->with('success', "Penjualan {$sale->code} berhasil di-refund.");
     }
 
-    // Halaman struk: tanpa layout utama, siap dicetak
+    // Struk, tanpa layout utama
     public function receipt(Sale $sale)
     {
         $sale->load(['user', 'items.item']);

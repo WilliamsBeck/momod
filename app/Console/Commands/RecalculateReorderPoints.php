@@ -6,7 +6,7 @@ use App\Services\ReorderPointCalculator;
 use Illuminate\Console\Command;
 
 // php artisan stock:reorder-points
-// Hitung ulang stok minimum semua barang mode otomatis. Dijadwalkan harian di routes/console.php.
+// Hitung ulang stok minimum barang mode otomatis, dijadwalkan harian (routes/console.php)
 class RecalculateReorderPoints extends Command
 {
     protected $signature = 'stock:reorder-points';

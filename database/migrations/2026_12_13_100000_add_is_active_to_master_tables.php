@@ -4,8 +4,8 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-// Data master bisa dinonaktifkan sebagai pengganti hapus kalau sudah dipakai transaksi.
-// Data nonaktif tidak muncul di pilihan form transaksi, tapi tetap tampil di laporan dan riwayat.
+// Data master bisa dinonaktifkan sebagai pengganti hapus kalau sudah dipakai transaksi
+// Data nonaktif tidak muncul di pilihan form transaksi, tapi tetap tampil di laporan dan riwayat
 return new class extends Migration
 {
     public function up(): void

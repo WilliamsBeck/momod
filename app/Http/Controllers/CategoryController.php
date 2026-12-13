@@ -7,12 +7,12 @@ use Illuminate\Http\Request;
 
 class CategoryController extends Controller
 {
-    // Daftar kategori, dengan pencarian ?q= dan jumlah barang per kategori
+    // Daftar kategori + jumlah barangnya, bisa dicari pakai ?q=
     public function index(Request $request)
     {
         $categories = Category::withCount('items')
             ->when($request->q, fn ($query, $q) => $query->where('name', 'like', "%{$q}%"))
-            // Filter status: ?status=active atau ?status=inactive, kosong = semua
+            // ?status=active / inactive, kosong = semua
             ->when($request->status === 'active', fn ($query) => $query->where('is_active', true))
             ->when($request->status === 'inactive', fn ($query) => $query->where('is_active', false))
             ->orderBy('name')
@@ -22,13 +22,11 @@ class CategoryController extends Controller
         return view('categories.index', compact('categories'));
     }
 
-    // Form tambah
     public function create()
     {
         return view('categories.create');
     }
 
-    // Simpan data dari form tambah
     public function store(Request $request)
     {
         $data = $request->validate([
@@ -36,7 +34,6 @@ class CategoryController extends Controller
             'description' => 'nullable|string|max:255',
         ]);
 
-        // Kiri = nama kolom di tabel categories, kanan = isian dari form
         Category::create([
             'name' => $data['name'],
             'description' => $data['description'] ?? null,
@@ -45,7 +42,6 @@ class CategoryController extends Controller
         return redirect()->route('categories.index')->with('success', 'Kategori berhasil ditambahkan.');
     }
 
-    // Detail kategori dan barang-barangnya
     public function show(Category $category)
     {
         $items = $category->items()->orderBy('name')->paginate(10);
@@ -53,33 +49,30 @@ class CategoryController extends Controller
         return view('categories.show', compact('category', 'items'));
     }
 
-    // Form ubah
     public function edit(Category $category)
     {
         return view('categories.edit', compact('category'));
     }
 
-    // Simpan data dari form ubah
     public function update(Request $request, Category $category)
     {
         $data = $request->validate([
-            // ",{$category->id}" = abaikan kategori ini sendiri saat cek nama kembar
+            // abaikan kategori ini sendiri waktu cek nama kembar
             'name' => "required|string|max:100|unique:categories,name,{$category->id}",
             'description' => 'nullable|string|max:255',
         ]);
 
-        // Kiri = nama kolom di tabel categories, kanan = isian dari form
         $category->update([
             'name' => $data['name'],
             'description' => $data['description'] ?? null,
-            // Saklar Aktif di form ubah. Kalau tidak terkirim, nilai lama dipakai.
+            // kalau switch Aktif tidak terkirim, pakai nilai lama
             'is_active' => $request->boolean('is_active', $category->is_active),
         ]);
 
         return redirect()->route('categories.index')->with('success', 'Kategori berhasil diperbarui.');
     }
 
-    // Hapus, kecuali kalau masih dipakai barang
+    // Tidak bisa dihapus kalau masih dipakai barang
     public function destroy(Category $category)
     {
         if ($category->items()->exists()) {

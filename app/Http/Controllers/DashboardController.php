@@ -4,8 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Services\DashboardService;
 
-// Halaman utama setelah login: ringkasan stok dan penjualan.
-// Angka keuangan hanya dihitung dan dikirim untuk master.
+// Dashboard: ringkasan stok dan penjualan
+// Angka keuangan cuma dikirim kalau yang login master
 class DashboardController extends Controller
 {
     public function index()
@@ -13,19 +13,19 @@ class DashboardController extends Controller
         $service = new DashboardService();
         $isMaster = auth()->user()->isMaster();
 
-        // Statistik umum: boleh dilihat master maupun admin.
+        // Untuk master dan admin
         $data = [
             'totalItems' => $service->totalItems(),
             'lowStockCount' => $service->lowStockCount(),
             'outOfStockCount' => $service->outOfStockCount(),
             'todaySalesCount' => $service->todaySalesCount(),
-            // Persen dibanding kemarin. null kalau kemarin tidak ada nota.
+            // % dibanding kemarin, null kalau kemarin kosong
             'salesCountChange' => DashboardService::percentChange($service->todaySalesCount(), $service->yesterdaySalesCount()),
             'topItems' => $service->topSellingItems(5),
             'lowItems' => $service->lowStockItems(5),
         ];
 
-        // Statistik keuangan: khusus master (pemilik toko).
+        // Khusus master
         if ($isMaster) {
             $data['todayRevenue'] = $service->todayRevenue();
             $data['revenueChange'] = DashboardService::percentChange($data['todayRevenue'], $service->yesterdayRevenue());
@@ -34,7 +34,7 @@ class DashboardController extends Controller
             $data['lossChange'] = DashboardService::percentChange($data['monthLoss'], $service->lastMonthLoss());
             $data['monthGrossProfit'] = $service->monthGrossProfit();
             $data['profitChange'] = DashboardService::percentChange($data['monthGrossProfit'], $service->lastMonthGrossProfit());
-            // Grafik omzet dan laba kotor 30 hari: angka keuangan, jadi admin tidak dikirimi datanya
+            // Grafik 30 hari juga angka keuangan, admin tidak dikirimi
             $data['salesChart'] = $service->salesLast30Days();
         }
 

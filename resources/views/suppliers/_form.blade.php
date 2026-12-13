@@ -1,4 +1,4 @@
-{{-- Dipakai create dan edit. Di create, $supplier tidak ada, jadi pakai ?? '' --}}
+{{-- Dipakai create & edit --}}
 <x-input name="name" label="Nama supplier" :value="$supplier->name ?? ''" required maxlength="150" />
 <x-input name="phone" label="Telepon / WhatsApp" :value="$supplier->phone ?? ''" required maxlength="30" />
 <x-input name="email" label="Email" type="email" :value="$supplier->email ?? ''" maxlength="150" />
@@ -11,7 +11,7 @@
     @enderror
 </div>
 
-{{-- Saklar Aktif hanya di form ubah. Supplier baru selalu aktif. --}}
+{{-- Switch Aktif cuma ada di form ubah, data baru selalu aktif --}}
 @isset($supplier)
     <x-active-switch :checked="$supplier->is_active" help="Supplier nonaktif tidak muncul di pilihan form pembelian dan barang, tapi riwayat pembeliannya tetap ada." />
 @endisset

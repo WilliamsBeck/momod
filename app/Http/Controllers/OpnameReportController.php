@@ -6,8 +6,8 @@ use App\Models\StockOpname;
 use App\Services\Export\PdfExporter;
 use Illuminate\Http\Request;
 
-// Laporan Hasil Opname: nilai stok sistem, nilai fisik, dan selisihnya untuk satu sesi opname yang sudah final.
-// Kalau belum memilih sesi, yang ditampilkan sesi final terbaru.
+// Laporan Hasil Opname: nilai sistem, nilai fisik, dan selisih satu sesi opname final
+// Kalau belum pilih sesi, pakai yang terbaru
 class OpnameReportController extends Controller
 {
     public function index(Request $request)
@@ -16,7 +16,7 @@ class OpnameReportController extends Controller
             'opname' => 'nullable|exists:stock_opnames,id',
         ], [], ['opname' => 'sesi opname']);
 
-        // Pilihan di dropdown: hanya sesi final, terbaru di atas
+        // dropdown: sesi final saja, terbaru di atas
         $opnames = StockOpname::with('category')
             ->where('status', 'final')
             ->latest('finalized_at')
@@ -36,7 +36,7 @@ class OpnameReportController extends Controller
         if ($opname) {
             $opname->load('items.item', 'user', 'finalizer');
 
-            // Total nilai stok sistem dan nilai fisik (jumlah x HPP tersimpan), dihitung di model
+            // dihitung di model (jumlah x HPP tersimpan)
             $values = $opname->valueSummary();
             $summary['system'] = $values['system'];
             $summary['physical'] = $values['physical'];
@@ -55,7 +55,7 @@ class OpnameReportController extends Controller
                     'value' => $value,
                 ];
 
-                // Nilai selisih plus (barang lebih) dan minus (barang kurang) dijumlah terpisah
+                // selisih lebih dan kurang dijumlah terpisah
                 if ($value > 0) {
                     $summary['plus'] += $value;
                 } else {

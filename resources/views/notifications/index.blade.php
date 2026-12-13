@@ -49,7 +49,6 @@
                             </td>
                             <td><x-status-badge :status="$notification->read_at ? 'read' : 'unread'" /></td>
                             <td class="text-end">
-                                {{-- Tandai dibaca lalu buka kartu stok barangnya --}}
                                 <form method="POST" action="{{ route('notifications.read', $notification->id) }}" class="d-inline-flex">
                                     @csrf
                                     <button type="submit" class="btn btn-sm btn-outline-secondary btn-icon-sm" data-bs-toggle="tooltip" title="Buka kartu stok" aria-label="Buka kartu stok">

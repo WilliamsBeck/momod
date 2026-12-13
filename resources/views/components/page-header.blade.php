@@ -1,4 +1,4 @@
-{{-- Judul halaman. Breadcrumb dan tombol aksi (slot) opsional. --}}
+{{-- Judul halaman, breadcrumb dan tombol aksi opsional --}}
 {{-- Contoh: <x-page-header title="Kategori" subtitle="Kelompok barang" :create-url="route('categories.create')" /> --}}
 {{-- Breadcrumb: :breadcrumb="['Kategori' => route('categories.index'), 'Tambah' => null]" (null = halaman ini) --}}
 @props(['title', 'subtitle' => null, 'breadcrumb' => [], 'createUrl' => null, 'createLabel' => 'Tambah'])

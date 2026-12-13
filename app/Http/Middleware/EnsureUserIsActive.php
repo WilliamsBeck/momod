@@ -8,8 +8,8 @@ use Illuminate\Support\Facades\Auth;
 
 class EnsureUserIsActive
 {
-    // Dipasang di grup route yang wajib login (routes/web.php).
-    // User yang dinonaktifkan saat masih login langsung dikeluarkan di permintaan berikutnya.
+    // Dipasang di grup route yang wajib login
+    // User yang dinonaktifkan waktu masih login langsung ditendang keluar
     public function handle(Request $request, Closure $next)
     {
         $user = $request->user();
@@ -17,7 +17,7 @@ class EnsureUserIsActive
         if ($user && ! $user->is_active) {
             Auth::logout();
 
-            // Hapus isi sesi dan buat token CSRF baru, sama seperti logout biasa
+            // sama seperti logout biasa
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 

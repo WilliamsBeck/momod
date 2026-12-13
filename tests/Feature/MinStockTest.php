@@ -8,7 +8,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-// Menguji ubah stok minimum dari halaman Stok Barang.
+// Menguji ubah stok minimum dari halaman Stok Barang
 class MinStockTest extends TestCase
 {
     use RefreshDatabase;

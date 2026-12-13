@@ -32,22 +32,21 @@ class StockOpname extends Model
         return $this->belongsTo(Category::class);
     }
 
-    // Master yang memfinalisasi, lewat kolom finalized_by
+    // yang finalisasi (finalized_by)
     public function finalizer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'finalized_by');
     }
 
-    // Hasil hitung fisik per barang pada sesi ini
     public function items(): HasMany
     {
         return $this->hasMany(StockOpnameItem::class);
     }
 
-    // BR-19: draft selalu boleh dihapus. Opname final hanya boleh dihapus kalau
-    // (a) tidak ada opname final yang lebih baru, dan
-    // (b) barang-barangnya belum punya mutasi stok setelah opname ini difinalisasi.
-    // Kalau sudah ada, membalik selisih opname akan merusak urutan kartu stok sesudahnya.
+    // BR-19: draft selalu boleh dihapus. Yang final cuma boleh kalau
+    // (a) belum ada opname final yang lebih baru, dan
+    // (b) barangnya belum ada mutasi setelah finalisasi
+    // Kalau sudah ada, membalik selisihnya bikin kartu stok kacau
     public function canBeDeleted(): bool
     {
         if ($this->status !== 'final') {
@@ -67,10 +66,10 @@ class StockOpname extends Model
             ->exists();
     }
 
-    // Total nilai stok sistem, nilai fisik, dan nilai selisih (jumlah x HPP).
-    // Draft memakai HPP barang saat ini, yang final memakai HPP yang tersimpan saat finalisasi.
-    // Baris draft yang jumlah fisiknya belum diisi tidak ikut dihitung di nilai fisik dan selisih.
-    // Pastikan relasi items.item sudah di-load.
+    // Nilai sistem, fisik, dan selisih (jumlah x HPP)
+    // Draft pakai HPP sekarang, final pakai HPP saat finalisasi
+    // Baris yang fisiknya belum diisi tidak dihitung
+    // Butuh items.item sudah di-load
     public function valueSummary(): array
     {
         $summary = ['system' => 0, 'physical' => 0, 'difference' => 0];

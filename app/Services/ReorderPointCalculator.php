@@ -7,26 +7,23 @@ use App\Models\SaleItem;
 use App\Models\StoreSetting;
 use Illuminate\Support\Carbon;
 
-// Stok minimum otomatis dari riwayat penjualan (titik pesan ulang).
+// Stok minimum otomatis (reorder point) dari riwayat penjualan
 // batas = ceil( rata-rata terjual per hari x (lama tunggu + hari pengaman) )
-// Rata-rata diambil dari penjualan 7, 15, atau 30 hari terakhir, sesuai pilihan master (store_settings.sales_period_days).
-// Artinya: stok minimum cukup untuk berjualan selama menunggu barang dari supplier, ditambah cadangan.
-// Hasilnya disimpan ke items.min_stock, jadi status Aman/Menipis/Habis tetap memakai satu kolom yang sama.
+// Rata-rata dari penjualan 7/15/30 hari terakhir (store_settings.sales_period_days)
+// Intinya: cukup buat jualan selama nunggu barang datang, plus cadangan
+// Hasilnya disimpan ke items.min_stock
 class ReorderPointCalculator
 {
-    // Pilihan periode referensi penjualan (hari)
     public const PERIODS = [7, 15, 30];
 
-    // Penjualan pertama minimal 14 hari lalu, kalau kurang datanya dianggap belum cukup.
-    // Untuk periode 7 hari cukup 7 hari (lihat minHistoryDays()).
+    // Penjualan pertama minimal 14 hari lalu, kurang dari itu dianggap belum cukup
+    // (periode 7 hari cukup 7 hari)
     public const MIN_HISTORY_DAYS = 14;
 
-    // Teks explain() kalau data belum cukup
     public const NOT_ENOUGH_DATA = 'Data penjualan belum cukup, memakai angka manual';
 
-    // Rata-rata terjual per hari, atau null kalau data belum cukup
-    // (belum pernah terjual, atau penjualan pertamanya kurang dari 14 hari lalu).
-    // $store boleh dikirim supaya pengaturan tidak dibaca ulang untuk setiap barang.
+    // Rata-rata terjual per hari, null kalau data belum cukup
+    // $store dikirim biar pengaturan tidak dibaca ulang tiap barang
     public static function averageDailySales(Item $item, ?StoreSetting $store = null): ?float
     {
         $store ??= StoreSetting::current();
@@ -40,7 +37,7 @@ class ReorderPointCalculator
             return null;
         }
 
-        // Jumlah hari dari tanggal penjualan pertama sampai hari ini (jam diabaikan)
+        // hari sejak penjualan pertama
         $daysSinceFirstSale = (int) Carbon::parse($firstSale)->startOfDay()->diffInDays(today());
 
         if ($daysSinceFirstSale < self::minHistoryDays($period)) {
@@ -52,19 +49,19 @@ class ReorderPointCalculator
             ->where('sales.sale_date', '>=', now()->subDays($period))
             ->sum('sale_items.quantity');
 
-        // Contoh periode 30: barang yang baru dijual 20 hari dibagi 20, bukan 30, supaya rata-ratanya tidak terlalu kecil
+        // misal periode 30 tapi baru jualan 20 hari: bagi 20, bukan 30
         $days = min($period, $daysSinceFirstSale);
 
         return $sold / $days;
     }
 
-    // Lama riwayat minimal: 14 hari, tetapi tidak lebih dari periodenya (periode 7 hari cukup 7 hari)
+    // Minimal 14 hari, tapi tidak lebih dari periodenya
     public static function minHistoryDays(int $period): int
     {
         return min(self::MIN_HISTORY_DAYS, $period);
     }
 
-    // Batas stok minimum hasil rumus, dibulatkan ke atas. Null kalau data belum cukup.
+    // Hasil rumus (dibulatkan ke atas), null kalau data belum cukup
     public static function suggest(Item $item): ?float
     {
         $store = StoreSetting::current();
@@ -77,7 +74,7 @@ class ReorderPointCalculator
         return self::formula($average, $store);
     }
 
-    // Penjelasan rumus untuk ditampilkan di halaman Stok Barang
+    // Teks rumus untuk halaman Stok Barang
     public static function explain(Item $item): string
     {
         $store = StoreSetting::current();
@@ -90,9 +87,8 @@ class ReorderPointCalculator
         return self::describe($average, $store);
     }
 
-    // Hitung ulang semua barang mode otomatis yang datanya cukup.
-    // Barang mode manual dan barang yang datanya belum cukup tidak diubah.
-    // Mengembalikan jumlah barang yang stok minimumnya berubah.
+    // Hitung ulang barang mode otomatis yang datanya cukup
+    // Return: jumlah barang yang berubah
     public static function recalculateAll(): int
     {
         $changed = 0;
@@ -103,7 +99,7 @@ class ReorderPointCalculator
 
             if ($suggestion !== null && $suggestion != $item->min_stock) {
                 $item->update(['min_stock' => $suggestion]);
-                LowStockNotifier::check($item);   // batas berubah, status menipis bisa ikut berubah
+                LowStockNotifier::check($item);   // batas berubah, cek ulang notifikasi
                 $changed++;
             }
         }
@@ -111,9 +107,9 @@ class ReorderPointCalculator
         return $changed;
     }
 
-    // Opsi "Ubah semua barang ke mode Otomatis": barang mode manual yang datanya cukup dijadikan mode otomatis
-    // dan stok minimumnya langsung dihitung. Barang yang datanya belum cukup tetap manual.
-    // Mengembalikan ['switched' => jumlah yang dijadikan otomatis, 'skipped' => jumlah yang tetap manual].
+    // Opsi "ubah semua ke Otomatis": barang manual yang datanya cukup jadi otomatis
+    // Yang datanya belum cukup tetap manual
+    // Return: ['switched' => ..., 'skipped' => ...]
     public static function enableAutoForAll(): array
     {
         $switched = 0;
@@ -136,21 +132,21 @@ class ReorderPointCalculator
         return ['switched' => $switched, 'skipped' => $skipped];
     }
 
-    // Rumusnya, dipakai suggest() dan halaman Stok Barang.
-    // round(..., 6) dulu supaya sisa pembagian desimal (misalnya 40.0000001) tidak ikut dibulatkan jadi 41.
+    // Rumusnya
+    // round(.., 6) dulu, kalau tidak 40.0000001 jadi 41
     public static function formula(float $average, StoreSetting $store): float
     {
         return (float) ceil(round($average * ($store->lead_time_days + $store->safety_days), 6));
     }
 
-    // Teks rumus lengkap, misalnya "8/hari × (3 + 2) hari = 40"
+    // misal "8/hari × (3 + 2) hari = 40"
     public static function describe(float $average, StoreSetting $store): string
     {
         return self::number($average) . '/hari × (' . $store->lead_time_days . ' + ' . $store->safety_days . ') hari = '
             . self::number(self::formula($average, $store));
     }
 
-    // Angka untuk teks penjelasan: 8 ditulis "8", 2.5 ditulis "2,5", 0.2333 ditulis "0,23"
+    // 8 -> "8", 2.5 -> "2,5", 0.2333 -> "0,23"
     private static function number(float $value): string
     {
         return rtrim(rtrim(number_format($value, 2, ',', '.'), '0'), ',');

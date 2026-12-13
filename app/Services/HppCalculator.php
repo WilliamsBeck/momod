@@ -4,9 +4,9 @@ namespace App\Services;
 
 class HppCalculator
 {
-    // BR-14: HPP rata-rata tertimbang, dipanggil setiap pembelian (di PurchaseTransaction::apply()).
+    // BR-14: HPP rata-rata tertimbang, dipanggil tiap pembelian
     // HPP baru = (stok lama x HPP lama + jumlah masuk x harga beli) / (stok lama + jumlah masuk)
-    // Kalau stok lama 0 atau kurang, tidak ada yang dirata-rata, jadi HPP = harga beli.
+    // Stok lama <= 0: HPP = harga beli
     public static function newAverage(float $stock, float $avgCost, float $qtyIn, float $price): float
     {
         if ($stock <= 0) {
@@ -15,11 +15,11 @@ class HppCalculator
         return round(($stock * $avgCost + $qtyIn * $price) / ($stock + $qtyIn), 2);
     }
 
-    // Kebalikan newAverage(), dipakai saat pembelian dibatalkan (StockReversal).
+    // Kebalikan newAverage(), untuk pembelian yang dihapus
     // HPP baru = (stok lama x HPP lama - jumlah dibatalkan x harga beli) / (stok lama - jumlah dibatalkan)
-    // Kalau sisa stok 0, tidak ada yang dirata-rata, jadi HPP lama dibiarkan.
-    // Kalau hasilnya minus (nilai stok sudah turun karena penjualan setelah pembelian itu),
-    // rumus mundur tidak masuk akal lagi, jadi HPP lama juga dibiarkan.
+    // Sisa stok 0: HPP lama dibiarkan
+    // Hasil minus (barangnya sudah terjual sebagian): rumus mundurnya
+    // tidak masuk akal, HPP lama juga dibiarkan
     public static function reverseAverage(float $stock, float $avgCost, float $qtyOut, float $price): float
     {
         $remaining = $stock - $qtyOut;

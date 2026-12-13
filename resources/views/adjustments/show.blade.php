@@ -4,10 +4,10 @@
 
 @section('content')
     @php
-        // HPP dan nilai Rupiah hanya untuk master. Admin cukup melihat barang, alasan, dan jumlah.
+        // HPP dan Rupiah cuma untuk master
         $isMaster = auth()->user()->isMaster();
 
-        // Kerugian = baris yang alasannya bertanda is_loss
+        // kerugian = baris dengan alasan is_loss
         $lossTotal = $adjustment->items
             ->filter(fn ($line) => $line->adjustmentReason->is_loss)
             ->sum(fn ($line) => $line->quantity * $line->cost_price);
@@ -16,7 +16,7 @@
     <x-page-header :title="$adjustment->code" subtitle="Penyesuaian stok"
                    :breadcrumb="['Penyesuaian Stok' => route('adjustments.index'), $adjustment->code => null]">
         <a href="{{ route('adjustments.index') }}" class="btn btn-outline-secondary">Kembali</a>
-        {{-- Terkunci kalau sudah ada stock opname sesudah penyesuaian ini (BR-19) --}}
+        {{-- BR-19: terkunci kalau sudah ada opname sesudahnya --}}
         @if (\App\Support\PeriodLock::isLocked($adjustment->adjustment_date))
             <x-locked-badge :text="'Terkunci (opname ' . Format::tanggal(\App\Support\PeriodLock::lockedUntil()) . ')'" />
         @elseif ($isMaster)

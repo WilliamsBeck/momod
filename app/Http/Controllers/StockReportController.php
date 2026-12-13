@@ -8,10 +8,10 @@ use App\Services\Export\PdfExporter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
-// Laporan Stok: posisi stok dan nilai persediaan per kategori.
-// Tanpa tanggal = posisi saat ini (items.stock dan items.avg_cost).
-// Dengan tanggal = posisi di akhir hari itu, diambil dari kartu stok (stock_movements).
-// Master dan admin boleh membuka. Untuk admin, HPP dan semua nilai Rupiah tidak ditampilkan (halaman dan PDF).
+// Laporan Stok per kategori
+// Tanpa tanggal = posisi sekarang (items.stock, items.avg_cost)
+// Pakai tanggal = posisi akhir hari itu, dari kartu stok
+// Admin boleh buka, tapi HPP dan nilai Rupiah disembunyikan (halaman & PDF)
 class StockReportController extends Controller
 {
     public function index(Request $request)
@@ -35,14 +35,14 @@ class StockReportController extends Controller
         return view('reports.stock', compact('groups', 'grandTotal', 'period'));
     }
 
-    // Barang dikelompokkan per kategori:
+    // Hasil:
     // [['name' => 'Semen', 'rows' => [...], 'subtotal' => 1500000], ...]
     private function groups(?Carbon $date): array
     {
         $items = Item::with('category')->orderBy('name')->get()->sortBy('category.name');
 
-        // Pergerakan terakhir setiap barang sampai akhir hari tanggal itu.
-        // Diurutkan dari yang lama, lalu keyBy('item_id') menyimpan yang terakhir untuk setiap barang.
+        // Movement terakhir tiap barang sampai akhir hari itu
+        // Urut dari yang lama, keyBy('item_id') otomatis menyisakan yang terakhir
         $lastMovements = $date
             ? StockMovement::where('created_at', '<=', $date)->orderBy('created_at')->orderBy('id')->get()->keyBy('item_id')
             : collect();
@@ -53,8 +53,8 @@ class StockReportController extends Controller
             foreach ($categoryItems as $item) {
                 if ($date) {
                     $movement = $lastMovements->get($item->id);
-                    $stock = $movement->stock_after ?? 0;   // belum ada pergerakan = stok 0
-                    $cost = $movement->cost_price ?? null;  // HPP belum ada
+                    $stock = $movement->stock_after ?? 0;   // belum ada movement = 0
+                    $cost = $movement->cost_price ?? null;
                 } else {
                     $stock = $item->stock;
                     $cost = $item->avg_cost;
@@ -80,10 +80,10 @@ class StockReportController extends Controller
         return $groups;
     }
 
-    // PDF memakai tabel umum PdfExporter, jadi nama kategori dan subtotal ditulis sebagai baris biasa
+    // Di PDF, nama kategori dan subtotal jadi baris biasa
     private function pdf(array $groups, float $grandTotal, string $period)
     {
-        // Admin: hanya kode, barang, stok, dan satuan, tanpa HPP, nilai, subtotal, dan total
+        // Admin: tanpa HPP, nilai, subtotal, total
         if (! auth()->user()->isMaster()) {
             $rows = [];
             foreach ($groups as $group) {

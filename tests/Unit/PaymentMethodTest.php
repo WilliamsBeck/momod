@@ -11,7 +11,7 @@ use PHPUnit\Framework\TestCase;
 
 class PaymentMethodTest extends TestCase
 {
-    // Pembayaran pas: tidak ada kembalian.
+    // Pembayaran pas: tidak ada kembalian
     public function test_cash_menerima_pembayaran_sama_dengan_grand_total(): void
     {
         $payment = new CashPayment();
@@ -21,7 +21,7 @@ class PaymentMethodTest extends TestCase
         $this->assertEqualsWithDelta(0.0, $payment->change(100000.0, 100000.0), 0.001);
     }
 
-    // Pembayaran lebih: kembalian dihitung dari selisih.
+    // Pembayaran lebih: kembalian dihitung dari selisih
     public function test_cash_menerima_pembayaran_lebih_dan_menghitung_kembalian(): void
     {
         $payment = new CashPayment();
@@ -31,7 +31,7 @@ class PaymentMethodTest extends TestCase
         $this->assertEqualsWithDelta(50000.0, $payment->change(100000.0, 150000.0), 0.001);
     }
 
-    // Uang kurang dari grand total harus ditolak.
+    // Uang kurang dari grand total harus ditolak
     public function test_cash_menolak_pembayaran_kurang(): void
     {
         $this->expectException(InvalidArgumentException::class);
@@ -40,7 +40,7 @@ class PaymentMethodTest extends TestCase
         (new CashPayment())->validate(100000.0, 99999.0, null);
     }
 
-    // QRIS tidak wajib nomor referensi: tanpa referensi tetap diterima, kembalian 0.
+    // QRIS tidak wajib nomor referensi: tanpa referensi tetap diterima, kembalian 0
     public function test_qris_menerima_tanpa_referensi(): void
     {
         $payment = new NonCashPayment();
@@ -50,7 +50,7 @@ class PaymentMethodTest extends TestCase
         $this->assertEqualsWithDelta(0.0, $payment->change(100000.0, 100000.0), 0.001);
     }
 
-    // Kartu juga tidak wajib nomor referensi, teks kosong pun diterima.
+    // Kartu juga tidak wajib nomor referensi, teks kosong pun diterima
     public function test_card_menerima_referensi_kosong(): void
     {
         $payment = new NonCashPayment();
@@ -60,7 +60,7 @@ class PaymentMethodTest extends TestCase
         $this->assertEqualsWithDelta(0.0, $payment->change(100000.0, 100000.0), 0.001);
     }
 
-    // QRIS dengan referensi valid tidak menghasilkan kembalian.
+    // QRIS dengan referensi valid tidak menghasilkan kembalian
     public function test_qris_menerima_referensi_dan_kembalian_nol(): void
     {
         $payment = new NonCashPayment();
@@ -70,7 +70,7 @@ class PaymentMethodTest extends TestCase
         $this->assertEqualsWithDelta(0.0, $payment->change(100000.0, 100000.0), 0.001);
     }
 
-    // Kartu dengan referensi valid tidak menghasilkan kembalian.
+    // Kartu dengan referensi valid tidak menghasilkan kembalian
     public function test_card_menerima_referensi_dan_kembalian_nol(): void
     {
         $payment = new NonCashPayment();
@@ -80,7 +80,7 @@ class PaymentMethodTest extends TestCase
         $this->assertEqualsWithDelta(0.0, $payment->change(100000.0, 100000.0), 0.001);
     }
 
-    // Factory harus mengembalikan kelas yang sesuai untuk tiap metode.
+    // Factory harus mengembalikan kelas yang sesuai untuk tiap metode
     public function test_payment_factory_menghasilkan_objek_yang_sesuai(): void
     {
         $cash = PaymentFactory::make('cash');
@@ -97,7 +97,7 @@ class PaymentMethodTest extends TestCase
         $this->assertInstanceOf(PaymentMethodInterface::class, $card);
     }
 
-    // Metode di luar cash, qris, dan card harus ditolak.
+    // Metode di luar cash, qris, dan card harus ditolak
     public function test_payment_factory_menolak_metode_tidak_dikenal(): void
     {
         $this->expectException(InvalidArgumentException::class);

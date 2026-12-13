@@ -14,7 +14,7 @@ use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 // BR-19 di transaksi: pembelian, penjualan, dan penyesuaian yang tanggalnya sudah dikunci stock opname
-// tidak bisa dihapus atau di-refund, dan dokumen baru tidak boleh bertanggal sebelum kunci.
+// tidak bisa dihapus atau di-refund, dan dokumen baru tidak boleh bertanggal sebelum kunci
 class PeriodLockRulesTest extends TestCase
 {
     use RefreshDatabase;

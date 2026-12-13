@@ -5,8 +5,8 @@ namespace Database\Seeders;
 use App\Models\Unit;
 use Illuminate\Database\Seeder;
 
-// Satuan awal, sama dengan daftar yang dulu ada di ItemController (konstanta UNITS).
-// Harus jalan sebelum ItemSeeder, karena barang memakai nama satuan ini.
+// Satuan awal, sama dengan daftar yang dulu ada di ItemController (konstanta UNITS)
+// Harus jalan sebelum ItemSeeder, karena barang memakai nama satuan ini
 class UnitSeeder extends Seeder
 {
     public function run(): void

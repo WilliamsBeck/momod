@@ -4,9 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-// Identitas toko yang tampil di sidebar, halaman login, struk, dan kop PDF,
-// ditambah lama tunggu dan stok pengaman untuk stok minimum otomatis.
-// Tabelnya hanya berisi satu baris, diubah master lewat Pengaturan > Identitas Toko.
+// Identitas toko (sidebar, login, struk, kop PDF) + pengaturan stok minimum otomatis
+// Isinya cuma satu baris
 class StoreSetting extends Model
 {
     protected $fillable = [
@@ -25,9 +24,8 @@ class StoreSetting extends Model
         'sales_period_days' => 'integer',
     ];
 
-    // Identitas toko yang sedang berlaku.
-    // Kalau master belum pernah menyimpan, dipakai nilai awal dari config/store.php (diisi lewat .env).
-    // Objek baru itu belum tersimpan; baru masuk database saat master menekan Simpan.
+    // Pengaturan yang berlaku sekarang
+    // Kalau belum pernah disimpan, pakai nilai dari config/store.php (.env)
     public static function current(): self
     {
         return static::first() ?? new static(config('store'));

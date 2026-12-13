@@ -45,7 +45,7 @@
             </div>
         </div>
 
-        {{-- Harga awal tiap baris = harga beli terakhir. Barang yang bisa dipilih hanya milik supplier terpilih. --}}
+        {{-- harga awal = harga beli terakhir, barang ikut supplier terpilih --}}
         <x-transaction-lines :items="$items" price-field="buy_price" supplier-select="#supplier_id" />
 
         <x-form-actions class="mt-3" :cancel-url="route('purchases.index')" submit-label="Simpan pembelian" />

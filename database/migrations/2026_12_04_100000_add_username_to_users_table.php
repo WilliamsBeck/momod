@@ -17,7 +17,7 @@ return new class extends Migration
         });
 
         // 2. Data lama: username diambil dari bagian email sebelum @ (master@momod.test -> master).
-        //    Kalau sudah dipakai user lain, ditambah id supaya tetap unik.
+        // Kalau sudah dipakai user lain, ditambah id supaya tetap unik
         foreach (DB::table('users')->orderBy('id')->get() as $user) {
             $username = Str::limit(Str::lower(Str::before($user->email, '@')), 25, '');
 

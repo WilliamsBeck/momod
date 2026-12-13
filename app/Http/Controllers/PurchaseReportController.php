@@ -23,7 +23,7 @@ class PurchaseReportController extends Controller
             'supplier'  => 'supplier',
         ]);
 
-        // Kalau tanggal tidak diisi, laporan memakai bulan ini
+        // Default: bulan ini
         $dateFrom = $request->input('date_from') ?: now()->startOfMonth()->toDateString();
         $dateTo   = $request->input('date_to') ?: now()->endOfMonth()->toDateString();
 
@@ -54,7 +54,7 @@ class PurchaseReportController extends Controller
         ]);
     }
 
-    // Jumlah transaksi, total pembelian, dan rekap per supplier (urut dari total belanja terbesar)
+    // Jumlah transaksi, total, dan rekap per supplier (terbesar dulu)
     private function summary(Collection $purchases): array
     {
         $total = $purchases->sum('total');
@@ -96,7 +96,7 @@ class PurchaseReportController extends Controller
             ];
         })->all();
 
-        // Ringkasan ditambahkan sebagai baris di akhir tabel
+        // Ringkasan ditaruh di baris paling bawah
         $rows[] = ['Ringkasan', '', '', '', '', ''];
         $rows[] = ['Jumlah transaksi', '', '', '', '', (string) $summary['count']];
         $rows[] = ['Total pembelian', '', '', '', '', $this->rupiah($summary['total'])];

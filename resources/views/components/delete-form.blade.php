@@ -1,5 +1,5 @@
-{{-- Form hapus tanpa tombol, ditaruh SETELAH form ubah (form tidak boleh bersarang). --}}
-{{-- Tombolnya ada di x-form-actions lewat prop delete-form yang berisi id form ini. --}}
+{{-- Form hapus tanpa tombol, taruh SETELAH form ubah (form tidak boleh nested) --}}
+{{-- tombolnya di x-form-actions (prop delete-form = id form ini) --}}
 {{-- Contoh: <x-delete-form id="delete-form" :action="route('categories.destroy', $category)" message="Hapus kategori ini?" /> --}}
 @props(['id' => 'delete-form', 'action', 'message' => 'Hapus data ini?'])
 

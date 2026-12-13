@@ -1,10 +1,10 @@
-{{-- Satu komponen untuk semua badge status. Warna dan teks diambil dari peta di bawah. --}}
+{{-- Semua badge status, warna & teks dari peta di bawah --}}
 {{-- Contoh: <x-status-badge status="Menipis" />, <x-status-badge :status="$opname->status" />, <x-status-badge status="cash" /> --}}
-{{-- label: teks pengganti kalau perlu, misalnya <x-status-badge status="in" label="Masuk" /> --}}
+{{-- label: teks pengganti, misal status="in" label="Masuk" --}}
 @props(['status', 'label' => null])
 
 @php
-    // kunci (huruf kecil) => [warna Bootstrap, teks]
+    // status => [warna, teks]
     $map = [
         // Status stok
         'aman' => ['success', 'Aman'],
