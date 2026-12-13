@@ -62,7 +62,7 @@
         <div class="row g-3 mb-3">
             <div class="col-sm-6 col-lg-3">
                 <div class="card"><div class="card-body">
-                    <div class="stat-label">Saldo awal{{ $from ? ' per ' . $from->format('d/m/Y') : '' }}</div>
+                    <div class="stat-label">Saldo awal{{ $from ? ' per ' . Format::tanggal($from) : '' }}</div>
                     <div class="stat-value">{{ Format::qty($opening, $item->unit) }}</div>
                 </div></div>
             </div>
@@ -80,7 +80,7 @@
             </div>
             <div class="col-sm-6 col-lg-3">
                 <div class="card"><div class="card-body">
-                    <div class="stat-label">Saldo akhir{{ $to ? ' per ' . $to->format('d/m/Y') : '' }}</div>
+                    <div class="stat-label">Saldo akhir{{ $to ? ' per ' . Format::tanggal($to) : '' }}</div>
                     <div class="stat-value">{{ Format::qty($closing, $item->unit) }}</div>
                 </div></div>
             </div>
@@ -109,7 +109,7 @@
                         @if ($movements->onFirstPage())
                             <tr class="table-light">
                                 <td colspan="3" class="fw-semibold">
-                                    Saldo awal{{ $from ? ' per ' . $from->format('d/m/Y') : '' }}
+                                    Saldo awal{{ $from ? ' per ' . Format::tanggal($from) : '' }}
                                 </td>
                                 <td class="text-end">-</td>
                                 <td class="text-end">-</td>
