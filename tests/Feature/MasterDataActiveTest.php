@@ -61,7 +61,6 @@ class MasterDataActiveTest extends TestCase
             'unit' => $item->unit,
             'buy_price' => $item->buy_price,
             'sell_price' => $item->sell_price,
-            'min_stock' => $item->min_stock,
             'is_active' => $isActive,
         ];
     }
