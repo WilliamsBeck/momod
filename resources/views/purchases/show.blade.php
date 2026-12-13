@@ -8,7 +8,7 @@
         <a href="{{ route('purchases.index') }}" class="btn btn-outline-secondary">Kembali</a>
         {{-- Hapus khusus master. Stok dan HPP barang ikut dikembalikan. Terkunci kalau sudah ada stock opname sesudahnya (BR-19). --}}
         @if (\App\Support\PeriodLock::isLocked($purchase->purchase_date))
-            <x-locked-badge :text="'Terkunci (opname ' . \App\Support\PeriodLock::lockedUntil()->format('d/m/Y') . ')'" />
+            <x-locked-badge :text="'Terkunci (opname ' . Format::tanggal(\App\Support\PeriodLock::lockedUntil()) . ')'" />
         @elseif (auth()->user()->isMaster())
             <x-delete-button :action="route('purchases.destroy', $purchase)" :small="false"
                              message="Hapus data ini? Stok dan HPP barang dikembalikan seperti sebelum pembelian." />

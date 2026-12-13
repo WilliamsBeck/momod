@@ -18,7 +18,7 @@
         <a href="{{ route('adjustments.index') }}" class="btn btn-outline-secondary">Kembali</a>
         {{-- Terkunci kalau sudah ada stock opname sesudah penyesuaian ini (BR-19) --}}
         @if (\App\Support\PeriodLock::isLocked($adjustment->adjustment_date))
-            <x-locked-badge :text="'Terkunci (opname ' . \App\Support\PeriodLock::lockedUntil()->format('d/m/Y') . ')'" />
+            <x-locked-badge :text="'Terkunci (opname ' . Format::tanggal(\App\Support\PeriodLock::lockedUntil()) . ')'" />
         @elseif ($isMaster)
             <x-delete-button :action="route('adjustments.destroy', $adjustment)" :small="false" />
         @endif

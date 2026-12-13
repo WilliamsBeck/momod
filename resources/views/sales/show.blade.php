@@ -9,7 +9,7 @@
         {{-- Refund khusus master. Terkunci kalau sudah ada stock opname sesudah penjualan ini (BR-19). --}}
         @if (auth()->user()->isMaster())
             @if (\App\Support\PeriodLock::isLocked($sale->sale_date))
-                <x-locked-badge :text="'Terkunci (opname ' . \App\Support\PeriodLock::lockedUntil()->format('d/m/Y') . ')'" />
+                <x-locked-badge :text="'Terkunci (opname ' . Format::tanggal(\App\Support\PeriodLock::lockedUntil()) . ')'" />
             @else
                 <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#refund-modal">
                     <i class="bi bi-arrow-counterclockwise me-1"></i>Refund

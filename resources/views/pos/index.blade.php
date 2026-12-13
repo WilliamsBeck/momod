@@ -249,14 +249,14 @@
                                     <div class="d-flex justify-content-between align-items-start gap-2">
                                         <span class="product-code">{{ $item->code }}</span>
                                         <span class="product-stock text-nowrap">
-                                            {{ number_format($item->stock, 2, ',', '.') }} {{ $item->unit }}
+                                            {{ Format::qty($item->stock, $item->unit) }}
                                         </span>
                                     </div>
 
                                     <div class="product-name mt-1">{{ $item->name }}</div>
 
                                     <div class="d-flex justify-content-between align-items-center mt-2">
-                                        <span class="product-price">Rp {{ number_format($item->sell_price, 0, ',', '.') }}</span>
+                                        <span class="product-price">{{ Format::rupiah($item->sell_price) }}</span>
                                         <span class="product-add" aria-hidden="true"><i class="bi bi-plus-lg"></i></span>
                                     </div>
                                 </button>
