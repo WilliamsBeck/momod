@@ -44,6 +44,12 @@ class StockReversal
                 }
 
                 $item->stock = $after;
+
+                // Barang nonaktif harus stok 0. Kalau stoknya bertambah lagi, barang otomatis aktif supaya stoknya tetap kelihatan.
+                if (! $item->is_active && $item->stock > 0) {
+                    $item->is_active = true;
+                }
+
                 $item->save();
 
                 StockMovement::record($item, $user, 'void', 'BATAL-' . $code, $before);

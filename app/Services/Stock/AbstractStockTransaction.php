@@ -37,6 +37,12 @@ abstract class AbstractStockTransaction implements StockTransactionInterface
                 $before = $item->stock;
 
                 $this->apply($item, $line);              // cara mengubah stok berbeda di tiap modul
+
+                // Barang nonaktif harus stok 0. Kalau stoknya bertambah lagi, barang otomatis aktif supaya stoknya tetap kelihatan.
+                if (! $item->is_active && $item->stock > 0) {
+                    $item->is_active = true;
+                }
+
                 $item->save();
 
                 $this->createLine($document, $item, $line);

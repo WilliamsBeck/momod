@@ -30,7 +30,7 @@
                 <div class="card-body">
                     <div class="info-grid">
                         <x-info-item label="Kode">{{ $item->code }}</x-info-item>
-                <x-info-item label="Status"><x-status-badge :status="$item->is_active ? 'active' : 'inactive'" /></x-info-item>
+                        <x-info-item label="Status"><x-status-badge :status="$item->is_active ? 'active' : 'inactive'" /></x-info-item>
                         <x-info-item label="Kategori">{{ $item->category->name }}</x-info-item>
                         <x-info-item label="Satuan">{{ $item->unit }}</x-info-item>
                         <x-info-item label="Harga beli terakhir">{{ Format::rupiah($item->buy_price) }}</x-info-item>

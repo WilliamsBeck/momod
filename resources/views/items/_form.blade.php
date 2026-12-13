@@ -63,7 +63,7 @@
         @isset($item)
             <div class="mt-3">
                 <x-active-switch :checked="$item->is_active"
-                                 help="Barang nonaktif tidak muncul di POS, pembelian, penyesuaian, dan stock opname baru. Hanya bisa dinonaktifkan kalau stoknya 0." />
+                                 help="Barang nonaktif tidak muncul di POS, pembelian, penyesuaian, dan stock opname baru. Hanya bisa dinonaktifkan kalau stoknya 0. Barang otomatis aktif lagi kalau stoknya bertambah (refund, hapus penyesuaian, atau opname)." />
             </div>
         @endisset
     </div>
