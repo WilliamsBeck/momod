@@ -48,8 +48,8 @@
                         </tr>
                     @empty
                         <x-empty-state :colspan="4"
-                                       :message="request()->hasAny(['q', 'status']) ? 'Satuan tidak ditemukan.' : 'Belum ada satuan.'"
-                                       :action-url="request()->hasAny(['q', 'status']) ? null : route('units.create')" action-label="Tambah satuan" />
+                                       :message="(request()->filled('q') || request()->filled('status')) ? 'Satuan tidak ditemukan.' : 'Belum ada satuan.'"
+                                       :action-url="(request()->filled('q') || request()->filled('status')) ? null : route('units.create')" action-label="Tambah satuan" />
                     @endforelse
                 </tbody>
             </table>

@@ -49,8 +49,8 @@
                         </tr>
                     @empty
                         <x-empty-state :colspan="7"
-                                       :message="request()->hasAny(['q', 'status']) ? 'Supplier tidak ditemukan.' : 'Belum ada supplier.'"
-                                       :action-url="request()->hasAny(['q', 'status']) ? null : route('suppliers.create')" action-label="Tambah supplier" />
+                                       :message="(request()->filled('q') || request()->filled('status')) ? 'Supplier tidak ditemukan.' : 'Belum ada supplier.'"
+                                       :action-url="(request()->filled('q') || request()->filled('status')) ? null : route('suppliers.create')" action-label="Tambah supplier" />
                     @endforelse
                 </tbody>
             </table>

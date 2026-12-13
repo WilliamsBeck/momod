@@ -45,8 +45,8 @@
                         </tr>
                     @empty
                         <x-empty-state :colspan="5"
-                                       :message="request()->hasAny(['q', 'status']) ? 'Kategori tidak ditemukan.' : 'Belum ada kategori.'"
-                                       :action-url="request()->hasAny(['q', 'status']) ? null : route('categories.create')" action-label="Tambah kategori" />
+                                       :message="(request()->filled('q') || request()->filled('status')) ? 'Kategori tidak ditemukan.' : 'Belum ada kategori.'"
+                                       :action-url="(request()->filled('q') || request()->filled('status')) ? null : route('categories.create')" action-label="Tambah kategori" />
                     @endforelse
                 </tbody>
             </table>

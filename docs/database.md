@@ -107,7 +107,7 @@ Data barang. Kolom stock dan avg_cost hanya diubah oleh kelas transaksi, tidak l
 | id | BIGINT UNSIGNED | PK, auto increment | Primary key |
 | code | VARCHAR(20) | NOT NULL, UNIQUE | Kode otomatis BRG-0001 |
 | name | VARCHAR(150) | NOT NULL | Nama barang |
-| is_active | BOOLEAN | NOT NULL, DEFAULT true | false = nonaktif (pengganti hapus kalau sudah dipakai transaksi). Barang nonaktif tidak muncul di POS, pembelian, penyesuaian, dan opname baru. Hanya bisa dinonaktifkan kalau stok 0. Laporan, kartu stok, dan riwayat tetap menampilkannya |
+| is_active | BOOLEAN | NOT NULL, DEFAULT true | false = nonaktif (pengganti hapus kalau sudah dipakai transaksi). Barang nonaktif tidak muncul di POS, pembelian, penyesuaian, dan opname baru. Hanya bisa dinonaktifkan kalau stok 0, dan otomatis aktif lagi kalau stoknya bertambah (refund, hapus penyesuaian, hapus atau finalisasi opname). Laporan, kartu stok, dan riwayat tetap menampilkannya |
 | category_id | BIGINT UNSIGNED | NOT NULL, FK ke categories.id | Kategori barang |
 | unit | VARCHAR(20) | NOT NULL | Nama satuan terkecil dari tabel units, misalnya sak, batang, kg, meter |
 | stock | DECIMAL(12,2) | NOT NULL, DEFAULT 0 | Stok saat ini |

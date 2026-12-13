@@ -70,8 +70,8 @@
                         </tr>
                     @empty
                         <x-empty-state :colspan="11"
-                                       :message="request()->hasAny(['q', 'status']) ? 'Barang tidak ditemukan.' : 'Belum ada barang.'"
-                                       :action-url="request()->hasAny(['q', 'status']) ? null : route('items.create')" action-label="Tambah barang" />
+                                       :message="(request()->filled('q') || request()->filled('status')) ? 'Barang tidak ditemukan.' : 'Belum ada barang.'"
+                                       :action-url="(request()->filled('q') || request()->filled('status')) ? null : route('items.create')" action-label="Tambah barang" />
                     @endforelse
                 </tbody>
             </table>
