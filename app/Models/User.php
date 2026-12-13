@@ -18,6 +18,12 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+    // Nilai awal sama dengan default kolom di database, supaya model yang baru dibuat
+    // (sebelum dibaca ulang dari database) sudah bernilai aktif, bukan null
+    protected $attributes = [
+        'is_active' => true,
+    ];
+
     /**
      * Get the attributes that should be cast.
      *

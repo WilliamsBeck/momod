@@ -50,7 +50,7 @@ class PosController extends Controller
         $data = $request->validate([
             'lines' => ['required', 'array', 'min:1'],
             'lines.*.item_id' => ['required', 'integer', 'distinct', 'exists:items,id'],
-            'lines.*.quantity' => ['required', 'numeric', 'gt:0'],
+            'lines.*.quantity' => ['required', 'numeric', 'decimal:0,2', 'gt:0'],
             'discount' => ['required', 'numeric', 'min:0'],
             'payment_method' => ['required', Rule::in(['cash', 'qris', 'card'])],
             'paid' => [Rule::requiredIf($requestedMethod === 'cash'), 'nullable', 'numeric', 'min:0'],
@@ -66,6 +66,7 @@ class PosController extends Controller
             'lines.*.item_id.exists' => 'Barang yang dipilih tidak ditemukan.',
             'lines.*.quantity.required' => 'Jumlah barang wajib diisi.',
             'lines.*.quantity.numeric' => 'Jumlah barang harus berupa angka.',
+            'lines.*.quantity.decimal' => 'Jumlah maksimal 2 angka di belakang koma.',
             'lines.*.quantity.gt' => 'Jumlah barang harus lebih dari 0.',
             'discount.required' => 'Diskon wajib diisi. Isi 0 kalau tidak ada diskon.',
             'discount.numeric' => 'Diskon harus berupa angka.',

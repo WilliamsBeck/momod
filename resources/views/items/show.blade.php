@@ -35,7 +35,6 @@
                         <x-info-item label="Satuan">{{ $item->unit }}</x-info-item>
                         <x-info-item label="Harga beli terakhir">{{ Format::rupiah($item->buy_price) }}</x-info-item>
                         <x-info-item label="Harga jual">{{ Format::rupiah($item->sell_price) }}</x-info-item>
-                        <x-info-item label="Stok minimum">{{ Format::qty($item->min_stock, $item->unit) }}</x-info-item>
                         <x-info-item label="Supplier" wide>{{ $item->suppliers->pluck('name')->implode(', ') }}</x-info-item>
                     </div>
                 </div>

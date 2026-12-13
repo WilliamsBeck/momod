@@ -4,6 +4,9 @@
 
 @section('content')
     @php
+        // HPP dan nilai Rupiah hanya untuk master. Admin cukup melihat barang, alasan, dan jumlah.
+        $isMaster = auth()->user()->isMaster();
+
         // Kerugian = baris yang alasannya bertanda is_loss
         $lossTotal = $adjustment->items
             ->filter(fn ($line) => $line->adjustmentReason->is_loss)
@@ -16,7 +19,7 @@
         {{-- Terkunci kalau sudah ada stock opname sesudah penyesuaian ini (BR-19) --}}
         @if (\App\Support\PeriodLock::isLocked($adjustment->adjustment_date))
             <x-locked-badge :text="'Terkunci (opname ' . \App\Support\PeriodLock::lockedUntil()->format('d/m/Y') . ')'" />
-        @elseif (auth()->user()->isMaster())
+        @elseif ($isMaster)
             <x-delete-button :action="route('adjustments.destroy', $adjustment)" :small="false" />
         @endif
     </x-page-header>
@@ -58,8 +61,10 @@
                         <th>Nama</th>
                         <th>Alasan</th>
                         <th class="text-end">Jumlah</th>
-                        <th class="text-end">HPP per satuan</th>
-                        <th class="text-end">Nilai</th>
+                        @if ($isMaster)
+                            <th class="text-end">HPP per satuan</th>
+                            <th class="text-end">Nilai</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody>
@@ -75,15 +80,17 @@
                             <td class="text-end {{ $isIn ? 'text-success' : 'text-danger' }}">
                                 {{ $isIn ? '+' : '-' }}{{ Format::qty($line->quantity, $line->item->unit) }}
                             </td>
-                            <td class="text-end">{{ Format::rupiah($line->cost_price) }}</td>
-                            <td class="text-end">{{ Format::rupiah($line->quantity * $line->cost_price) }}</td>
+                            @if ($isMaster)
+                                <td class="text-end">{{ Format::rupiah($line->cost_price) }}</td>
+                                <td class="text-end">{{ Format::rupiah($line->quantity * $line->cost_price) }}</td>
+                            @endif
                         </tr>
                     @endforeach
                 </tbody>
             </table>
         </div>
 
-        @if ($lossTotal > 0)
+        @if ($isMaster && $lossTotal > 0)
             <div class="card-footer">
                 <div class="totals">
                     <div class="totals-row is-total"><span>Total kerugian</span><span>{{ Format::rupiah($lossTotal) }}</span></div>

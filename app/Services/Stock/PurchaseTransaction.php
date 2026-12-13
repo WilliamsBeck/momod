@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\HppCalculator;
 use App\Support\CodeGenerator;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 // Pembelian dari supplier: menambah stok, memperbarui harga beli terakhir dan HPP.
 // Alur simpannya (process()) diwarisi dari AbstractStockTransaction.
@@ -30,11 +31,17 @@ class PurchaseTransaction extends AbstractStockTransaction
 
     protected function createHeader(): Model
     {
+        // Tanggal dari form memakai jam saat disimpan (sama seperti penyesuaian stok),
+        // supaya pembelian hari ini tetap tercatat setelah stock opname yang difinalisasi hari ini
+        $date = $this->purchaseDate
+            ? Carbon::parse($this->purchaseDate)->setTimeFrom(now())
+            : now();
+
         return Purchase::create([
             'code'             => CodeGenerator::next('PB', Purchase::class),
             'supplier_id'      => $this->supplierId,
             'user_id'          => $this->getUser()->id,
-            'purchase_date'    => $this->purchaseDate ?? now(),
+            'purchase_date'    => $date,
             'supplier_invoice' => $this->supplierInvoice,
             'total'            => 0,
             'note'             => $this->getNote(),
