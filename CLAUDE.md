@@ -108,13 +108,14 @@ Kelas turunan baru cukup meng-override method abstract. Jangan menyalin ulang lo
 | filter-bar | Kartu filter GET dengan tombol Terapkan dan Reset, slot after untuk teks bantuan |
 | row-actions | Tombol Lihat, Ubah, Hapus di kolom Aksi (prop show, edit, delete, delete-message) |
 | delete-button | Form hapus dengan modal konfirmasi (prop action, label, small, message) |
-| toggle-active-button | Tombol Nonaktifkan/Aktifkan (PATCH ke <resource>.toggle-active) dengan modal konfirmasi (prop action, active, name, small) |
+| active-switch | Saklar Aktif di form ubah data master, dengan input hidden 0 (prop checked, label, help) |
 | confirm-modal | Modal konfirmasi bersama, sudah dipasang di layouts/app |
 | status-badge | Badge status dari satu peta warna (prop status, label) |
 | empty-state | Tampilan daftar kosong, di dalam tabel pakai prop colspan |
 | pagination | Info "Menampilkan x sampai y dari z data" dan tombol halaman |
 | info-item | Pasangan label dan nilai di halaman detail (prop label, wide) |
-| form-actions | Tombol Batal dan Simpan di bawah form (prop cancel-url, submit-label) |
+| form-actions | Tombol Batal dan Simpan di bawah form (prop cancel-url, submit-label, delete-form = id form hapus untuk tombol Hapus di kiri) |
+| delete-form | Form hapus tanpa tombol dengan modal konfirmasi, ditaruh setelah form ubah (prop id, action, message) |
 | input | Isian form dengan label, tanda wajib, help, dan pesan error |
 | alert | Pesan sukses dan error dari session |
 | locked-badge | Tanda dokumen terkunci BR-19 |
@@ -126,7 +127,7 @@ Kelas turunan baru cukup meng-override method abstract. Jangan menyalin ulang lo
 - Semua informasi stok tampil di modul Stok: Stok Barang (/stocks), Kartu Stok (/stock-cards), Penyesuaian Stok, Stock Opname.
 - Alasan Penyesuaian tidak punya menu sendiri. Dikelola dari tombol "Kelola Alasan" di halaman Penyesuaian Stok (url /adjustment-reasons), dan menu Penyesuaian Stok tetap aktif saat halaman itu dibuka.
 - Satuan juga tidak punya menu sendiri. Dikelola master dari tombol "Kelola Satuan" di halaman Barang (url /units), dan menu Barang tetap aktif saat halaman itu dibuka.
-- Nonaktifkan sebagai pengganti hapus: kategori, supplier, barang, satuan, dan pengguna punya kolom is_active. Hapus hanya untuk data yang belum pernah dipakai; selebihnya nonaktifkan lewat route <resource>.toggle-active (tombol x-toggle-active-button di daftar dan halaman detail). Barang hanya bisa dinonaktifkan kalau stoknya 0. Pengguna tidak bisa menonaktifkan dirinya sendiri. Mengaktifkan lagi selalu boleh.
+- Nonaktifkan sebagai pengganti hapus: kategori, supplier, barang, satuan, dan pengguna punya kolom is_active. Hapus hanya untuk data yang belum pernah dipakai; selebihnya nonaktifkan lewat saklar Aktif (x-active-switch) di form ubah, disimpan oleh method update. Form tambah tidak punya saklar (data baru selalu aktif). Daftar menampilkan kolom Status dan filter Status. Tombol Hapus data master juga hanya ada di form ubah (kiri bawah, lewat x-form-actions prop delete-form dan x-delete-form), tidak di tabel daftar. Barang hanya bisa dinonaktifkan kalau stoknya 0. Pengguna tidak bisa menonaktifkan dirinya sendiri. Mengaktifkan lagi selalu boleh.
 - Data nonaktif tidak muncul di form transaksi dan form baru (form barang, pembelian, POS, penyesuaian, stock opname baru) dan ditolak saat disimpan. Di form ubah barang, kategori, supplier, atau satuan nonaktif yang sedang dipakai tetap tampil dengan label "(nonaktif)". Cukup where('is_active', true) langsung di query, tanpa scope atau trait.
 - Data nonaktif tetap tampil di laporan, Kartu Stok (label "(nonaktif)"), dan riwayat transaksi. Stok Barang memakai filter Status barang (bawaan Aktif). Dashboard, notifikasi stok menipis, dan stok minimum otomatis hanya menghitung barang aktif.
 - Kolom items.stock dan items.avg_cost tetap ada di database dan hanya diubah oleh kelas transaksi. items.min_stock dan items.min_stock_mode diubah master di halaman Stok Barang atau oleh ReorderPointCalculator.

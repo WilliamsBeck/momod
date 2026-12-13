@@ -93,21 +93,6 @@ class UserController extends Controller
             ->with('success', 'Pengguna berhasil dihapus.');
     }
 
-    // Nonaktifkan atau aktifkan lagi. Pengguna nonaktif tidak bisa login.
-    public function toggleActive(Request $request, User $user)
-    {
-        // Mengaktifkan selalu boleh, tapi master tidak boleh menonaktifkan akunnya sendiri
-        if ($user->is_active && $user->id === $request->user()->id) {
-            return back()->with('error', 'Anda tidak bisa menonaktifkan akun Anda sendiri.');
-        }
-
-        $user->update(['is_active' => ! $user->is_active]);
-
-        $status = $user->is_active ? 'diaktifkan' : 'dinonaktifkan';
-
-        return back()->with('success', "Pengguna {$user->name} berhasil {$status}.");
-    }
-
     private function hasTransactions(User $user): bool
     {
         return Purchase::where('user_id', $user->id)->exists()

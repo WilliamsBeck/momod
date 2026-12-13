@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AdjustmentReason;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\Sale;
@@ -48,26 +49,56 @@ class MasterDataActiveTest extends TestCase
         ], $attributes));
     }
 
+    // Isian lengkap form ubah barang, saklar Aktif diisi lewat $isActive
+    private function itemForm(Item $item, Supplier $supplier, string $isActive): array
+    {
+        return [
+            'name' => $item->name,
+            'category_id' => $item->category_id,
+            'supplier_ids' => [$supplier->id],
+            'unit' => $item->unit,
+            'buy_price' => $item->buy_price,
+            'sell_price' => $item->sell_price,
+            'min_stock' => $item->min_stock,
+            'is_active' => $isActive,
+        ];
+    }
+
     public function test_barang_yang_masih_punya_stok_tidak_bisa_dinonaktifkan(): void
     {
+        Unit::create(['name' => 'sak']);
+        $supplier = $this->supplier();
         $item = $this->item(['stock' => 5]);
+        $item->suppliers()->attach($supplier);
 
         $this->actingAs($this->master())
-            ->patch(route('items.toggle-active', $item))
-            ->assertSessionHas('error', 'Barang masih punya stok 5,00 sak. Habiskan atau sesuaikan stoknya dulu sebelum dinonaktifkan.');
+            ->put(route('items.update', $item), $this->itemForm($item, $supplier, '0'))
+            ->assertSessionHasErrors(['is_active' => 'Barang masih punya stok 5,00 sak. Habiskan atau sesuaikan stoknya dulu sebelum dinonaktifkan.']);
 
         $this->assertTrue($item->fresh()->is_active);
     }
 
-    public function test_barang_dengan_stok_nol_bisa_dinonaktifkan(): void
+    public function test_barang_dengan_stok_nol_bisa_dinonaktifkan_lewat_form_ubah(): void
     {
+        Unit::create(['name' => 'sak']);
+        $supplier = $this->supplier();
         $item = $this->item(['stock' => 0]);
+        $item->suppliers()->attach($supplier);
 
         $this->actingAs($this->master())
-            ->patch(route('items.toggle-active', $item))
-            ->assertSessionHas('success', 'Barang Semen Test berhasil dinonaktifkan.');
+            ->put(route('items.update', $item), $this->itemForm($item, $supplier, '0'))
+            ->assertSessionHasNoErrors();
 
         $this->assertFalse($item->fresh()->is_active);
+    }
+
+    public function test_saklar_aktif_hanya_ada_di_form_ubah(): void
+    {
+        $category = Category::create(['name' => 'Cat']);
+        $master = $this->master();
+
+        $this->actingAs($master)->get(route('categories.create'))->assertDontSee('name="is_active"', false);
+        $this->actingAs($master)->get(route('categories.edit', $category))->assertSee('name="is_active"', false);
     }
 
     public function test_barang_nonaktif_tidak_muncul_di_form_pembelian(): void
@@ -108,14 +139,24 @@ class MasterDataActiveTest extends TestCase
         $master = $this->master();
 
         $this->actingAs($master)
-            ->patch(route('categories.toggle-active', $category))
-            ->assertSessionHas('success', 'Kategori Cat berhasil dinonaktifkan.');
+            ->put(route('categories.update', $category), ['name' => 'Cat', 'is_active' => '0'])
+            ->assertSessionHasNoErrors();
         $this->assertFalse($category->fresh()->is_active);
 
         $this->actingAs($master)
-            ->patch(route('categories.toggle-active', $category))
-            ->assertSessionHas('success', 'Kategori Cat berhasil diaktifkan.');
+            ->put(route('categories.update', $category), ['name' => 'Cat', 'is_active' => '1'])
+            ->assertSessionHasNoErrors();
         $this->assertTrue($category->fresh()->is_active);
+    }
+
+    public function test_ubah_tanpa_saklar_tidak_mengubah_status_aktif(): void
+    {
+        $category = Category::create(['name' => 'Cat', 'is_active' => false]);
+
+        $this->actingAs($this->master())
+            ->put(route('categories.update', $category), ['name' => 'Cat Baru']);
+
+        $this->assertFalse($category->fresh()->is_active);
     }
 
     public function test_supplier_nonaktif_tidak_muncul_di_form_pembelian(): void
@@ -130,25 +171,32 @@ class MasterDataActiveTest extends TestCase
             ->assertDontSee('Toko Tutup');
     }
 
-    public function test_user_tidak_bisa_menonaktifkan_dirinya_sendiri(): void
+    public function test_barang_nonaktif_ditolak_di_penyesuaian_stok(): void
     {
-        $master = $this->master();
+        $item = $this->item(['name' => 'Semen Lama', 'stock' => 3, 'is_active' => false]);
+        $reason = AdjustmentReason::create(['name' => 'Rusak', 'direction' => 'out', 'is_loss' => true]);
 
-        $this->actingAs($master)
-            ->patch(route('users.toggle-active', $master))
-            ->assertSessionHas('error', 'Anda tidak bisa menonaktifkan akun Anda sendiri.');
+        $this->actingAs($this->master())
+            ->post(route('adjustments.store'), [
+                'adjustment_date' => now()->toDateString(),
+                'note' => 'Tes',
+                'lines' => [['item_id' => $item->id, 'adjustment_reason_id' => $reason->id, 'quantity' => 1]],
+            ])
+            ->assertSessionHas('error', 'Barang Semen Lama sudah dinonaktifkan.');
 
-        $this->assertTrue($master->fresh()->is_active);
+        $this->assertEquals(3, $item->fresh()->stock);
     }
 
-    public function test_admin_tidak_bisa_menonaktifkan_satuan(): void
+    public function test_tombol_hapus_ada_di_form_ubah_bukan_di_daftar(): void
     {
-        $admin = User::create(['name' => 'Admin', 'username' => 'admintest', 'password' => 'password', 'role' => 'admin']);
-        $unit = Unit::create(['name' => 'sak']);
+        $category = Category::create(['name' => 'Cat']);
+        $master = $this->master();
+        $deleteAction = 'action="' . route('categories.destroy', $category) . '"';
 
-        $this->actingAs($admin)
-            ->patch(route('units.toggle-active', $unit))
-            ->assertForbidden();
+        $this->actingAs($master)->get(route('categories.edit', $category))
+            ->assertSee($deleteAction, false)
+            ->assertSee('form="delete-form"', false);
+        $this->actingAs($master)->get(route('categories.index'))->assertDontSee($deleteAction, false);
     }
 
     public function test_filter_status_di_daftar_kategori(): void

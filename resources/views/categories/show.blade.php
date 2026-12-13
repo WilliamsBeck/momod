@@ -5,7 +5,6 @@
 @section('content')
     <x-page-header :title="$category->name" :breadcrumb="['Kategori' => route('categories.index'), $category->name => null]">
         <a href="{{ route('categories.index') }}" class="btn btn-outline-secondary">Kembali</a>
-        <x-toggle-active-button :action="route('categories.toggle-active', $category)" :active="$category->is_active" :name="$category->name" :small="false" />
         <a href="{{ route('categories.edit', $category) }}" class="btn btn-primary">
             <i class="bi bi-pencil me-1"></i>Ubah
         </a>

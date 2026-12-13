@@ -232,8 +232,9 @@
 
         // Tombol submit dikunci dan diberi tulisan "Menyimpan..." supaya form tidak terkirim dua kali.
         // Pengecualian: form GET (filter) dan form dengan atribut data-no-lock.
+        // form.elements juga berisi tombol di luar form yang memakai atribut form="id" (tombol Hapus di form ubah)
         function lockButtons(form) {
-            form.querySelectorAll('button[type="submit"], button:not([type])').forEach(function (button) {
+            Array.from(form.elements).filter((el) => el.tagName === 'BUTTON' && el.type === 'submit').forEach(function (button) {
                 const text = button.dataset.loadingText || 'Menyimpan...';
                 button.dataset.originalHtml = button.innerHTML;
                 button.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span>'

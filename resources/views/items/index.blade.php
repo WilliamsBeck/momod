@@ -65,9 +65,7 @@
                             <td class="text-end">{{ Format::qty($item->min_stock) }}</td>
                             <td><x-status-badge :status="$item->is_active ? 'active' : 'inactive'" /></td>
                             <td class="text-end">
-                                <x-row-actions :show="route('items.show', $item)" :edit="route('items.edit', $item)" :delete="route('items.destroy', $item)">
-                                    <x-toggle-active-button :action="route('items.toggle-active', $item)" :active="$item->is_active" :name="$item->name" />
-                                </x-row-actions>
+                                <x-row-actions :show="route('items.show', $item)" :edit="route('items.edit', $item)" />
                             </td>
                         </tr>
                     @empty

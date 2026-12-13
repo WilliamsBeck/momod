@@ -58,6 +58,14 @@
         @error('supplier_ids')
             <div class="text-danger small mt-1">{{ $message }}</div>
         @enderror
+
+        {{-- Saklar Aktif hanya di form ubah. Barang baru selalu aktif. --}}
+        @isset($item)
+            <div class="mt-3">
+                <x-active-switch :checked="$item->is_active"
+                                 help="Barang nonaktif tidak muncul di POS, pembelian, penyesuaian, dan stock opname baru. Hanya bisa dinonaktifkan kalau stoknya 0." />
+            </div>
+        @endisset
     </div>
 </div>
 

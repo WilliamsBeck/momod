@@ -5,7 +5,6 @@
 @section('content')
     <x-page-header :title="$supplier->name" :breadcrumb="['Supplier' => route('suppliers.index'), $supplier->name => null]">
         <a href="{{ route('suppliers.index') }}" class="btn btn-outline-secondary">Kembali</a>
-        <x-toggle-active-button :action="route('suppliers.toggle-active', $supplier)" :active="$supplier->is_active" :name="$supplier->name" :small="false" />
         <a href="{{ route('suppliers.edit', $supplier) }}" class="btn btn-primary">
             <i class="bi bi-pencil me-1"></i>Ubah
         </a>

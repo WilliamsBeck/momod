@@ -13,8 +13,11 @@
                 @include('suppliers._form')
             </div>
             <div class="card-footer">
-                <x-form-actions :cancel-url="route('suppliers.index')" />
+                <x-form-actions :cancel-url="route('suppliers.index')" delete-form="delete-form" />
             </div>
         </div>
     </form>
+
+    {{-- Form hapus di luar form ubah; tombolnya ada di x-form-actions --}}
+    <x-delete-form :action="route('suppliers.destroy', $supplier)" message="Hapus supplier ini?" />
 @endsection
