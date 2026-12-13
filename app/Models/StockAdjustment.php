@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class StockAdjustment extends Model
 {
-    // Alasan tidak ada di dokumen, tetapi di setiap baris (stock_adjustment_items.adjustment_reason_id)
+    // Alasan ada di tiap baris (stock_adjustment_items), bukan di sini
     protected $fillable = [
         'code',
         'user_id',
@@ -26,14 +26,13 @@ class StockAdjustment extends Model
         return $this->belongsTo(User::class);
     }
 
-    // Baris barang pada dokumen penyesuaian ini
     public function items(): HasMany
     {
         return $this->hasMany(StockAdjustmentItem::class);
     }
 
-    // Ringkasan alasan untuk daftar, misalnya "Rusak (2), Hilang (1)".
-    // Angka dalam kurung = jumlah baris barang dengan alasan itu. Butuh items.adjustmentReason sudah di-load.
+    // Ringkasan buat daftar, misal "Rusak (2), Hilang (1)"
+    // Angka = jumlah baris. Perlu items.adjustmentReason sudah di-load
     public function reasonSummary(): string
     {
         return $this->items

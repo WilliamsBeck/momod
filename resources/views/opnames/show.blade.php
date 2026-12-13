@@ -5,15 +5,15 @@
 @section('content')
     @php
         $isFinal = $opname->status === 'final';
-        $values = $opname->valueSummary();   // nilai sistem, fisik, dan selisih (jumlah x HPP)
-        // HPP dan nilai Rupiah hanya untuk master. Admin cukup melihat barang, jumlah, dan selisih.
+        $values = $opname->valueSummary();
+        // HPP dan Rupiah cuma untuk master
         $isMaster = auth()->user()->isMaster();
     @endphp
 
     <x-page-header :title="$opname->code" :subtitle="'Stock opname, ' . ($opname->category->name ?? 'semua barang')"
                    :breadcrumb="['Stock Opname' => route('opnames.index'), $opname->code => null]">
         <a href="{{ route('opnames.index') }}" class="btn btn-outline-secondary">Kembali</a>
-        {{-- BR-19: opname final hanya bisa dihapus kalau itu yang terakhir dan belum ada mutasi sesudahnya --}}
+        {{-- BR-19: cuma bisa dihapus kalau opname terakhir & belum ada mutasi --}}
         @if (! $opname->canBeDeleted())
             <x-locked-badge text="Terkunci, sudah ada transaksi setelah opname ini" />
         @elseif ($isMaster)
@@ -71,7 +71,7 @@
     @endif
 
     @if ($isFinal)
-        {{-- Sudah final: hanya dibaca --}}
+        {{-- final: read only --}}
         @php $totalValue = $values['difference']; @endphp
         <div class="card">
             <div class="card-header">Hasil opname ({{ $opname->items->count() }} barang)</div>
@@ -124,7 +124,7 @@
             </div>
         </div>
     @else
-        {{-- Draft: isi jumlah fisik. Selisih dihitung otomatis di browser. --}}
+        {{-- draft: isi jumlah fisik, selisih dihitung di browser --}}
         <form method="POST" action="{{ route('opnames.update', $opname) }}">
             @csrf
             @method('PUT')
@@ -149,7 +149,7 @@
                                     <td class="fw-semibold">{{ $row->item->name }}</td>
                                     <td class="text-end">{{ Format::qty($row->system_qty, $row->item->unit) }}</td>
                                     <td class="line-qty">
-                                        {{-- Nama input memakai id baris opname: physical_qty[12] --}}
+                                        {{-- physical_qty[id baris] --}}
                                         <input type="number" name="physical_qty[{{ $row->id }}]" step="0.01" min="0"
                                                value="{{ old("physical_qty.{$row->id}", $row->physical_qty) }}"
                                                class="form-control form-control-sm @error("physical_qty.{$row->id}") is-invalid @enderror"
@@ -174,7 +174,7 @@
             </div>
         </form>
 
-        {{-- Finalisasi hanya untuk master. Form terpisah supaya tidak ikut menyimpan jumlah fisik. --}}
+        {{-- Finalisasi (master), form terpisah dari simpan jumlah fisik --}}
         @if (auth()->user()->isMaster())
             <form method="POST" action="{{ route('opnames.finalize', $opname) }}" class="card mt-3"
                   data-confirm="Stok barang akan disamakan dengan jumlah fisik dan tidak bisa dibatalkan. Pastikan jumlah fisik sudah disimpan."
@@ -194,7 +194,7 @@
 
         @push('scripts')
         <script>
-            // Selisih = jumlah fisik - stok sistem, dihitung setiap kali isian berubah
+            // selisih = fisik - sistem
             function showDifference(input) {
                 const cell = input.closest('tr').querySelector('[data-difference]');
                 if (input.value === '') {

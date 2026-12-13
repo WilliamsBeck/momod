@@ -9,11 +9,10 @@ class Unit extends Model
 {
     protected $fillable = [
         'name',
-        'is_active',   // false = nonaktif, tidak muncul di pilihan form barang
+        'is_active',   // nonaktif = tidak muncul di form barang
     ];
 
-    // Nilai awal sama dengan default kolom di database, supaya model yang baru dibuat
-    // (sebelum dibaca ulang dari database) sudah bernilai aktif, bukan null
+    // Default aktif, biar model baru (belum di-refresh) tidak bernilai null
     protected $attributes = [
         'is_active' => true,
     ];
@@ -22,8 +21,8 @@ class Unit extends Model
         'is_active' => 'boolean',
     ];
 
-    // Barang yang memakai satuan ini.
-    // Bukan lewat id: items.unit berisi teks nama satuan, jadi dihubungkan items.unit = units.name.
+    // Barang yang pakai satuan ini
+    // Bukan lewat id, items.unit isinya nama satuan (items.unit = units.name)
     public function items(): HasMany
     {
         return $this->hasMany(Item::class, 'unit', 'name');

@@ -1,4 +1,4 @@
-{{-- Dipakai create dan edit. Di create, $reason tidak ada, jadi pakai ?? '' --}}
+{{-- Dipakai create & edit --}}
 <x-input name="name" label="Nama alasan" :value="$reason->name ?? ''" required maxlength="100" />
 
 <div class="mb-3">

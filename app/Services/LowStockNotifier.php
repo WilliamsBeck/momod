@@ -8,34 +8,33 @@ use App\Notifications\LowStockNotification;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Notification;
 
-// Mengirim notifikasi stok menipis atau habis ke semua user aktif.
-// Dipanggil setiap stok berubah (AbstractStockTransaction::process, StockReversal::run)
-// dan setiap stok minimum berubah (StockController, ItemController, ReorderPointCalculator).
-// Batasnya tetap items.min_stock, kelas ini hanya membaca angka itu.
+// Kirim notifikasi stok menipis/habis ke semua user aktif
+// Dipanggil tiap stok atau stok minimum berubah
+// Batasnya tetap items.min_stock
 class LowStockNotifier
 {
     public static function check(Item $item): void
     {
         $level = self::level($item);
 
-        // Notifikasi stok menipis barang ini yang belum dibaca, milik semua user
+        // notif barang ini yang belum dibaca (semua user)
         $unread = fn () => DatabaseNotification::query()
             ->where('type', LowStockNotification::class)
             ->whereNull('read_at')
             ->where('data->item_id', $item->id);
 
-        // Stok aman, atau barang nonaktif (tidak dijual lagi): notifikasi lama tidak berlaku, tandai dibaca
+        // Stok aman / barang nonaktif: notif lama ditandai dibaca
         if ($level === null || ! $item->is_active) {
             $unread()->update(['read_at' => now()]);
 
             return;
         }
 
-        // Level berubah (misalnya menipis menjadi habis): notifikasi level lama ditandai dibaca
+        // Level berubah (menipis -> habis): yang lama ditandai dibaca
         $unread()->where('data->level', '!=', $level)->update(['read_at' => now()]);
 
-        // User yang sudah punya notifikasi belum dibaca untuk barang dan level yang sama tidak dikirimi lagi,
-        // supaya notifikasi tidak muncul berulang di setiap transaksi.
+        // Yang sudah punya notif belum dibaca untuk level yang sama tidak dikirimi lagi,
+        // biar tidak dobel tiap transaksi
         $alreadyNotified = $unread()
             ->where('data->level', $level)
             ->where('notifiable_type', User::class)
@@ -48,7 +47,7 @@ class LowStockNotifier
         Notification::send($users, new LowStockNotification($item, $level));
     }
 
-    // 'habis', 'menipis', atau null kalau aman. Aturannya sama dengan Item::stockStatus().
+    // 'habis' / 'menipis' / null, sama dengan Item::stockStatus()
     public static function level(Item $item): ?string
     {
         return match ($item->stockStatus()) {

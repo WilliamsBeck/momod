@@ -5,7 +5,7 @@
 @section('content')
     <x-page-header title="Laporan Kerugian" :subtitle="$period">
         <a href="{{ route('reports.index') }}" class="btn btn-outline-secondary">Kembali</a>
-        {{-- Url yang sama dengan filter yang sedang dipakai, ditambah export=pdf --}}
+        {{-- Link PDF ikut filter yang sedang aktif --}}
         <a href="{{ route('reports.losses', array_merge(request()->query(), ['export' => 'pdf'])) }}" class="btn btn-primary">
             <i class="bi bi-file-earmark-pdf me-1"></i>Unduh PDF
         </a>
@@ -42,7 +42,7 @@
     </div>
 
     <div class="row g-3 mb-3">
-        {{-- Tabel 1: dikelompokkan per alasan penyesuaian --}}
+        {{-- per alasan --}}
         <div class="col-xl-6">
             <div class="card h-100">
                 <div class="card-header">Kerugian per alasan</div>
@@ -80,7 +80,7 @@
             </div>
         </div>
 
-        {{-- Tabel 2: dikelompokkan per barang --}}
+        {{-- per barang --}}
         <div class="col-xl-6">
             <div class="card h-100">
                 <div class="card-header">Kerugian per barang</div>

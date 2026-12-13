@@ -5,7 +5,7 @@
 @section('content')
     <x-page-header title="Laporan" subtitle="Pilih laporan yang ingin dilihat atau dicetak" />
 
-    {{-- Ringkasan bulan berjalan (admin hanya jumlah dokumen) --}}
+    {{-- ringkasan bulan ini (admin cuma jumlah dokumen) --}}
     <div class="report-section-title">
         Ringkasan bulan ini
         <span>{{ now()->startOfMonth()->format('d/m/Y') }} - {{ now()->format('d/m/Y') }}</span>
@@ -17,7 +17,7 @@
         @endforeach
     </div>
 
-    {{-- Daftar laporan: satu kartu per grup, isinya baris yang bisa diklik --}}
+    {{-- satu kartu per grup --}}
     @php($groupIcons = ['Transaksi' => 'bi-arrow-left-right', 'Stok' => 'bi-boxes', 'Keuangan' => 'bi-wallet2'])
     <div class="report-section-title">Daftar laporan</div>
     <div class="row g-3">
@@ -28,7 +28,6 @@
                     <div class="list-group list-group-flush">
                         @foreach ($groupCards as $card)
                             @if ($card['url'])
-                                {{-- Route sudah ada: baris bisa diklik --}}
                                 <a href="{{ $card['url'] }}" class="list-group-item list-group-item-action report-item">
                                     <span class="report-icon"><i class="bi {{ $card['icon'] }}"></i></span>
                                     <span class="report-text">
@@ -38,7 +37,7 @@
                                     <i class="bi bi-chevron-right report-arrow"></i>
                                 </a>
                             @else
-                                {{-- Route belum dibuat: abu-abu, tanpa link --}}
+                                {{-- route belum ada: abu-abu --}}
                                 <div class="list-group-item report-item text-muted" aria-disabled="true">
                                     <span class="report-icon"><i class="bi {{ $card['icon'] }}"></i></span>
                                     <span class="report-text">

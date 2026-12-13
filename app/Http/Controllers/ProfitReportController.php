@@ -8,9 +8,9 @@ use App\Services\Export\PdfExporter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
-// Laporan Laba Kotor per barang untuk rentang tanggal.
-// Omzet dan HPP memakai harga/HPP saat transaksi (sale_items), bukan harga barang sekarang.
-// Diskon disimpan di header sales, jadi hanya dikurangkan sekali pada laba kotor bersih.
+// Laporan Laba Kotor per barang
+// Pakai harga & HPP saat transaksi (sale_items), bukan harga sekarang
+// Diskon ada di header sales, jadi dikurangi sekali di total
 class ProfitReportController extends Controller
 {
     public function index(Request $request)
@@ -23,11 +23,11 @@ class ProfitReportController extends Controller
             'date_to' => 'tanggal akhir',
         ]);
 
-        // Default periode: awal bulan berjalan sampai hari ini.
+        // Default: awal bulan ini sampai hari ini
         $to = Carbon::parse($data['date_to'] ?? now()->toDateString())->endOfDay();
         $from = Carbon::parse($data['date_from'] ?? $to->copy()->startOfMonth()->toDateString())->startOfDay();
 
-        // Satu baris per barang, digabung dari semua nota pada periode ini.
+        // Satu baris per barang
         $items = SaleItem::query()
             ->join('sales', 'sales.id', '=', 'sale_items.sale_id')
             ->join('items', 'items.id', '=', 'sale_items.item_id')
@@ -52,7 +52,7 @@ class ProfitReportController extends Controller
                     'revenue' => $revenue,
                     'cost' => $cost,
                     'profit' => $profit,
-                    // Omzet 0 tidak mungkin terjadi pada baris penjualan, tapi tetap dijaga.
+                    // jaga-jaga pembagian dengan 0
                     'margin' => $revenue > 0 ? ($profit / $revenue) * 100 : 0.0,
                 ];
             });
@@ -61,7 +61,7 @@ class ProfitReportController extends Controller
         $totalCost = (float) $items->sum('cost');
         $totalProfit = (float) $items->sum('profit');
 
-        // Diskon hanya ada di header nota, jadi diambil sekali untuk seluruh periode.
+        // Total diskon periode ini
         $totalDiscount = (float) Sale::whereBetween('sale_date', [$from, $to])->sum('discount');
 
         $totals = [
@@ -76,7 +76,6 @@ class ProfitReportController extends Controller
         $dateFrom = $from->toDateString();
         $dateTo = $to->toDateString();
 
-        // Tambah ?export=pdf pada url untuk mengunduh PDF.
         if ($request->export === 'pdf') {
             return $this->pdf($items, $totals, $period);
         }

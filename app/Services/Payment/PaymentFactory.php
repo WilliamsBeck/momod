@@ -5,7 +5,7 @@ namespace App\Services\Payment;
 use App\Contracts\PaymentMethodInterface;
 use InvalidArgumentException;
 
-// Membuat objek metode pembayaran sesuai pilihan kasir.
+// Bikin objek pembayaran sesuai pilihan kasir
 class PaymentFactory
 {
     public static function make(string $method): PaymentMethodInterface

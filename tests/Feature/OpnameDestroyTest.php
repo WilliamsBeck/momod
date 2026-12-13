@@ -13,7 +13,7 @@ use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 // Menguji hapus stock opname (draft langsung, final dibalik dulu, BR-19 untuk yang sudah ada transaksi sesudahnya)
-// dan total nilai sistem, fisik, selisih.
+// dan total nilai sistem, fisik, selisih
 class OpnameDestroyTest extends TestCase
 {
     use RefreshDatabase;

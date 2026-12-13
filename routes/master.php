@@ -1,6 +1,6 @@
 <?php
 
-// Route modul Data Master. Setiap orang hanya menambah route di blok miliknya.
+// Route modul Data Master
 
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ItemController;
@@ -10,23 +10,23 @@ use App\Http\Controllers\UnitController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
-// ===== Williams (Lead): kategori, barang =====
+// --- Williams: kategori, barang ---
 Route::resource('categories', CategoryController::class);
 Route::resource('items', ItemController::class);
-// Kelola Satuan: khusus master, tanpa menu sidebar (dibuka dari halaman Barang)
+// Satuan: khusus master, dibuka dari halaman Barang
 Route::resource('units', UnitController::class)
     ->except('show')
     ->middleware('role:master');
-// Pengaturan > Identitas Toko: khusus master, hanya satu data jadi cukup halaman ubah
+// Identitas toko: khusus master, cuma satu data jadi langsung halaman edit
 Route::middleware('role:master')->group(function () {
     Route::get('store-settings', [StoreSettingController::class, 'edit'])->name('store-settings.edit');
     Route::put('store-settings', [StoreSettingController::class, 'update'])->name('store-settings.update');
 });
 
-// ===== Ruben (Dev B): supplier, pengguna =====
+// --- Ruben: supplier, pengguna ---
 Route::resource('suppliers', SupplierController::class);
 Route::resource('users', UserController::class)
     ->except('show')
     ->middleware('role:master');
 
-// Alasan penyesuaian bukan Data Master: route-nya di routes/stok.php (blok Ruben), bersama Penyesuaian Stok.
+// Route alasan penyesuaian ada di routes/stok.php

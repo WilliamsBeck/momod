@@ -1,4 +1,4 @@
-{{-- Bagian bawah kartu tabel: info jumlah data dan tombol halaman. --}}
+{{-- Info jumlah data + tombol halaman --}}
 {{-- Contoh: <x-pagination :paginator="$items" /> --}}
 @props(['paginator'])
 

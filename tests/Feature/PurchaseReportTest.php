@@ -11,7 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
-// Menguji rekap per supplier di Laporan Pembelian: jumlah transaksi, total, persentase, urutan, dan PDF.
+// Menguji rekap per supplier di Laporan Pembelian: jumlah transaksi, total, persentase, urutan, dan PDF
 class PurchaseReportTest extends TestCase
 {
     use RefreshDatabase;

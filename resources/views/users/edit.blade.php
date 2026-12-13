@@ -18,7 +18,7 @@
         </div>
     </form>
 
-    {{-- Form hapus di luar form ubah; tombolnya ada di x-form-actions. Akun sendiri tidak bisa dihapus. --}}
+    {{-- Form hapus di luar form ubah. Akun sendiri tidak bisa dihapus --}}
     @if ($user->id !== auth()->id())
         <x-delete-form :action="route('users.destroy', $user)" message="Hapus pengguna ini?" />
     @endif

@@ -12,9 +12,8 @@ use Illuminate\Support\Facades\Route;
 
 class ReportController extends Controller
 {
-    // Kartu menu laporan: [grup, judul, ikon Bootstrap Icons, keterangan, nama route, khusus master].
-    // Begitu route dengan nama itu dibuat di routes/laporan.php, kartunya otomatis aktif.
-    // Kartu khusus master tidak ditampilkan untuk admin (route-nya juga dijaga role:master).
+    // [grup, judul, ikon, keterangan, nama route, khusus master]
+    // Kartu khusus master disembunyikan dari admin (route-nya juga dijaga role:master)
     private const CARDS = [
         ['Transaksi', 'Penjualan', 'bi-receipt', 'Daftar transaksi penjualan dan total pendapatan per periode.', 'reports.sales', false],
         ['Transaksi', 'Pembelian', 'bi-bag', 'Daftar pembelian dari supplier dan total pengeluaran per periode.', 'reports.purchases', false],
@@ -29,10 +28,9 @@ class ReportController extends Controller
     {
         $isMaster = auth()->user()->isMaster();
 
-        // Admin hanya mendapat kartu yang bukan khusus master
         $visibleCards = array_filter(self::CARDS, fn ($card) => $isMaster || ! $card[5]);
 
-        // Tambahkan url, atau null kalau route-nya belum dibuat (kartu tampil abu-abu)
+        // url null = route belum ada, kartunya abu-abu
         $cards = array_map(function ($card) {
             [$group, $title, $icon, $description, $routeName] = $card;
 
@@ -45,7 +43,7 @@ class ReportController extends Controller
             ];
         }, array_values($visibleCards));
 
-        // Kartu dikelompokkan per grup untuk tampilan (Transaksi, Stok, Keuangan)
+        // Kelompokkan per grup (Transaksi, Stok, Keuangan)
         $groups = collect($cards)->groupBy('group');
 
         $summary = $this->monthSummary($isMaster);
@@ -53,8 +51,8 @@ class ReportController extends Controller
         return view('reports.index', compact('cards', 'groups', 'summary'));
     }
 
-    // Ringkasan bulan berjalan di atas menu laporan (kartu x-stat-card).
-    // Master melihat angka keuangan, admin hanya jumlah dokumen.
+    // Ringkasan bulan ini di atas menu laporan
+    // Admin cuma lihat jumlah dokumen
     private function monthSummary(bool $isMaster): array
     {
         $start = Carbon::now()->startOfMonth();

@@ -24,21 +24,21 @@ abstract class AbstractStockTransaction implements StockTransactionInterface
         $this->note  = $note;
     }
 
-    // Alur simpan yang sama untuk semua modul
+    // Template method: alur simpan sama untuk semua transaksi
     public function process(): Model
     {
         $this->validate();
 
         return DB::transaction(function () {
-            $document = $this->createHeader();          // tiap modul menyimpan ke tabelnya sendiri
+            $document = $this->createHeader();
 
             foreach ($this->lines as $line) {
                 $item   = Item::findOrFail($line['item_id']);
                 $before = $item->stock;
 
-                $this->apply($item, $line);              // cara mengubah stok berbeda di tiap modul
+                $this->apply($item, $line);              // beda di tiap turunan
 
-                // Barang nonaktif harus stok 0. Kalau stoknya bertambah lagi, barang otomatis aktif supaya stoknya tetap kelihatan.
+                // Barang nonaktif yang stoknya nambah lagi otomatis aktif, biar stoknya tetap kelihatan
                 if (! $item->is_active && $item->stock > 0) {
                     $item->is_active = true;
                 }
@@ -67,7 +67,7 @@ abstract class AbstractStockTransaction implements StockTransactionInterface
         }
     }
 
-    // Hook opsional, misalnya untuk menghitung total dokumen
+    // Hook, boleh di-override (misal hitung total)
     protected function afterLines(Model $document): void
     {
     }

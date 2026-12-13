@@ -1,4 +1,4 @@
-{{-- Dipakai create dan edit. Di create, $user tidak ada, jadi pakai ?? '' --}}
+{{-- Dipakai create & edit --}}
 @php($isSelf = isset($user) && $user->id === auth()->id())
 
 <x-input name="name" label="Nama" :value="$user->name ?? ''" required maxlength="255" />
@@ -26,7 +26,7 @@
         <option value="master" @selected(old('role', $user->role ?? '') === 'master')>Master</option>
         <option value="admin" @selected(old('role', $user->role ?? '') === 'admin')>Admin</option>
     </select>
-    {{-- Select yang disabled tidak terkirim, jadi peran akun sendiri dikirim lewat input tersembunyi --}}
+    {{-- select disabled tidak terkirim, jadi role dikirim lewat hidden input --}}
     @if ($isSelf)
         <input type="hidden" name="role" value="{{ $user->role }}">
         <div class="form-text">Anda tidak bisa mengubah peran akun Anda sendiri.</div>
@@ -46,7 +46,7 @@
 </div>
 
 <div class="form-check mb-3">
-    {{-- Akun sendiri selalu aktif. Untuk akun lain, 0 dikirim kalau checkbox tidak dicentang --}}
+    {{-- akun sendiri selalu aktif --}}
     <input type="hidden" name="is_active" value="{{ $isSelf ? 1 : 0 }}">
     <input class="form-check-input" type="checkbox" id="is_active" name="is_active" value="1"
            @checked(old('is_active', $user->is_active ?? true)) @disabled($isSelf)>

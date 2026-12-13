@@ -29,7 +29,7 @@
                 <label for="unit" class="form-label required">Satuan</label>
                 <select name="unit" id="unit" class="form-select @error('unit') is-invalid @enderror" required>
                     <option value="">Pilih satuan</option>
-                    {{-- $units = isi tabel units. Yang disimpan ke items.unit adalah nama satuannya. --}}
+                    {{-- yang disimpan ke items.unit nama satuannya --}}
                     @foreach ($units as $unit)
                         <option value="{{ $unit->name }}" @selected($selectedUnit === $unit->name)>{{ $unit->name }}{{ $unit->is_active ? '' : ' (nonaktif)' }}</option>
                     @endforeach
@@ -41,7 +41,7 @@
         </div>
 
         @php
-            // Supplier yang dicentang: isian lama (validasi gagal), supplier barang ini (edit), atau kosong (tambah)
+            // supplier tercentang: old() / punya barang ini / kosong
             $checkedSuppliers = old('supplier_ids', isset($item) ? $item->suppliers->pluck('id')->all() : []);
         @endphp
         <label class="form-label required">Supplier</label>
@@ -59,7 +59,7 @@
             <div class="text-danger small mt-1">{{ $message }}</div>
         @enderror
 
-        {{-- Saklar Aktif hanya di form ubah. Barang baru selalu aktif. --}}
+        {{-- Switch Aktif cuma ada di form ubah, data baru selalu aktif --}}
         @isset($item)
             <div class="mt-3">
                 <x-active-switch :checked="$item->is_active"
@@ -92,7 +92,7 @@
         <span class="card-subtitle">Opsional, JPG atau PNG, maksimal 2 MB</span>
     </div>
     <div class="card-body">
-        {{-- empty() aman dipakai walaupun $item tidak ada (halaman tambah) --}}
+        {{-- empty() aman walau $item tidak ada --}}
         @if (! empty($item->image_path))
             <div class="mb-2">
                 <img src="{{ asset('storage/' . $item->image_path) }}" alt="{{ $item->name }}" width="96" height="96" class="rounded object-fit-cover border">

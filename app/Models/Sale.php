@@ -35,7 +35,6 @@ class Sale extends Model
         return $this->belongsTo(User::class);
     }
 
-    // Baris barang pada dokumen penjualan ini
     public function items(): HasMany
     {
         return $this->hasMany(SaleItem::class);

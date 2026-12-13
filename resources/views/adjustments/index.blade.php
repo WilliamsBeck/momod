@@ -52,7 +52,7 @@
                         <tr>
                             <td class="text-nowrap fw-semibold">{{ $adjustment->code }}</td>
                             <td class="text-nowrap">{{ Format::tanggalJam($adjustment->adjustment_date) }}</td>
-                            {{-- Ringkasan alasan per baris, misalnya "Rusak (2), Hilang (1)" --}}
+                            {{-- misal "Rusak (2), Hilang (1)" --}}
                             <td>{{ $adjustment->reasonSummary() }}</td>
                             <td class="text-end">{{ $adjustment->items_count }}</td>
                             <td>{{ $adjustment->user->name }}</td>

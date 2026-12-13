@@ -1,10 +1,10 @@
-{{-- Tampilan kalau daftar kosong atau hasil filter tidak ada. --}}
+{{-- Kalau data kosong / hasil filter tidak ada --}}
 {{-- Di dalam tabel: <x-empty-state :colspan="5" message="Belum ada kategori." /> --}}
 {{-- Dengan tombol: <x-empty-state :colspan="5" message="..." :action-url="route('categories.create')" action-label="Tambah kategori" /> --}}
 @props(['message', 'icon' => 'inbox', 'colspan' => null, 'actionUrl' => null, 'actionLabel' => null])
 
 @php
-    // Kalau ada filter atau pencarian yang terisi, pakai ikon kaca pembesar
+    // ada filter aktif: pakai ikon search
     $filtered = collect(request()->except('page'))->filter(fn ($value) => $value !== null && $value !== '')->isNotEmpty();
 @endphp
 

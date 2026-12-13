@@ -6,8 +6,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 // Nama peran diganti:
-//   admin lama (pemilik toko, akses penuh) -> master
-//   staff lama (karyawan)                   -> admin
+// admin lama (pemilik toko, akses penuh) -> master
+// staff lama (karyawan)                   -> admin
 return new class extends Migration
 {
     public function up(): void
@@ -16,8 +16,8 @@ return new class extends Migration
             $table->string('role', 20)->default('admin')->change();
         });
 
-        // Urutan penting: 'admin' diganti 'master' DULU.
-        // Kalau 'staff' diganti 'admin' lebih dulu, karyawan ikut berubah jadi master di langkah berikutnya.
+        // Urutan penting: 'admin' diganti 'master' DULU
+        // Kalau 'staff' diganti 'admin' lebih dulu, karyawan ikut berubah jadi master di langkah berikutnya
         DB::table('users')->where('role', 'admin')->update(['role' => 'master']);
         DB::table('users')->where('role', 'staff')->update(['role' => 'admin']);
     }

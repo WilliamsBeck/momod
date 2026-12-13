@@ -1,7 +1,6 @@
-{{-- Kartu filter seragam untuk halaman daftar dan laporan. Isinya (slot) kolom-kolom isian. --}}
-{{-- Setiap kolom: <div class="col-sm-6 col-lg-3"><label class="form-label">...</label><input class="form-control form-control-sm"></div> --}}
+{{-- Kartu filter untuk halaman daftar & laporan, isinya lewat slot --}}
 {{-- Contoh: <x-filter-bar :action="route('sales.index')"> ...isian... </x-filter-bar> --}}
-{{-- reset-url: alamat tanpa query (bawaan = action). Laporan yang punya tombol Excel/PDF bisa menambah slot "after". --}}
+{{-- reset-url default = action. Slot "after" untuk tombol PDF --}}
 @props(['action', 'resetUrl' => null])
 
 <div class="card filter-bar">

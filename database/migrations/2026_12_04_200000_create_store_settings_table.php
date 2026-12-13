@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-// Identitas toko (nama, alamat, telepon, penutup struk) yang diubah master lewat Pengaturan > Identitas Toko.
+// Identitas toko (nama, alamat, telepon, penutup struk) yang diubah master lewat Pengaturan > Identitas Toko
 // Tabel ini hanya berisi satu baris. Selama belum ada baris, nilai dari config/store.php (.env) yang dipakai.
 return new class extends Migration
 {

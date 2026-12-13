@@ -6,7 +6,7 @@ use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    // Urutan penting: kategori harus ada sebelum barang (ItemSeeder mencari kategori berdasarkan nama).
+    // Urutan penting: kategori harus ada sebelum barang (ItemSeeder mencari kategori berdasarkan nama)
     public function run(): void
     {
         $this->call([

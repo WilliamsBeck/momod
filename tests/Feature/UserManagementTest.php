@@ -6,7 +6,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-// Pengaturan > Pengguna: username wajib dan unik, email opsional, pencarian lewat nama atau username.
+// Pengaturan > Pengguna: username wajib dan unik, email opsional, pencarian lewat nama atau username
 class UserManagementTest extends TestCase
 {
     use RefreshDatabase;

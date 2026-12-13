@@ -12,15 +12,15 @@ use App\Support\CodeGenerator;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 
-// Data transaksi contoh selama 30 hari terakhir, supaya laporan, kartu stok, dan dashboard punya isi.
+// Data transaksi contoh selama 30 hari terakhir, supaya laporan, kartu stok, dan dashboard punya isi
 //
 // Aturan penting:
 // - Semua transaksi lewat kelas transaksi asli (StockTransactionFactory::make()->process()),
-//   jadi stok, HPP, dan kartu stok terhitung persis seperti dari aplikasi.
+// jadi stok, HPP, dan kartu stok terhitung persis seperti dari aplikasi
 // - Transaksi dibuat berurutan dari yang paling lama, supaya saldo kartu stok benar.
 // - Carbon::setTestNow(tanggal) = "anggap sekarang adalah tanggal itu". Karena kelas transaksi
-//   memakai now(), kode dokumen (PB-/PJ-/PY-/SO-), tanggal dokumen, dan created_at kartu stok
-//   otomatis memakai tanggal simulasi. Di akhir, waktu dikembalikan normal.
+// memakai now(), kode dokumen (PB-/PJ-/PY-/SO-), tanggal dokumen, dan created_at kartu stok
+// otomatis memakai tanggal simulasi. Di akhir, waktu dikembalikan normal.
 // - mt_srand(2026) membuat angka acaknya selalu sama, jadi data semua anggota tim sama.
 class DummyTransactionSeeder extends Seeder
 {
@@ -39,8 +39,8 @@ class DummyTransactionSeeder extends Seeder
         // 30 hari lalu: isi stok semua barang
         $this->purchaseAllItems();
 
-        // 29 hari lalu sampai kemarin: penjualan harian, ditambah pembelian ulang, penyesuaian, dan opname di hari tertentu.
-        // Riwayat hampir 30 hari ini dipakai juga oleh stok minimum otomatis (referensi 7, 15, atau 30 hari).
+        // 29 hari lalu sampai kemarin: penjualan harian, ditambah pembelian ulang, penyesuaian, dan opname di hari tertentu
+        // Riwayat hampir 30 hari ini dipakai juga oleh stok minimum otomatis (referensi 7, 15, atau 30 hari)
         for ($daysAgo = 29; $daysAgo >= 1; $daysAgo--) {
             if ($daysAgo === 15) {
                 $this->restockLowItems($daysAgo);
@@ -96,8 +96,8 @@ class DummyTransactionSeeder extends Seeder
         }
     }
 
-    // Pembelian ulang di pertengahan bulan: barang yang stoknya menipis atau habis dibeli lagi.
-    // Notifikasi stok menipis barang-barang itu otomatis ditandai dibaca (stok aman lagi).
+    // Pembelian ulang di pertengahan bulan: barang yang stoknya menipis atau habis dibeli lagi
+    // Notifikasi stok menipis barang-barang itu otomatis ditandai dibaca (stok aman lagi)
     private function restockLowItems(int $daysAgo): void
     {
         $groups = Item::with('suppliers')->whereColumn('stock', '<=', 'min_stock')->orderBy('id')->get()
@@ -174,7 +174,7 @@ class DummyTransactionSeeder extends Seeder
     }
 
     // Satu dokumen penyesuaian. Setiap alasan di $reasonNames jadi satu baris untuk barang acak yang berbeda,
-    // misalnya ['Hilang', 'Rusak'] = barang A hilang dan barang B rusak, masing-masing 1 atau 2 satuan.
+    // misalnya ['Hilang', 'Rusak'] = barang A hilang dan barang B rusak, masing-masing 1 atau 2 satuan
     private function adjustment(int $daysAgo, array $reasonNames, string $note): void
     {
         $this->at($daysAgo, '18:00');

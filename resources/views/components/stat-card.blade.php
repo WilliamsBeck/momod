@@ -1,4 +1,4 @@
-{{-- Kartu angka ringkasan di dashboard: label kecil di kiri, ikon di kanan atas, angka besar, lalu baris perbandingan. --}}
+{{-- Kartu angka di dashboard --}}
 {{-- Contoh: <x-stat-card icon="box-seam" tone="blue" label="Jumlah barang" value="120" note="Seluruh barang di data master" /> --}}
 {{-- Dengan perbandingan: <x-stat-card ... :change="12.5" compare="dari kemarin" /> -> "+12,5% dari kemarin" hijau --}}
 {{-- tone    : warna kotak ikon (blue, amber, teal, violet, red, green) --}}
@@ -12,7 +12,7 @@
         'change' => null, 'compare' => null, 'inverse' => false, 'primary' => false, 'col' => 'col'])
 
 @php
-    // Kartu tanpa teks pembanding memang tidak punya perbandingan
+    // tanpa compare = tanpa baris perbandingan
     $hasCompare = $compare !== null;
     if ($hasCompare && $change !== null) {
         $good = $inverse ? $change < 0 : $change > 0;

@@ -8,20 +8,20 @@ use Illuminate\Support\Str;
 
 class CodeGenerator
 {
-    // next('PB', Purchase::class) menghasilkan PB-20261125-001.
-    // Nomor urut = nomor terbesar hari ini + 1, jadi mulai dari 001 lagi setiap hari.
-    // Nomor dokumen yang sudah dihapus atau di-refund tidak pernah dipakai ulang:
-    // kodenya masih tercatat di kartu stok (stock_movements.reference_code, termasuk BATAL-...).
+    // next('PB', Purchase::class) menghasilkan PB-20261125-001
+    // Nomor urut = nomor terbesar hari ini + 1 (reset tiap hari)
+    // Nomor yang sudah dihapus/refund tidak dipakai lagi karena
+    // kodenya masih ada di kartu stok (reference_code)
     public static function next(string $prefix, string $modelClass): string
     {
         $tanggal = now()->format('Ymd');
         $awalan  = "{$prefix}-{$tanggal}-";
 
-        // Kode dokumen yang masih ada, ditambah kode di kartu stok
+        // kode dokumen + kode di kartu stok
         $kode = $modelClass::where('code', 'like', "{$awalan}%")->pluck('code')
             ->merge(StockMovement::where('reference_code', 'like', "%{$awalan}%")->pluck('reference_code'));
 
-        // Ambil angka setelah tanda - terakhir, misalnya "BATAL-PB-20261125-002" menjadi 2
+        // angka setelah "-" terakhir, "BATAL-PB-20261125-002" -> 2
         $terbesar = $kode->map(fn ($k) => (int) Str::afterLast($k, '-'))->max() ?? 0;
 
         return sprintf('%s-%s-%03d', $prefix, $tanggal, $terbesar + 1);

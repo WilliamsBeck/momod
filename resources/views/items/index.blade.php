@@ -3,7 +3,7 @@
 @section('title', 'Barang')
 
 @section('content')
-    {{-- Halaman Master Data: tanpa stok saat ini, status stok, dan HPP. Info stok ada di modul Stok (/stocks). --}}
+    {{-- Master data sengaja tanpa stok & HPP, info stok ada di menu Stok --}}
     <x-page-header title="Barang" subtitle="Data dasar barang dan harga" :create-url="route('items.create')">
         @if (auth()->user()->isMaster())
             <a href="{{ route('units.index') }}" class="btn btn-outline-secondary">

@@ -17,7 +17,7 @@ class AdjustmentReason extends Model
         'is_loss' => 'boolean',
     ];
 
-    // Baris penyesuaian yang memakai alasan ini (alasan ada di setiap baris, bukan di dokumen)
+    // Baris penyesuaian yang pakai alasan ini
     public function stockAdjustmentItems(): HasMany
     {
         return $this->hasMany(StockAdjustmentItem::class);

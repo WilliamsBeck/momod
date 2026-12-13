@@ -6,17 +6,17 @@ use App\Contracts\ExporterInterface;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Str;
 
-// Membuat file PDF laporan dari template umum resources/views/reports/pdf.blade.php.
-// Contoh di controller laporan:
-//   $exporter = new PdfExporter('1 - 30 November 2026', ['Total penjualan' => 'Rp 12.500.000']);
-//   return $exporter->download('Laporan Penjualan', ['Kode', 'Tanggal', 'Total'], $rows);
-// $rows berisi baris yang sudah siap tampil, misalnya [['PJ-20261130-001', '30/11/2026', 'Rp 68.000'], ...]
+// PDF laporan, template-nya reports/pdf.blade.php.
+// Contoh:
+// $exporter = new PdfExporter('1 - 30 November 2026', ['Total penjualan' => 'Rp 12.500.000']);
+// return $exporter->download('Laporan Penjualan', ['Kode', 'Tanggal', 'Total'], $rows);
+// $rows sudah dalam bentuk teks siap tampil
 class PdfExporter implements ExporterInterface
 {
     private ?string $period;
     private array $summary;
 
-    // Periode dan ringkasan tidak ada di ExporterInterface, jadi dikirim lewat constructor
+    // periode & ringkasan tidak ada di interface, jadi lewat constructor
     public function __construct(?string $period = null, array $summary = [])
     {
         $this->period  = $period;
@@ -39,9 +39,9 @@ class PdfExporter implements ExporterInterface
         return $pdf->download($this->fileName($title));
     }
 
-    // "Halaman 1 dari 3" di kanan bawah setiap halaman.
-    // Jumlah total halaman baru diketahui setelah PDF dirender, jadi ditulis lewat canvas dompdf
-    // ({PAGE_NUM} dan {PAGE_COUNT} diganti otomatis oleh dompdf), bukan lewat CSS.
+    // "Halaman 1 dari 3" di kanan bawah
+    // Total halaman baru ketahuan setelah render, jadi ditulis lewat canvas dompdf
+    // ({PAGE_NUM} / {PAGE_COUNT} diisi dompdf)
     private function addPageNumbers($pdf): void
     {
         $dompdf = $pdf->getDomPDF();
@@ -51,7 +51,7 @@ class PdfExporter implements ExporterInterface
         $font = $dompdf->getFontMetrics()->getFont('Helvetica');
         $grey = [0.42, 0.45, 0.52];
 
-        // A4 = 595 x 842 point. Posisi kira-kira sejajar dengan tulisan "Dicetak ..." di footer.
+        // A4 = 595 x 842 pt, sejajar tulisan "Dicetak ..." di footer
         $canvas->page_text(483, 801, 'Halaman {PAGE_NUM} dari {PAGE_COUNT}', $font, 7, $grey);
     }
 

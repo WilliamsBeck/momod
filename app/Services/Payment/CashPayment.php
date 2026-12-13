@@ -5,7 +5,7 @@ namespace App\Services\Payment;
 use App\Contracts\PaymentMethodInterface;
 use InvalidArgumentException;
 
-// Pembayaran tunai: uang yang diterima harus cukup, sisanya dikembalikan.
+// Tunai: uang harus cukup, sisanya kembalian
 class CashPayment implements PaymentMethodInterface
 {
     public function validate(float $grandTotal, float $paid, ?string $reference): void

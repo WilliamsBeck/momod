@@ -9,18 +9,17 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
 // Laporan HPP (Harga Pokok Penjualan) format akuntansi untuk rentang tanggal:
-//   Persediaan awal + Pembelian bersih ± Penyesuaian stok ± Selisih stock opname
-//   = Barang tersedia untuk dijual, dikurangi Persediaan akhir = HPP.
-// Semua angka diambil dari kartu stok (stock_movements). Setiap baris kartu stok menyimpan
-// stok sebelum, stok sesudah, dan HPP rata-rata sesudah transaksi, jadi nilai persediaan
-// (stok x HPP rata-rata) bisa dihitung pada tanggal berapa pun.
+// Persediaan awal + Pembelian bersih ± Penyesuaian stok ± Selisih stock opname
+// = Barang tersedia untuk dijual, dikurangi Persediaan akhir = HPP
+// Semua angka dari kartu stok (stock_movements). Tiap baris menyimpan stok sebelum/sesudah
+// dan HPP rata-rata, jadi nilai persediaan (stok x HPP) bisa dihitung di tanggal berapa pun
 class HppReportController extends Controller
 {
-    // Komponen nilai persediaan per barang. 'sale' adalah barang keluar karena terjual (= HPP).
+    // Komponen nilai persediaan. 'sale' = barang keluar karena terjual (itulah HPP)
     private const PARTS = ['purchase', 'adjustment', 'opname', 'sale'];
 
-    // Pembatalan (kode BATAL-...) dimasukkan ke komponen dokumen aslinya,
-    // misalnya refund penjualan mengurangi HPP dan hapus pembelian mengurangi pembelian.
+    // Baris BATAL-... masuk ke komponen dokumen aslinya,
+    // misal refund mengurangi HPP, hapus pembelian mengurangi pembelian
     private const VOID_PARTS = ['PB' => 'purchase', 'PJ' => 'sale', 'PY' => 'adjustment', 'SO' => 'opname'];
 
     public function index(Request $request)
@@ -33,7 +32,7 @@ class HppReportController extends Controller
             'date_to' => 'tanggal akhir',
         ]);
 
-        // Default periode: awal bulan berjalan sampai hari ini.
+        // Default: awal bulan ini sampai hari ini
         $to = Carbon::parse($data['date_to'] ?? now()->toDateString())->endOfDay();
         $from = Carbon::parse($data['date_from'] ?? $to->copy()->startOfMonth()->toDateString())->startOfDay();
 
@@ -50,7 +49,6 @@ class HppReportController extends Controller
         $dateFrom = $from->toDateString();
         $dateTo = $to->toDateString();
 
-        // Tambah ?export=pdf pada url untuk mengunduh PDF.
         if ($request->export === 'pdf') {
             return $this->pdf($items, $totals, $period);
         }
@@ -58,7 +56,7 @@ class HppReportController extends Controller
         return view('reports.hpp', compact('items', 'totals', 'period', 'dateFrom', 'dateTo'));
     }
 
-    // Satu baris per barang yang punya persediaan atau mutasi pada periode ini.
+    // Satu baris per barang yang punya stok atau mutasi di periode ini
     private function items(Carbon $from, Carbon $to): array
     {
         $movements = StockMovement::where('created_at', '<=', $to)
@@ -67,20 +65,19 @@ class HppReportController extends Controller
             ->get();
 
         $rows = [];
-        $lastCost = [];   // HPP rata-rata terakhir per barang, untuk menghitung nilai sebelum mutasi
+        $lastCost = [];   // HPP terakhir per barang
 
         foreach ($movements as $movement) {
             $itemId = $movement->item_id;
             $rows[$itemId] ??= ['opening' => 0.0, 'purchase' => 0.0, 'adjustment' => 0.0, 'opname' => 0.0, 'sale' => 0.0, 'closing' => 0.0];
 
-            // Nilai persediaan barang ini sesudah mutasi
             $valueAfter = $movement->stock_after * $movement->cost_price;
 
             if ($movement->created_at < $from) {
-                // Sebelum periode: hanya posisi terakhirnya yang dipakai sebagai persediaan awal
+                // sebelum periode: posisi terakhirnya jadi persediaan awal
                 $rows[$itemId]['opening'] = $valueAfter;
             } else {
-                // Di dalam periode: perubahan nilai masuk ke komponennya
+                // dalam periode: perubahan nilai masuk ke komponennya
                 $valueBefore = $movement->stock_before * ($lastCost[$itemId] ?? $movement->cost_price);
                 $rows[$itemId][$this->part($movement)] += $valueAfter - $valueBefore;
             }
@@ -95,7 +92,7 @@ class HppReportController extends Controller
         foreach ($rows as $itemId => $row) {
             $available = $row['opening'] + $row['purchase'] + $row['adjustment'] + $row['opname'];
 
-            // Barang yang semua angkanya 0 (tanpa persediaan dan tanpa mutasi di periode ini) tidak ditampilkan
+            // Barang yang semua angkanya 0 tidak usah ditampilkan
             if (max(array_map('abs', $row)) < 0.5) {
                 continue;
             }
@@ -109,7 +106,7 @@ class HppReportController extends Controller
                 'opname' => $row['opname'],
                 'available' => $available,
                 'closing' => $row['closing'],
-                // HPP = barang tersedia untuk dijual - persediaan akhir (sama dengan nilai barang yang terjual)
+                // HPP = tersedia untuk dijual - persediaan akhir
                 'hpp' => $available - $row['closing'],
             ];
         }
@@ -119,14 +116,14 @@ class HppReportController extends Controller
         return $result;
     }
 
-    // Komponen untuk satu baris kartu stok: purchase, sale, adjustment, atau opname
+    // purchase / sale / adjustment / opname
     private function part(StockMovement $movement): string
     {
         if ($movement->type !== 'void') {
             return in_array($movement->type, self::PARTS) ? $movement->type : 'adjustment';
         }
 
-        // Kode pembatalan: BATAL-PB-..., BATAL-PJ-..., BATAL-PY-..., BATAL-SO-...
+        // BATAL-PB-..., BATAL-PJ-..., dst
         $prefix = substr($movement->reference_code, 6, 2);
 
         return self::VOID_PARTS[$prefix] ?? 'adjustment';

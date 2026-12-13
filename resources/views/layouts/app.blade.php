@@ -11,20 +11,20 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    {{-- ?v= berubah setiap kali app.css diubah, jadi browser tidak memakai versi lama dari cache --}}
+    {{-- ?v= biar browser tidak pakai css lama dari cache --}}
     <link href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}" rel="stylesheet">
     @stack('styles')
 </head>
 <body>
 @php
-    // Menu sidebar. Satu menu: [label, ikon, alamat URL, alamat lain yang ikut membuat menu aktif]
-    // Grup (dropdown): ['group' => judul, 'icon' => ikon, 'links' => daftar menu]
+    // Menu sidebar: [label, ikon, url, url lain yang ikut bikin aktif]
+    // grup dropdown: ['group', 'icon', 'links']
     $isMaster = auth()->check() && auth()->user()->isMaster();
 
     $menu = [
         ['Dashboard', 'bi-grid', 'dashboard', []],
         ['group' => 'Data Master', 'icon' => 'bi-database', 'links' => [
-            // Kelola Satuan (/units) dibuka dari halaman Barang, jadi menu ini ikut aktif
+            // /units dibuka dari halaman Barang
             ['Barang', 'bi-box-seam', 'items', ['units']],
             ['Kategori', 'bi-tags', 'categories', []],
             ['Supplier', 'bi-truck', 'suppliers', []],
@@ -37,15 +37,15 @@
         ['group' => 'Stok', 'icon' => 'bi-boxes', 'links' => [
             ['Stok Barang', 'bi-boxes', 'stocks', []],
             ['Kartu Stok', 'bi-journal-text', 'stock-cards', []],
-            // Kelola Alasan (/adjustment-reasons) dibuka dari halaman Penyesuaian Stok, jadi menu ini ikut aktif
+            // /adjustment-reasons dibuka dari Penyesuaian Stok
             ['Penyesuaian Stok', 'bi-sliders', 'adjustments', ['adjustment-reasons']],
             ['Stock Opname', 'bi-clipboard-check', 'opnames', []],
         ]],
-        // Master dan admin. Isi halaman laporan menyesuaikan role (lihat ReportController).
+        // isinya menyesuaikan role
         ['Laporan', 'bi-bar-chart-line', 'reports', []],
     ];
 
-    // Menu khusus master (pemilik toko)
+    // khusus master
     if ($isMaster) {
         $menu[] = ['group' => 'Pengaturan', 'icon' => 'bi-gear', 'links' => [
             ['Pengguna', 'bi-people', 'users', []],
@@ -53,10 +53,10 @@
         ]];
     }
 
-    // Nama toko di bawah tulisan MOMOD (Pengaturan > Identitas Toko)
+    // nama toko di bawah logo
     $store = \App\Models\StoreSetting::current();
 
-    // Aktif kalau URL sekarang diawali alamat menu ini atau salah satu alamat tambahannya
+    // aktif kalau url sekarang diawali url menu
     $isActive = function (array $link) {
         [$label, $icon, $path, $alsoActive] = $link;
 
@@ -71,7 +71,7 @@
 @endphp
 
 <div class="app">
-    {{-- Sidebar: tetap di kiri pada laptop, jadi menu geser (offcanvas) pada HP --}}
+    {{-- sidebar, di HP jadi offcanvas --}}
     <aside class="sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="sidebar">
         <div class="sidebar-inner">
             <div class="sidebar-brand">
@@ -90,7 +90,7 @@
                             $groupId = 'nav-' . \Illuminate\Support\Str::slug($entry['group']);
                             $groupActive = collect($entry['links'])->contains(fn ($link) => $isActive($link));
                         @endphp
-                        {{-- Grup dropdown. Yang berisi halaman aktif langsung terbuka (class show). --}}
+                        {{-- grup yang berisi halaman aktif langsung terbuka --}}
                         <button type="button" class="nav-link nav-toggle {{ $groupActive ? 'has-active' : '' }}"
                                 data-bs-toggle="collapse" data-bs-target="#{{ $groupId }}"
                                 aria-expanded="{{ $groupActive ? 'true' : 'false' }}" aria-controls="{{ $groupId }}">
@@ -125,7 +125,7 @@
             <div class="topbar-title">@yield('title', 'MOMOD')</div>
 
             <div class="topbar-actions">
-                {{-- Lonceng notifikasi stok menipis (resources/views/notifications/_bell.blade.php) --}}
+                {{-- lonceng notifikasi --}}
                 @includeIf('notifications._bell')
 
                 @auth
@@ -160,12 +160,12 @@
     </div>
 </div>
 
-{{-- Modal konfirmasi untuk form dengan atribut data-confirm (misalnya tombol Hapus) --}}
+{{-- modal konfirmasi (data-confirm) --}}
 <x-confirm-modal />
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
-    // ===== Sidebar: grup yang tidak berisi halaman aktif mengikuti status buka/tutup terakhir =====
+    // Sidebar: ingat grup yang terakhir dibuka/ditutup
     (function () {
         const key = 'momod-sidebar';
         let saved = {};
@@ -192,27 +192,27 @@
             try {
                 localStorage.setItem(key, JSON.stringify(saved));
             } catch (e) {
-                // localStorage tidak tersedia (misalnya mode privat): tidak disimpan, tidak apa-apa
+                // localStorage tidak ada (mode privat), abaikan
             }
         }
     })();
 
-    // ===== Tooltip untuk tombol ikon (atribut data-bs-toggle="tooltip") =====
+    // Tooltip
     document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => new bootstrap.Tooltip(el));
 
-    // ===== Pesan sukses hilang sendiri (x-alert, atribut data-autohide dalam milidetik) =====
+    // Alert yang hilang sendiri (data-autohide)
     document.querySelectorAll('.alert[data-autohide]').forEach(function (alert) {
         setTimeout(() => bootstrap.Alert.getOrCreateInstance(alert).close(), Number(alert.dataset.autohide));
     });
 
-    // ===== Konfirmasi (x-confirm-modal) dan kunci tombol saat form dikirim =====
+    // Konfirmasi + kunci tombol submit
     (function () {
         const modalEl = document.getElementById('confirm-modal');
         const modal = new bootstrap.Modal(modalEl);
         const okButton = document.getElementById('confirm-modal-ok');
         let pendingForm = null;
 
-        // Form dengan data-confirm: tahan dulu, tampilkan modal
+        // tahan dulu, tampilkan modal
         function askConfirm(form) {
             const variant = form.dataset.confirmVariant || 'danger';
             pendingForm = form;
@@ -227,12 +227,12 @@
         okButton.addEventListener('click', function () {
             modal.hide();
             pendingForm.dataset.confirmed = '1';
-            pendingForm.requestSubmit();   // memicu event submit lagi, kali ini lolos konfirmasi
+            pendingForm.requestSubmit();   // submit lagi, sekarang lolos
         });
 
-        // Tombol submit dikunci dan diberi tulisan "Menyimpan..." supaya form tidak terkirim dua kali.
-        // Pengecualian: form GET (filter) dan form dengan atribut data-no-lock.
-        // form.elements juga berisi tombol di luar form yang memakai atribut form="id" (tombol Hapus di form ubah)
+        // Kunci tombol submit ("Menyimpan...") biar tidak double submit
+        // kecuali form GET dan data-no-lock
+        // form.elements ikut tombol di luar form yang pakai form="id"
         function lockButtons(form) {
             Array.from(form.elements).filter((el) => el.tagName === 'BUTTON' && el.type === 'submit').forEach(function (button) {
                 const text = button.dataset.loadingText || 'Menyimpan...';
@@ -260,11 +260,11 @@
                 return;
             }
 
-            // Ditunda sebentar: kalau tombol langsung dikunci, nilai tombol tidak ikut terkirim
+            // ditunda, kalau langsung disabled nilainya tidak terkirim
             setTimeout(() => lockButtons(form), 0);
         });
 
-        // Kembali ke halaman ini lewat tombol Back browser: buka lagi tombol yang terkunci
+        // balik lewat tombol Back, buka kunci tombol
         window.addEventListener('pageshow', function () {
             document.querySelectorAll('button[data-original-html]').forEach(function (button) {
                 button.innerHTML = button.dataset.originalHtml;

@@ -6,7 +6,7 @@
     <x-page-header :title="$sale->code" subtitle="Detail penjualan"
                    :breadcrumb="['Riwayat Penjualan' => route('sales.index'), $sale->code => null]">
         <a href="{{ route('sales.index') }}" class="btn btn-outline-secondary">Kembali</a>
-        {{-- Refund khusus master. Terkunci kalau sudah ada stock opname sesudah penjualan ini (BR-19). --}}
+        {{-- Refund (master), terkunci kalau sudah ada opname sesudahnya (BR-19) --}}
         @if (auth()->user()->isMaster())
             @if (\App\Support\PeriodLock::isLocked($sale->sale_date))
                 <x-locked-badge :text="'Terkunci (opname ' . Format::tanggal(\App\Support\PeriodLock::lockedUntil()) . ')'" />
@@ -21,7 +21,7 @@
         </a>
     </x-page-header>
 
-    {{-- Modal refund: khusus master, dikonfirmasi dengan password master yang sedang login --}}
+    {{-- modal refund + konfirmasi password --}}
     @if (auth()->user()->isMaster())
     <div class="modal fade" id="refund-modal" tabindex="-1" aria-labelledby="refund-modal-title" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
@@ -62,7 +62,7 @@
                 <x-info-item label="Kasir">{{ $sale->user->name }}</x-info-item>
                 <x-info-item label="Metode bayar"><x-status-badge :status="$sale->payment_method" :label="$methods[$sale->payment_method] ?? null" /></x-info-item>
                 @if ($sale->payment_method !== 'cash' && $sale->payment_reference)
-                    {{-- Referensi QRIS/kartu tidak wajib, jadi hanya tampil kalau ada isinya --}}
+                    {{-- referensi tampil kalau ada --}}
                     <x-info-item label="No. referensi">{{ $sale->payment_reference }}</x-info-item>
                 @endif
             </div>

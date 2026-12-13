@@ -13,10 +13,10 @@
     <link href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}" rel="stylesheet">
 </head>
 <body class="login-page">
-    {{-- Halaman login berdiri sendiri, tanpa layouts.app, supaya tidak ada sidebar --}}
+    {{-- login tidak pakai layouts.app (tanpa sidebar) --}}
     @php($store = \App\Models\StoreSetting::current())
     <main class="login-split">
-        {{-- Panel kiri biru: nama toko dari Pengaturan > Identitas Toko --}}
+        {{-- panel kiri --}}
         <section class="login-hero">
             <div class="login-brand">
                 <span class="brand-mark is-light">M</span>
@@ -30,7 +30,7 @@
             <div class="login-hero-foot">{{ $store->address ?: 'Sistem inventaris dan kasir toko bangunan' }}</div>
         </section>
 
-        {{-- Panel kanan: form login --}}
+        {{-- form login --}}
         <section class="login-panel">
             <div class="login-form">
                 <h1 class="login-title">Masuk</h1>
@@ -50,7 +50,7 @@
     </main>
 
     <script>
-        // Tombol dikunci saat form dikirim supaya tidak terkirim dua kali
+        // kunci tombol biar tidak double submit
         document.getElementById('login-form').addEventListener('submit', function () {
             const button = this.querySelector('button[type="submit"]');
             setTimeout(function () {

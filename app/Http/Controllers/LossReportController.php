@@ -7,8 +7,8 @@ use App\Services\Export\PdfExporter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
-// Laporan Kerugian: nilai barang keluar dari penyesuaian stok yang alasannya bertanda is_loss.
-// Nilai kerugian = quantity x cost_price. Quantity selalu positif (arah diatur direction alasan di baris itu).
+// Laporan Kerugian: barang keluar lewat penyesuaian yang alasannya is_loss
+// Nilai = quantity x cost_price (quantity selalu positif, arahnya dari alasan)
 class LossReportController extends Controller
 {
     public function index(Request $request)
@@ -21,20 +21,20 @@ class LossReportController extends Controller
             'date_to' => 'tanggal akhir',
         ]);
 
-        // Default periode: awal bulan berjalan sampai hari ini.
+        // Default: awal bulan ini sampai hari ini
         $to = Carbon::parse($data['date_to'] ?? now()->toDateString())->endOfDay();
         $from = Carbon::parse($data['date_from'] ?? $to->copy()->startOfMonth()->toDateString())->startOfDay();
 
-        // Dasar query: baris penyesuaian dengan alasan kerugian pada rentang tanggal penyesuaian.
+        // Baris penyesuaian dengan alasan kerugian di rentang tanggal
         $base = StockAdjustmentItem::query()
             ->join('stock_adjustments', 'stock_adjustments.id', '=', 'stock_adjustment_items.stock_adjustment_id')
-            // Alasan ada di setiap baris, bukan di dokumen
+            // alasan ada di tiap baris, bukan di dokumen
             ->join('adjustment_reasons', 'adjustment_reasons.id', '=', 'stock_adjustment_items.adjustment_reason_id')
             ->join('items', 'items.id', '=', 'stock_adjustment_items.item_id')
             ->where('adjustment_reasons.is_loss', true)
             ->whereBetween('stock_adjustments.adjustment_date', [$from, $to]);
 
-        // Tabel 1: per alasan. Satu dokumen penyesuaian dihitung satu kejadian.
+        // Tabel 1: per alasan (1 dokumen = 1 kejadian)
         $reasons = (clone $base)
             ->groupBy('adjustment_reasons.id', 'adjustment_reasons.name')
             ->select('adjustment_reasons.name')
@@ -48,7 +48,7 @@ class LossReportController extends Controller
                 'value' => (float) $row->value,
             ]);
 
-        // Tabel 2: per barang, digabung dari semua penyesuaian pada periode ini.
+        // Tabel 2: per barang
         $items = (clone $base)
             ->groupBy('stock_adjustment_items.item_id', 'items.code', 'items.name', 'items.unit')
             ->select('items.code', 'items.name', 'items.unit')
@@ -70,7 +70,6 @@ class LossReportController extends Controller
         $dateFrom = $from->toDateString();
         $dateTo = $to->toDateString();
 
-        // Tambah ?export=pdf pada url untuk mengunduh PDF.
         if ($request->export === 'pdf') {
             return $this->pdf($reasons, $items, $grandTotal, $period);
         }
@@ -78,8 +77,8 @@ class LossReportController extends Controller
         return view('reports.losses', compact('reasons', 'items', 'grandTotal', 'period', 'dateFrom', 'dateTo'));
     }
 
-    // PdfExporter hanya mendukung satu tabel, jadi dua bagian digabung
-    // dengan baris judul bagian (pola yang sama dipakai laporan stok).
+    // PdfExporter cuma bisa satu tabel, jadi dua tabel digabung
+    // pakai baris judul per bagian
     private function pdf($reasons, $items, float $grandTotal, string $period)
     {
         $rows = [];

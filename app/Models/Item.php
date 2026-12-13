@@ -16,16 +16,15 @@ class Item extends Model
         'unit',
         'stock',
         'min_stock',
-        'min_stock_mode',   // 'manual' atau 'auto' (dihitung ReorderPointCalculator)
+        'min_stock_mode',   // manual / auto
         'buy_price',
         'avg_cost',
         'sell_price',
         'image_path',
-        'is_active',        // false = nonaktif, tidak muncul di POS, pembelian, penyesuaian, dan opname baru
+        'is_active',        // nonaktif = hilang dari POS, pembelian, penyesuaian, opname baru
     ];
 
-    // Nilai awal sama dengan default kolom di database, supaya model yang baru dibuat
-    // (sebelum dibaca ulang dari database) sudah bernilai aktif, bukan null
+    // Default aktif, biar model baru (belum di-refresh) tidak bernilai null
     protected $attributes = [
         'is_active' => true,
     ];
@@ -40,7 +39,7 @@ class Item extends Model
         'is_active' => 'boolean',
     ];
 
-    // Status stok untuk badge di tampilan: Habis, Menipis, atau Aman
+    // Habis / Menipis / Aman (untuk badge)
     public function stockStatus(): string
     {
         if ($this->stock <= 0) {
@@ -59,7 +58,7 @@ class Item extends Model
         return $this->belongsTo(Category::class);
     }
 
-    // Supplier yang bisa memasok barang ini (banyak-ke-banyak, lewat tabel item_supplier)
+    // many-to-many lewat item_supplier
     public function suppliers(): BelongsToMany
     {
         return $this->belongsToMany(Supplier::class)->withTimestamps();

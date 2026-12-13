@@ -4,9 +4,9 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-// Stok minimum otomatis.
-// items.min_stock_mode: 'manual' (angka diisi master) atau 'auto' (dihitung dari riwayat penjualan).
-// store_settings: lama tunggu barang dari supplier dan stok pengaman, keduanya dalam hari.
+// Stok minimum otomatis
+// items.min_stock_mode: 'manual' (angka diisi master) atau 'auto' (dihitung dari riwayat penjualan)
+// store_settings: lama tunggu barang dari supplier dan stok pengaman, keduanya dalam hari
 return new class extends Migration
 {
     public function up(): void

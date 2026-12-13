@@ -1,6 +1,6 @@
-{{-- Saklar Aktif / Nonaktif di form ubah data master (kategori, supplier, barang, satuan). --}}
+{{-- Switch Aktif/Nonaktif untuk form edit data master --}}
 {{-- Contoh: <x-active-switch :checked="$category->is_active" help="Kategori nonaktif tidak muncul di pilihan form barang." /> --}}
-{{-- Input hidden 0 dikirim dulu, jadi saklar yang dimatikan terbaca 0 (checkbox mati tidak ikut terkirim). --}}
+{{-- hidden 0 dikirim dulu, karena checkbox yang mati tidak ikut terkirim --}}
 @props(['checked' => true, 'label' => 'Aktif', 'help' => null])
 
 <div class="mb-3">

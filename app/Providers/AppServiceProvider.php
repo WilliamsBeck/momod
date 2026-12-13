@@ -20,7 +20,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // Tombol halaman ($data->links()) memakai tampilan Bootstrap 5
+        // pagination pakai Bootstrap 5
         Paginator::useBootstrapFive();
     }
 }

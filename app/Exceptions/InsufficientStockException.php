@@ -4,8 +4,8 @@ namespace App\Exceptions;
 
 use Exception;
 
-// Dilempar kelas transaksi kalau jumlah yang dikeluarkan melebihi stok.
-// Ditangkap controller dengan try-catch, lalu pesannya ditampilkan ke pengguna.
+// Dilempar kalau barang yang keluar lebih banyak dari stoknya
+// ditangkap controller (try-catch) dan pesannya ditampilkan
 class InsufficientStockException extends Exception
 {
     public function __construct(string $itemName, float $sisa)

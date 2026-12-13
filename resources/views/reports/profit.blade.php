@@ -5,7 +5,7 @@
 @section('content')
     <x-page-header title="Laporan Laba Kotor" :subtitle="$period">
         <a href="{{ route('reports.index') }}" class="btn btn-outline-secondary">Kembali</a>
-        {{-- Url yang sama dengan filter yang sedang dipakai, ditambah export=pdf --}}
+        {{-- Link PDF ikut filter yang sedang aktif --}}
         <a href="{{ route('reports.profit', array_merge(request()->query(), ['export' => 'pdf'])) }}" class="btn btn-primary">
             <i class="bi bi-file-earmark-pdf me-1"></i>Unduh PDF
         </a>

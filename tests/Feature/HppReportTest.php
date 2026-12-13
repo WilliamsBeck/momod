@@ -11,7 +11,7 @@ use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 // Menguji Laporan HPP format akuntansi:
-// persediaan awal + pembelian bersih ± penyesuaian ± opname - persediaan akhir = HPP.
+// persediaan awal + pembelian bersih ± penyesuaian ± opname - persediaan akhir = HPP
 class HppReportTest extends TestCase
 {
     use RefreshDatabase;

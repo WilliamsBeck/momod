@@ -12,8 +12,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
-// Stok minimum otomatis di halaman Stok Barang (mode per barang, ubah semua, dan pengaturan lama tunggu/pengaman).
-// Barang "Semen" terjual 240 sak dalam 30 hari (8 per hari); default lama tunggu 3 + pengaman 2 = 40.
+// Stok minimum otomatis di halaman Stok Barang (mode per barang, ubah semua, dan pengaturan lama tunggu/pengaman)
+// Barang "Semen" terjual 240 sak dalam 30 hari (8 per hari); default lama tunggu 3 + pengaman 2 = 40
 class ReorderPointTest extends TestCase
 {
     use RefreshDatabase;

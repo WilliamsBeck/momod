@@ -11,7 +11,7 @@ class AdjustmentReasonController extends Controller
     public function index(Request $request)
     {
         $reasons = AdjustmentReason::query()
-            ->withCount('stockAdjustmentItems')   // jumlah baris penyesuaian yang memakai alasan ini
+            ->withCount('stockAdjustmentItems')   // berapa baris yang pakai alasan ini
             ->when($request->input('q'), function ($query, $q) {
                 $query->where('name', 'like', "%{$q}%");
             })
@@ -44,7 +44,7 @@ class AdjustmentReasonController extends Controller
     {
         $data = $this->validated($request, $adjustmentReason);
 
-        // Arah stok alasan yang sudah dipakai tidak boleh berubah, supaya riwayat penyesuaian tetap benar
+        // Arah alasan yang sudah dipakai dikunci, kalau tidak riwayat lama jadi salah
         if ($data['direction'] !== $adjustmentReason->direction && $this->isUsed($adjustmentReason)) {
             return back()->withInput()
                 ->with('error', 'Arah stok tidak bisa diubah karena alasan ini sudah dipakai pada penyesuaian.');
@@ -73,7 +73,7 @@ class AdjustmentReasonController extends Controller
         return $reason->stockAdjustmentItems()->exists();
     }
 
-    // Aturan validasi dipakai bersama oleh store() dan update()
+    // Validasi dipakai store() dan update()
     private function validated(Request $request, ?AdjustmentReason $reason = null): array
     {
         $data = $request->validate([
@@ -88,7 +88,7 @@ class AdjustmentReasonController extends Controller
             'direction' => 'arah stok',
         ]);
 
-        // Checkbox yang tidak dicentang tidak terkirim, jadi dibaca sebagai false
+        // checkbox kosong tidak ikut terkirim, anggap false
         $data['is_loss'] = $request->boolean('is_loss');
 
         return $data;

@@ -129,8 +129,8 @@
 
 @section('content')
     @php
-        // Isi ulang keranjang dari old('lines') kalau validasi gagal.
-        // Harga tetap diambil dari data barang di database, bukan dari input lama.
+        // Isi ulang keranjang dari old('lines') kalau validasi gagal,
+        // harganya tetap dari database
         $oldLines = old('lines');
         $oldLines = is_array($oldLines) ? $oldLines : [];
         $catalog = $allItems->keyBy('id');
@@ -200,7 +200,6 @@
     @endif
 
     <div class="row g-4 pos-layout">
-        {{-- Katalog barang --}}
         <div class="col-lg-7 col-xl-8">
             <div class="card pos-catalog">
                 <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
@@ -219,7 +218,7 @@
                 </div>
 
                 <div class="card-body">
-                    {{-- Filter kategori: disaring JavaScript tanpa reload, bisa digabung dengan pencarian di atas --}}
+                    {{-- filter kategori via JS, bisa digabung pencarian --}}
                     @if ($items->isNotEmpty())
                         <div class="d-flex flex-wrap gap-2 mb-3" id="category-filter" role="group" aria-label="Filter kategori">
                             <button type="button" class="btn btn-sm rounded-pill btn-primary" data-category-filter="">Semua</button>
@@ -274,7 +273,7 @@
             </div>
         </div>
 
-        {{-- Keranjang dan pembayaran --}}
+        {{-- keranjang & pembayaran --}}
         <div class="col-lg-5 col-xl-4">
             <form method="POST" action="{{ route('pos.store') }}" id="pos-form" class="pos-cart" data-no-lock>
                 @csrf
@@ -366,7 +365,7 @@
                             </div>
                         </div>
 
-                        {{-- QRIS dan kartu: nomor referensi tidak wajib, jadi input-nya tidak ditampilkan --}}
+                        {{-- QRIS/kartu: referensi opsional, input-nya disembunyikan --}}
                         <div class="mt-3 d-none text-muted small" id="non-cash-panel">
                             <i class="bi bi-info-circle me-1"></i>Pembayaran QRIS atau kartu dianggap pas, tanpa kembalian.
                         </div>
@@ -384,7 +383,7 @@
         </div>
     </div>
 
-    {{-- Cetakan baris keranjang. Diisi oleh JavaScript, jadi teks barang tidak disisipkan lewat innerHTML. --}}
+    {{-- template baris keranjang (diisi textContent, bukan innerHTML) --}}
     <template id="cart-row-template">
         <tr data-row>
             <td>
@@ -475,8 +474,8 @@
             paymentHint.classList.toggle('text-muted', !message);
         }
 
-        // Input tersembunyi yang benar-benar dikirim ke server.
-        // Nomor indeks disusun ulang setiap kali keranjang berubah.
+        // hidden input yang dikirim ke server,
+        // index disusun ulang tiap keranjang berubah
         function syncHiddenInputs() {
             cartHidden.innerHTML = '';
             let index = 0;
@@ -607,7 +606,7 @@
             cashPanel.classList.toggle('d-none', !isCash);
             nonCashPanel.classList.toggle('d-none', isCash);
 
-            // Input yang tidak dipakai dinonaktifkan supaya tidak ikut terkirim.
+            // input yang tidak dipakai di-disable biar tidak terkirim
             paidInput.disabled = !isCash;
             paidInput.required = isCash;
 
@@ -689,8 +688,8 @@
         discountInput.addEventListener('input', updateSummary);
         paidInput.addEventListener('input', updateSummary);
 
-        // Filter kategori: sembunyikan kartu barang yang kategorinya tidak dipilih.
-        // Barang yang tampil sudah disaring pencarian dari server, jadi keduanya bisa dipakai bersamaan.
+        // Filter kategori,
+        // bisa bareng dengan pencarian dari server
         const categoryFilter = document.getElementById('category-filter');
         const categoryEmpty = document.getElementById('category-empty');
 
@@ -738,12 +737,11 @@
                 return;
             }
 
-            // Cegah klik ganda saat transaksi sedang diproses.
+            // cegah double klik
             checkoutBtn.disabled = true;
             checkoutBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Memproses...';
         });
 
-        // Isi ulang keranjang setelah validasi gagal.
         initialCart.forEach(function (line) {
             const stock = toNumber(line.stock);
             if (stock <= 0) return;

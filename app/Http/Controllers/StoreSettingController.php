@@ -5,8 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\StoreSetting;
 use Illuminate\Http\Request;
 
-// Pengaturan > Identitas Toko (khusus master): nama, alamat, telepon, dan penutup struk.
-// Lama tunggu dan stok pengaman (kolom di tabel yang sama) diatur dari halaman Stok Barang.
+// Identitas Toko (master): nama, alamat, telepon, penutup struk
+// Lama tunggu & stok pengaman diatur dari halaman Stok Barang
 class StoreSettingController extends Controller
 {
     public function edit()
@@ -30,7 +30,7 @@ class StoreSettingController extends Controller
             'receipt_footer' => 'penutup struk',
         ]);
 
-        // Baris pertama diubah. Kalau belum ada, save() membuat baris baru.
+        // Tabelnya cuma 1 baris, kalau belum ada save() bikin baru
         $store = StoreSetting::current();
         $store->fill($data);
         $store->save();

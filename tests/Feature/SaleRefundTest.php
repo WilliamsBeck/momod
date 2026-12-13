@@ -10,7 +10,7 @@ use App\Services\Stock\StockTransactionFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-// Menguji refund penjualan: khusus master, dikonfirmasi password sendiri, stok kembali, dan penjualan terhapus.
+// Menguji refund penjualan: khusus master, dikonfirmasi password sendiri, stok kembali, dan penjualan terhapus
 class SaleRefundTest extends TestCase
 {
     use RefreshDatabase;
