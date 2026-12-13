@@ -56,7 +56,8 @@ class AdjustmentController extends Controller
     {
         return view('adjustments.create', [
             'reasons' => AdjustmentReason::orderBy('name')->get(),
-            'items'   => Item::orderBy('name')->get(['id', 'code', 'name', 'unit', 'stock']),
+            // Hanya barang aktif yang bisa disesuaikan
+            'items'   => Item::where('is_active', true)->orderBy('name')->get(['id', 'code', 'name', 'unit', 'stock']),
         ]);
     }
 
@@ -103,6 +104,12 @@ class AdjustmentController extends Controller
             'lines.*.adjustment_reason_id' => 'alasan',
             'lines.*.quantity'             => 'jumlah',
         ]);
+
+        // Barang nonaktif tidak boleh disesuaikan lagi
+        $inactive = Item::whereIn('id', collect($data['lines'])->pluck('item_id'))->where('is_active', false)->first();
+        if ($inactive) {
+            return back()->withInput()->with('error', "Barang {$inactive->name} sudah dinonaktifkan.");
+        }
 
         // Foto bukti disimpan dulu, yang dikirim ke kelas transaksi hanya lokasi filenya
         $evidencePath = null;

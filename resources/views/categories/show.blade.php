@@ -5,6 +5,7 @@
 @section('content')
     <x-page-header :title="$category->name" :breadcrumb="['Kategori' => route('categories.index'), $category->name => null]">
         <a href="{{ route('categories.index') }}" class="btn btn-outline-secondary">Kembali</a>
+        <x-toggle-active-button :action="route('categories.toggle-active', $category)" :active="$category->is_active" :name="$category->name" :small="false" />
         <a href="{{ route('categories.edit', $category) }}" class="btn btn-primary">
             <i class="bi bi-pencil me-1"></i>Ubah
         </a>
@@ -15,6 +16,7 @@
         <div class="card-body">
             <div class="info-grid">
                 <x-info-item label="Nama">{{ $category->name }}</x-info-item>
+                <x-info-item label="Status"><x-status-badge :status="$category->is_active ? 'active' : 'inactive'" /></x-info-item>
                 <x-info-item label="Jumlah barang">{{ $items->total() }}</x-info-item>
                 <x-info-item label="Keterangan" wide>{{ $category->description }}</x-info-item>
             </div>

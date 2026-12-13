@@ -23,6 +23,7 @@ class PosController extends Controller
         // Daftar yang ditampilkan tetap disaring sesuai kata kunci pencarian.
         $allItems = Item::query()
             ->with('category')
+            ->where('is_active', true)
             ->where('stock', '>', 0)
             ->orderBy('name')
             ->get();
@@ -89,6 +90,12 @@ class PosController extends Controller
             if (! $item) {
                 throw ValidationException::withMessages([
                     'lines' => 'Barang yang dipilih tidak ditemukan. Muat ulang halaman POS.',
+                ]);
+            }
+
+            if (! $item->is_active) {
+                throw ValidationException::withMessages([
+                    'lines' => "Barang {$item->name} sudah dinonaktifkan.",
                 ]);
             }
 

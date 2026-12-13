@@ -16,7 +16,7 @@
                 <select name="category_id" id="category_id" class="form-select @error('category_id') is-invalid @enderror" required>
                     <option value="">Pilih kategori</option>
                     @foreach ($categories as $category)
-                        <option value="{{ $category->id }}" @selected(old('category_id', $item->category_id ?? '') == $category->id)>{{ $category->name }}</option>
+                        <option value="{{ $category->id }}" @selected(old('category_id', $item->category_id ?? '') == $category->id)>{{ $category->name }}{{ $category->is_active ? '' : ' (nonaktif)' }}</option>
                     @endforeach
                 </select>
                 @error('category_id')
@@ -31,7 +31,7 @@
                     <option value="">Pilih satuan</option>
                     {{-- $units = isi tabel units. Yang disimpan ke items.unit adalah nama satuannya. --}}
                     @foreach ($units as $unit)
-                        <option value="{{ $unit->name }}" @selected($selectedUnit === $unit->name)>{{ $unit->name }}</option>
+                        <option value="{{ $unit->name }}" @selected($selectedUnit === $unit->name)>{{ $unit->name }}{{ $unit->is_active ? '' : ' (nonaktif)' }}</option>
                     @endforeach
                 </select>
                 @error('unit')
@@ -50,7 +50,7 @@
                 <div class="form-check">
                     <input type="checkbox" name="supplier_ids[]" value="{{ $supplier->id }}" id="supplier_{{ $supplier->id }}" class="form-check-input"
                            @checked(in_array($supplier->id, $checkedSuppliers))>
-                    <label for="supplier_{{ $supplier->id }}" class="form-check-label">{{ $supplier->name }}</label>
+                    <label for="supplier_{{ $supplier->id }}" class="form-check-label">{{ $supplier->name }}{{ $supplier->is_active ? '' : ' (nonaktif)' }}</label>
                 </div>
             @endforeach
         </div>

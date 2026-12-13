@@ -21,6 +21,7 @@ class Item extends Model
         'avg_cost',
         'sell_price',
         'image_path',
+        'is_active',        // false = nonaktif, tidak muncul di POS, pembelian, penyesuaian, dan opname baru
     ];
 
     protected $casts = [
@@ -30,6 +31,7 @@ class Item extends Model
         'buy_price' => 'float',
         'avg_cost' => 'float',
         'sell_price' => 'float',
+        'is_active' => 'boolean',
     ];
 
     // Status stok untuk badge di tampilan: Habis, Menipis, atau Aman

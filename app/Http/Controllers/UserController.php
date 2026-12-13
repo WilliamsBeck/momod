@@ -23,6 +23,9 @@ class UserController extends Controller
                         ->orWhere('username', 'like', "%{$q}%");
                 });
             })
+            // Filter status: ?status=active atau ?status=inactive, kosong = semua
+            ->when($request->status === 'active', fn ($query) => $query->where('is_active', true))
+            ->when($request->status === 'inactive', fn ($query) => $query->where('is_active', false))
             ->orderBy('name')
             ->paginate(10)
             ->withQueryString();
@@ -88,6 +91,21 @@ class UserController extends Controller
 
         return redirect()->route('users.index')
             ->with('success', 'Pengguna berhasil dihapus.');
+    }
+
+    // Nonaktifkan atau aktifkan lagi. Pengguna nonaktif tidak bisa login.
+    public function toggleActive(Request $request, User $user)
+    {
+        // Mengaktifkan selalu boleh, tapi master tidak boleh menonaktifkan akunnya sendiri
+        if ($user->is_active && $user->id === $request->user()->id) {
+            return back()->with('error', 'Anda tidak bisa menonaktifkan akun Anda sendiri.');
+        }
+
+        $user->update(['is_active' => ! $user->is_active]);
+
+        $status = $user->is_active ? 'diaktifkan' : 'dinonaktifkan';
+
+        return back()->with('success', "Pengguna {$user->name} berhasil {$status}.");
     }
 
     private function hasTransactions(User $user): bool

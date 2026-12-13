@@ -48,7 +48,9 @@ class OpnameController extends Controller
             'note' => 'nullable|string',
         ]);
 
-        $items = Item::when($data['category_id'] ?? null, fn ($query, $categoryId) => $query->where('category_id', $categoryId))
+        // Hanya barang aktif yang dihitung di opname baru
+        $items = Item::where('is_active', true)
+            ->when($data['category_id'] ?? null, fn ($query, $categoryId) => $query->where('category_id', $categoryId))
             ->orderBy('name')
             ->get();
 
