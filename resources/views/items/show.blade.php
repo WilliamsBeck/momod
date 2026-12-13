@@ -3,7 +3,7 @@
 @section('title', $item->name)
 
 @section('content')
-    {{-- Halaman Master Data: tanpa stok saat ini, status stok, dan HPP. Info stok ada di modul Stok (/stocks). --}}
+    {{-- Master data sengaja tanpa stok & HPP, info stok ada di menu Stok --}}
     <x-page-header :title="$item->name" :subtitle="$item->code" :breadcrumb="['Barang' => route('items.index'), $item->name => null]">
         <a href="{{ route('items.index') }}" class="btn btn-outline-secondary">Kembali</a>
         <a href="{{ route('items.edit', $item) }}" class="btn btn-primary">

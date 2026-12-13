@@ -18,8 +18,7 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
-    // Nilai awal sama dengan default kolom di database, supaya model yang baru dibuat
-    // (sebelum dibaca ulang dari database) sudah bernilai aktif, bukan null
+    // Default aktif, biar model baru (belum di-refresh) tidak bernilai null
     protected $attributes = [
         'is_active' => true,
     ];
@@ -38,7 +37,7 @@ class User extends Authenticatable
         ];
     }
 
-    // Peran: 'master' = pemilik toko (akses penuh), 'admin' = karyawan
+    // master = pemilik (akses penuh), admin = karyawan
     public function isMaster(): bool
     {
         return $this->role === 'master';

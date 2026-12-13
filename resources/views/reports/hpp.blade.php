@@ -3,14 +3,14 @@
 @section('title', 'Laporan HPP')
 
 @php
-    // Format Rupiah laporan. Angka minus ditulis "-Rp 5.000".
+    // minus ditulis "-Rp 5.000"
     $rp = fn ($v) => ($v < -0.5 ? '-' : '') . 'Rp ' . number_format(abs($v), 0, ',', '.');
 @endphp
 
 @section('content')
     <x-page-header title="Laporan HPP" :subtitle="$period">
         <a href="{{ route('reports.index') }}" class="btn btn-outline-secondary">Kembali</a>
-        {{-- Url yang sama dengan filter yang sedang dipakai, ditambah export=pdf --}}
+        {{-- Link PDF ikut filter yang sedang aktif --}}
         <a href="{{ route('reports.hpp', array_merge(request()->query(), ['export' => 'pdf'])) }}" class="btn btn-primary">
             <i class="bi bi-file-earmark-pdf me-1"></i>Unduh PDF
         </a>
@@ -47,7 +47,6 @@
     </div>
 
     <div class="row g-3">
-        {{-- Perhitungan HPP format akuntansi --}}
         <div class="col-lg-6">
             <div class="card h-100">
                 <div class="card-header fw-semibold">Perhitungan HPP</div>
@@ -88,7 +87,7 @@
             </div>
         </div>
 
-        {{-- Penjelasan singkat cara membaca laporan --}}
+        {{-- cara baca laporan --}}
         <div class="col-lg-6">
             <div class="card h-100">
                 <div class="card-header fw-semibold">Cara membaca</div>
@@ -104,7 +103,7 @@
             </div>
         </div>
 
-        {{-- Rincian per barang --}}
+        {{-- rincian per barang --}}
         <div class="col-12">
             <div class="card">
                 <div class="card-header fw-semibold">Rincian per barang</div>

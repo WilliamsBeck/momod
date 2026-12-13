@@ -11,9 +11,9 @@ use App\Services\ReorderPointCalculator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
-// Halaman Stok Barang: posisi stok saat ini atau per tanggal, HPP, dan nilai stok.
-// Stok dan HPP tidak pernah diubah dari sini. Yang boleh diubah hanya stok minimum dan modenya (khusus master).
-// Mode otomatis menghitung stok minimum dari riwayat penjualan lewat ReorderPointCalculator.
+// Stok Barang: posisi stok sekarang atau per tanggal, HPP, dan nilai stok
+// Stok & HPP tidak diubah dari sini, yang bisa diubah cuma stok minimum (master)
+// Mode otomatis dihitung ReorderPointCalculator
 class StockController extends Controller
 {
     public function index(Request $request)
@@ -22,27 +22,26 @@ class StockController extends Controller
             'category_id' => 'nullable|exists:categories,id',
             'supplier_id' => 'nullable|exists:suppliers,id',
             'status' => 'nullable|in:out,low,safe',
-            // Status barang: active (bawaan), inactive, atau all
+            // active (default) / inactive / all
             'active' => 'nullable|in:active,inactive,all',
             'date' => 'nullable|date',
             'q' => 'nullable|string|max:150',
         ]);
 
-        // Akhir hari dipakai supaya movement yang tercatat pada tanggal itu ikut dihitung.
+        // pakai akhir hari biar movement di tanggal itu ikut
         $date = isset($data['date']) ? Carbon::parse($data['date'])->endOfDay() : null;
 
-        // Tanpa pilihan, yang tampil hanya barang aktif
         $active = $data['active'] ?? 'active';
 
-        // Query dasar berisi semua filter. Dipakai dua kali: untuk tabel dan untuk total nilai stok,
-        // jadi total nilai stok ikut filter status barang.
+        // Query dasar dipakai dua kali (tabel dan total nilai stok),
+        // jadi totalnya ikut filter
         $query = Item::query()
             ->when($active === 'active', fn ($q) => $q->where('is_active', true))
             ->when($active === 'inactive', fn ($q) => $q->where('is_active', false))
             ->when($data['category_id'] ?? null, fn ($q, $categoryId) => $q->where('category_id', $categoryId))
             ->when($data['supplier_id'] ?? null, fn ($q, $supplierId) => $q->whereHas('suppliers', fn ($q) => $q->where('suppliers.id', $supplierId)))
             ->when($data['q'] ?? null, function ($q, $term) {
-                // Dibungkus where(function) supaya orWhere tidak bercampur dengan filter lain.
+                // dibungkus biar orWhere tidak campur dengan filter lain
                 $q->where(function ($q) use ($term) {
                     $q->where('name', 'like', "%{$term}%")
                         ->orWhere('code', 'like', "%{$term}%");
@@ -50,20 +49,20 @@ class StockController extends Controller
             });
 
         if ($date) {
-            // Posisi historis = stock_after movement terakhir sampai akhir tanggal.
-            // Urutan created_at lalu id menentukan movement terakhir kalau waktunya sama.
+            // Stok per tanggal = stock_after terakhir sampai akhir hari itu
+            // Kalau jamnya sama, id yang menentukan
             $positionSql = '(select sm.stock_after from stock_movements sm'
                 . ' where sm.item_id = items.id and sm.created_at <= ?'
                 . ' order by sm.created_at desc, sm.id desc limit 1)';
 
-            // HPP historis = cost_price dari movement terakhir yang sama.
+            // HPP-nya dari movement yang sama
             $costSql = '(select sm.cost_price from stock_movements sm'
                 . ' where sm.item_id = items.id and sm.created_at <= ?'
                 . ' order by sm.created_at desc, sm.id desc limit 1)';
 
             $position = "coalesce({$positionSql}, 0)";
 
-            // Filter status memakai posisi historis, bukan items.stock.
+            // filter status pakai stok per tanggal, bukan items.stock
             if (($data['status'] ?? null) === 'out') {
                 $query->whereRaw("{$position} <= 0", [$date]);
             } elseif (($data['status'] ?? null) === 'low') {
@@ -81,12 +80,12 @@ class StockController extends Controller
                 ->paginate(15)
                 ->withQueryString();
 
-            // Total nilai stok seluruh hasil filter, bukan hanya halaman yang sedang tampil.
+            // total semua hasil filter, bukan cuma halaman ini
             $totalValue = (clone $query)
                 ->selectRaw("coalesce(sum(({$position}) * (coalesce({$costSql}, 0))), 0) as total", [$date, $date])
                 ->value('total');
         } else {
-            // Tanpa tanggal: stok dan HPP saat ini.
+            // Tanpa tanggal: stok sekarang
             if (($data['status'] ?? null) === 'out') {
                 $query->where('stock', '<=', 0);
             } elseif (($data['status'] ?? null) === 'low') {
@@ -106,10 +105,10 @@ class StockController extends Controller
                 ->value('total');
         }
 
-        // Lama tunggu dan stok pengaman cukup dibaca sekali untuk semua baris
+        // baca pengaturan sekali saja
         $store = StoreSetting::current();
 
-        // Siapkan angka yang ditampilkan. Nilai ini hanya untuk tampilan, tidak disimpan.
+        // Angka untuk tampilan saja, tidak disimpan
         $items->getCollection()->transform(function (Item $item) use ($date, $store) {
             if ($date) {
                 $item->display_stock = (float) $item->position_stock;
@@ -123,7 +122,7 @@ class StockController extends Controller
 
             $item->display_value = $item->display_stock * $item->display_hpp;
 
-            // Stok minimum otomatis: saran dari riwayat penjualan dan teks rumusnya (null kalau data belum cukup)
+            // saran stok minimum + teks rumusnya (null kalau data belum cukup)
             $average = ReorderPointCalculator::averageDailySales($item, $store);
             $item->min_stock_suggestion = $average === null ? null : ReorderPointCalculator::formula($average, $store);
             $item->min_stock_formula = $average === null ? null : ReorderPointCalculator::describe($average, $store);
@@ -137,14 +136,13 @@ class StockController extends Controller
         return view('stocks.index', compact('items', 'categories', 'suppliers', 'date', 'totalValue', 'store', 'active'));
     }
 
-    // Ubah mode dan stok minimum satu barang dari tabel Stok Barang (khusus master).
-    // Stok minimum bukan stok, jadi boleh diubah langsung tanpa kelas transaksi.
-    // back() = kembali ke alamat sebelumnya, termasuk filter dan halaman tabelnya.
+    // Ubah mode & stok minimum satu barang (master)
+    // Ini bukan stok, jadi boleh langsung tanpa kelas transaksi
     public function updateMinStock(Request $request, Item $item)
     {
         $data = $request->validate([
             'min_stock_mode' => 'required|in:manual,auto',
-            // Angka hanya wajib di mode manual. Di mode otomatis angka dari form diabaikan.
+            // angka wajib di mode manual saja
             'min_stock' => 'required_if:min_stock_mode,manual|nullable|numeric|min:0',
         ], [
             'min_stock.required_if' => 'Stok minimum wajib diisi untuk mode manual.',
@@ -153,19 +151,19 @@ class StockController extends Controller
             'min_stock' => 'stok minimum',
         ]);
 
-        // Mode manual: angka dari form yang disimpan
+        // Manual
         if ($data['min_stock_mode'] === 'manual') {
             $item->update(['min_stock_mode' => 'manual', 'min_stock' => $data['min_stock']]);
-            LowStockNotifier::check($item);   // stok tidak berubah, tetapi batasnya berubah
+            LowStockNotifier::check($item);   // batasnya berubah, cek ulang notifikasi
 
             return back()->with('success', "Stok minimum {$item->name} disimpan.");
         }
 
-        // Mode otomatis: hitung dari riwayat penjualan
+        // Otomatis
         $suggestion = ReorderPointCalculator::suggest($item);
 
         if ($suggestion === null) {
-            // Data belum cukup: mode tetap disimpan, angka lama dipakai sampai datanya cukup
+            // data belum cukup: mode tetap disimpan, angka lama dipakai dulu
             $item->update(['min_stock_mode' => 'auto']);
 
             return back()->with('success', "Mode otomatis {$item->name} disimpan, tetapi data penjualan belum cukup. "
@@ -178,9 +176,9 @@ class StockController extends Controller
         return back()->with('success', "Stok minimum {$item->name} dihitung otomatis: " . $this->quantity($suggestion, $item->unit) . '.');
     }
 
-    // Tombol "Pengaturan otomatis" (khusus master): periode referensi penjualan, lama tunggu, dan stok pengaman.
-    // Disimpan di tabel store_settings, lalu semua barang mode otomatis langsung dihitung ulang.
-    // Kalau opsi "ubah semua barang ke Otomatis" dicentang, barang manual yang datanya cukup ikut diubah.
+    // Pengaturan otomatis (master): periode penjualan, lama tunggu, stok pengaman
+    // Disimpan di store_settings, lalu barang mode otomatis langsung dihitung ulang
+    // Opsi "ubah semua ke Otomatis": barang manual yang datanya cukup ikut diubah
     public function updateReorderSettings(Request $request)
     {
         $data = $request->validate([
@@ -193,7 +191,7 @@ class StockController extends Controller
             'safety_days' => 'stok pengaman (hari)',
         ]);
 
-        // Baris pertama diubah. Kalau belum ada, save() membuat baris baru (nama toko dari nilai awal .env).
+        // Tabelnya 1 baris, kalau belum ada save() bikin baru (nama toko dari .env)
         $store = StoreSetting::current();
         $store->fill($data);
         $store->save();
@@ -208,7 +206,6 @@ class StockController extends Controller
             }
         }
 
-        // Barang yang sudah Otomatis dihitung ulang dengan pengaturan baru
         $changed = ReorderPointCalculator::recalculateAll();
         $message .= " {$changed} barang mode Otomatis diperbarui.";
 
@@ -220,7 +217,7 @@ class StockController extends Controller
         return number_format($value, 2, ',', '.') . ' ' . $unit;
     }
 
-    // Aturan sama persis dengan Item::stockStatus(), dipakai untuk stok historis.
+    // Sama dengan Item::stockStatus(), tapi untuk stok per tanggal
     private function statusFromStock(float $stock, float $minStock): string
     {
         if ($stock <= 0) {

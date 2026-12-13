@@ -12,7 +12,7 @@
 @props(['items', 'priceField' => 'buy_price', 'supplierSelect' => null])
 
 @php
-    // Baris awal: isian lama (kalau validasi gagal) atau satu baris kosong
+    // isi lama kalau validasi gagal, atau 1 baris kosong
     $lines = old('lines', [['item_id' => '', 'quantity' => '', 'price' => '']]);
     $nextIndex = count($lines) ? max(array_keys($lines)) + 1 : 0;
 @endphp
@@ -25,7 +25,7 @@
         </button>
     </div>
 
-    {{-- Error umum, misalnya belum ada barang sama sekali --}}
+    {{-- error umum (misal belum ada barang) --}}
     @error('lines')
         <div class="alert alert-danger m-3 mb-0">{{ $message }}</div>
     @enderror
@@ -90,7 +90,7 @@
         </table>
     </div>
 
-    {{-- Cetakan baris baru. __INDEX__ diganti nomor urut oleh JavaScript saat "Tambah baris" diklik. --}}
+    {{-- template baris, __INDEX__ diganti JS --}}
     <template data-line-template>
         <tr data-line>
             <td class="line-item">
@@ -118,7 +118,7 @@
     </template>
 </div>
 
-{{-- @once: script ini hanya ditulis sekali walaupun komponennya dipakai lebih dari satu kali --}}
+{{-- @once biar script-nya tidak dobel --}}
 @once
     @push('scripts')
     <script>
@@ -132,7 +132,7 @@
                 return 'Rp ' + number.toLocaleString('id-ID', { maximumFractionDigits: 2 });
             }
 
-            // Hitung ulang subtotal setiap baris dan total semuanya
+            // hitung subtotal & total
             function recalculate() {
                 let total = 0;
                 body.querySelectorAll('[data-line]').forEach(function (row) {
@@ -144,13 +144,13 @@
                 box.querySelector('[data-total]').textContent = rupiah(total);
             }
 
-            // Tampilkan satuan barang yang dipilih di samping jumlah
+            // satuan di samping jumlah
             function showUnit(row) {
                 const option = row.querySelector('[data-item]').selectedOptions[0];
                 row.querySelector('[data-line-unit]').textContent = option && option.dataset.unit ? option.dataset.unit : '-';
             }
 
-            // Kalau prop supplier-select diisi: sembunyikan barang yang bukan milik supplier terpilih
+            // kalau ada supplier-select, sembunyikan barang supplier lain
             const supplierSelect = box.dataset.supplierSelect ? document.querySelector(box.dataset.supplierSelect) : null;
 
             function filterBySupplier() {
@@ -172,7 +172,7 @@
                         option.disabled = ! allowed;
                     });
 
-                    // Barang yang sudah dipilih ternyata bukan milik supplier ini: kosongkan barisnya
+                    // barang terpilih bukan dari supplier ini, kosongkan
                     if (select.selectedOptions[0] && select.selectedOptions[0].disabled) {
                         select.value = '';
                         row.querySelector('[data-line-price]').value = '';
@@ -186,7 +186,7 @@
                 supplierSelect.addEventListener('change', filterBySupplier);
             }
 
-            // Barang dipilih: harga terisi otomatis dari data-price (masih bisa diubah)
+            // harga otomatis dari data-price (masih bisa diedit)
             box.addEventListener('change', function (event) {
                 if (event.target.matches('[data-item]')) {
                     const row = event.target.closest('[data-line]');
@@ -197,7 +197,6 @@
                 recalculate();
             });
 
-            // Jumlah atau harga diketik: hitung ulang
             box.addEventListener('input', recalculate);
 
             box.addEventListener('click', function (event) {
@@ -209,7 +208,7 @@
                     recalculate();
                 }
 
-                // Hapus baris, minimal tetap ada satu baris
+                // hapus baris, sisakan minimal 1
                 const removeButton = event.target.closest('[data-remove-line]');
                 if (removeButton && body.querySelectorAll('[data-line]').length > 1) {
                     removeButton.closest('[data-line]').remove();
@@ -217,7 +216,7 @@
                 }
             });
 
-            // Saat halaman dibuka (termasuk setelah validasi gagal)
+            // pertama kali dibuka
             body.querySelectorAll('[data-line]').forEach(showUnit);
             filterBySupplier();
             recalculate();

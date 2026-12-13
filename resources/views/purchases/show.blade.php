@@ -6,7 +6,7 @@
     <x-page-header :title="$purchase->code" subtitle="Pembelian dari supplier"
                    :breadcrumb="['Pembelian' => route('purchases.index'), $purchase->code => null]">
         <a href="{{ route('purchases.index') }}" class="btn btn-outline-secondary">Kembali</a>
-        {{-- Hapus khusus master. Stok dan HPP barang ikut dikembalikan. Terkunci kalau sudah ada stock opname sesudahnya (BR-19). --}}
+        {{-- Hapus (master), terkunci kalau sudah ada opname sesudahnya (BR-19) --}}
         @if (\App\Support\PeriodLock::isLocked($purchase->purchase_date))
             <x-locked-badge :text="'Terkunci (opname ' . Format::tanggal(\App\Support\PeriodLock::lockedUntil()) . ')'" />
         @elseif (auth()->user()->isMaster())

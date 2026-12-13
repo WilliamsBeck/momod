@@ -9,24 +9,24 @@ use App\Models\StockAdjustmentItem;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
-// Semua angka ringkasan Dashboard. Satu method menghitung satu hal saja,
-// supaya mudah diuji dan bisa dipakai ulang oleh laporan lain.
+// Semua angka di dashboard. Satu method satu angka,
+// biar gampang dites dan bisa dipakai laporan lain
 class DashboardService
 {
-    // Kartu stok di dashboard hanya menghitung barang aktif (barang nonaktif sudah tidak dijual)
+    // Barang aktif saja
     public function totalItems(): int
     {
         return Item::where('is_active', true)->count();
     }
 
-    // Barang menipis = stok sudah menyentuh atau turun di bawah batas minimum.
-    // Barang dengan stok 0 ikut dihitung karena tetap harus dibeli lagi.
+    // Menipis = stok <= minimum
+    // Yang 0 ikut dihitung karena tetap harus dibeli
     public function lowStockCount(): int
     {
         return Item::where('is_active', true)->whereColumn('stock', '<=', 'min_stock')->count();
     }
 
-    // Barang habis = stok 0 atau kurang. Bagian dari barang menipis, ditampilkan terpisah di kartu "Perlu perhatian".
+    // Habis = stok <= 0 (bagian dari menipis, ditampilkan terpisah)
     public function outOfStockCount(): int
     {
         return Item::where('is_active', true)->where('stock', '<=', 0)->count();
@@ -37,7 +37,6 @@ class DashboardService
         return $this->salesCountOn(Carbon::today());
     }
 
-    // Pembanding kartu "Nota penjualan hari ini"
     public function yesterdaySalesCount(): int
     {
         return $this->salesCountOn(Carbon::yesterday());
@@ -48,14 +47,13 @@ class DashboardService
         return Sale::whereDate('sale_date', $date)->count();
     }
 
-    // Omzet memakai grand_total (subtotal dikurangi diskon), bukan paid_amount,
-    // karena paid_amount pada pembayaran tunai bisa berisi uang kembalian.
+    // Omzet pakai grand_total, bukan paid_amount,
+    // karena paid_amount tunai masih termasuk kembalian
     public function todayRevenue(): float
     {
         return $this->revenueOn(Carbon::today());
     }
 
-    // Pembanding kartu "Omzet hari ini"
     public function yesterdayRevenue(): float
     {
         return $this->revenueOn(Carbon::yesterday());
@@ -66,8 +64,8 @@ class DashboardService
         return (float) Sale::whereDate('sale_date', $date)->sum('grand_total');
     }
 
-    // Persen perubahan dari angka pembanding: (sekarang - sebelumnya) / sebelumnya x 100.
-    // Kalau pembandingnya 0, persen tidak bisa dihitung, jadi hasilnya null ("belum ada data").
+    // % perubahan = (sekarang - sebelumnya) / sebelumnya x 100
+    // Pembanding 0 = null ("belum ada data")
     public static function percentChange(float $current, float $previous): ?float
     {
         if ($previous == 0) {
@@ -77,8 +75,8 @@ class DashboardService
         return round(($current - $previous) / abs($previous) * 100, 1);
     }
 
-    // Nilai persediaan saat ini. Rumusnya sama dengan modul Stok dan Laporan Stok:
-    // stok sekarang dikali HPP rata-rata sekarang.
+    // Nilai persediaan = stok x HPP rata-rata,
+    // sama dengan halaman Stok dan Laporan Stok
     public function stockValue(): float
     {
         return (float) Item::query()
@@ -87,15 +85,14 @@ class DashboardService
             ->value('total');
     }
 
-    // Kerugian = nilai barang keluar lewat alasan penyesuaian bertanda is_loss.
-    // quantity selalu positif (arah masuk/keluar diatur oleh direction alasan di baris itu),
-    // jadi nilainya tetap quantity x cost_price.
+    // Kerugian = barang keluar lewat alasan is_loss
+    // quantity selalu positif, jadi nilainya quantity x cost_price
     public function monthLoss(): float
     {
         return $this->lossBetween(...$this->currentMonth());
     }
 
-    // Pembanding kartu "Kerugian bulan ini": bulan lalu pada rentang tanggal yang sama
+    // Pembanding: bulan lalu di rentang tanggal yang sama
     public function lastMonthLoss(): float
     {
         return $this->lossBetween(...$this->sameRangeLastMonth());
@@ -105,7 +102,7 @@ class DashboardService
     {
         return (float) StockAdjustmentItem::query()
             ->join('stock_adjustments', 'stock_adjustments.id', '=', 'stock_adjustment_items.stock_adjustment_id')
-            // Alasan ada di setiap baris penyesuaian, bukan di dokumen
+            // alasan ada di tiap baris, bukan di dokumen
             ->join('adjustment_reasons', 'adjustment_reasons.id', '=', 'stock_adjustment_items.adjustment_reason_id')
             ->where('adjustment_reasons.is_loss', true)
             ->whereBetween('stock_adjustments.adjustment_date', [$start, $end])
@@ -113,14 +110,14 @@ class DashboardService
             ->value('total');
     }
 
-    // Laba kotor = (harga jual - HPP) x jumlah barang, dikurangi diskon nota.
-    // Diskon disimpan di header sales, jadi dikurangi sekali per nota lewat query terpisah.
+    // Laba kotor = (harga jual - HPP) x jumlah - diskon
+    // Diskon ada di header sales, jadi query sendiri
     public function monthGrossProfit(): float
     {
         return $this->grossProfitBetween(...$this->currentMonth());
     }
 
-    // Pembanding kartu "Laba kotor bulan ini": bulan lalu pada rentang tanggal yang sama
+    // Pembanding: bulan lalu di rentang tanggal yang sama
     public function lastMonthGrossProfit(): float
     {
         return $this->grossProfitBetween(...$this->sameRangeLastMonth());
@@ -139,16 +136,16 @@ class DashboardService
         return $margin - $discount;
     }
 
-    // Omzet dan laba kotor 30 hari kalender terakhir (29 hari lalu sampai hari ini), berdasarkan sale_date.
-    // Hari tanpa penjualan tetap dikembalikan dengan nilai 0 supaya grafik selalu punya 30 titik.
-    // Rumus laba kotor sama dengan monthGrossProfit(): (harga jual - HPP) x jumlah, dikurangi diskon nota.
+    // Omzet & laba kotor 30 hari terakhir (per sale_date)
+    // Hari kosong tetap diisi 0 biar grafiknya selalu 30 titik
+    // Rumus laba sama dengan monthGrossProfit()
     // Setiap baris: ['date' => '2026-11-04', 'label' => '4 Nov', 'revenue' => 1250000.0, 'gross_profit' => 310000.0]
     public function salesLast30Days(): array
     {
         $today = Carbon::today();
         $range = [$today->copy()->subDays(29)->startOfDay(), $today->copy()->endOfDay()];
 
-        // Omzet dan diskon per hari dari header nota
+        // omzet & diskon per hari
         $sales = Sale::query()
             ->whereBetween('sale_date', $range)
             ->selectRaw('date(sale_date) as day, sum(grand_total) as revenue, sum(discount) as discount')
@@ -156,7 +153,7 @@ class DashboardService
             ->get()
             ->keyBy('day');
 
-        // Selisih harga jual dan HPP per hari dari baris nota
+        // (harga jual - HPP) per hari
         $margins = SaleItem::query()
             ->join('sales', 'sales.id', '=', 'sale_items.sale_id')
             ->whereBetween('sales.sale_date', $range)
@@ -182,7 +179,7 @@ class DashboardService
         return $days;
     }
 
-    // Barang terlaris dari seluruh riwayat penjualan, diurutkan dari jumlah terjual terbanyak.
+    // Barang terlaris sepanjang waktu
     public function topSellingItems(int $limit = 5): Collection
     {
         return SaleItem::query()
@@ -196,7 +193,7 @@ class DashboardService
             ->get();
     }
 
-    // Barang yang perlu segera dibeli lagi: yang paling jauh di bawah minimum tampil lebih dulu.
+    // Perlu dibeli lagi, yang paling jauh di bawah minimum duluan
     public function lowStockItems(int $limit = 5): Collection
     {
         return Item::query()
@@ -209,14 +206,14 @@ class DashboardService
             ->get();
     }
 
-    // Awal dan akhir bulan berjalan, dipakai perhitungan kerugian dan laba kotor.
+    // Awal & akhir bulan ini
     private function currentMonth(): array
     {
         return [Carbon::now()->startOfMonth(), Carbon::now()->endOfMonth()];
     }
 
-    // Tanggal 1 bulan lalu sampai tanggal yang sama bulan lalu (misalnya 1-15 April kalau sekarang 15 Mei),
-    // supaya bulan berjalan yang baru setengah tidak dibandingkan dengan satu bulan penuh.
+    // Tgl 1 s/d tanggal yang sama bulan lalu (misal 1-15 April kalau sekarang 15 Mei),
+    // biar setengah bulan tidak dibandingkan dengan sebulan penuh
     private function sameRangeLastMonth(): array
     {
         $end = Carbon::now()->subMonthNoOverflow()->endOfDay();

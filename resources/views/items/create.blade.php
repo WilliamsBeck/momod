@@ -6,7 +6,7 @@
     <x-page-header title="Tambah barang" subtitle="Kode barang dibuat otomatis. Stok awal 0, bertambah lewat pembelian."
                    :breadcrumb="['Barang' => route('items.index'), 'Tambah' => null]" />
 
-    {{-- enctype wajib ada supaya file gambar ikut terkirim --}}
+    {{-- enctype wajib untuk upload gambar --}}
     <form method="POST" action="{{ route('items.store') }}" enctype="multipart/form-data" class="form-page">
         @csrf
         @include('items._form')

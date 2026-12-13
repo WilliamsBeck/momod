@@ -15,7 +15,7 @@ class ItemSeeder extends Seeder
     // Kolom: nama,kategori,supplier,satuan,harga_beli,harga_jual,stok_minimum
     // Kolom supplier boleh berisi lebih dari satu nama, dipisah tanda |
     // contoh: CV Sumber Bangunan Jaya|PT Baja Kokoh Sentosa
-    // Harus dijalankan setelah CategorySeeder dan SupplierSeeder.
+    // Harus dijalankan setelah CategorySeeder dan SupplierSeeder
     public function run(): void
     {
         // ['Semen & Pasir' => 1, 'Besi & Baja' => 2, ...]

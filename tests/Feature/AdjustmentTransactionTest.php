@@ -13,7 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
-// Menguji penyesuaian dengan alasan per baris: arah dari alasan, stok berjalan per barang, form, dan hapus (khusus master).
+// Menguji penyesuaian dengan alasan per baris: arah dari alasan, stok berjalan per barang, form, dan hapus (khusus master)
 class AdjustmentTransactionTest extends TestCase
 {
     use RefreshDatabase;

@@ -10,11 +10,10 @@ class Category extends Model
     protected $fillable = [
         'name',
         'description',
-        'is_active',   // false = nonaktif, tidak muncul di pilihan form transaksi
+        'is_active',   // nonaktif = tidak muncul di pilihan form
     ];
 
-    // Nilai awal sama dengan default kolom di database, supaya model yang baru dibuat
-    // (sebelum dibaca ulang dari database) sudah bernilai aktif, bukan null
+    // Default aktif, biar model baru (belum di-refresh) tidak bernilai null
     protected $attributes = [
         'is_active' => true,
     ];

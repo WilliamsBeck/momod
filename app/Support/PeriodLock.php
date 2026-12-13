@@ -6,18 +6,18 @@ use App\Models\StockOpname;
 use Illuminate\Support\Carbon;
 use InvalidArgumentException;
 
-// BR-19: kunci periode setelah stock opname.
-// Stok yang sudah dihitung fisik dan difinalisasi dianggap benar, jadi transaksi bertanggal
-// sebelum atau sama dengan finalisasi opname terakhir tidak boleh dibuat, dihapus, atau di-refund.
-// Koreksinya lewat penyesuaian stok bertanggal hari ini.
+// BR-19: kunci periode setelah stock opname
+// Stok yang sudah diopname dianggap benar, jadi transaksi bertanggal sebelum
+// finalisasi opname terakhir tidak boleh dibuat, dihapus, atau di-refund
+// Kalau mau koreksi, pakai penyesuaian stok hari ini
 //
 // Contoh:
-//   PeriodLock::lockedUntil();                                    // 26/11/2026 19:30, atau null
-//   PeriodLock::isLocked($purchase->purchase_date);               // true kalau tanggalnya <= kunci
-//   PeriodLock::ensureOpen($purchase->purchase_date, 'Pembelian'); // melempar InvalidArgumentException kalau terkunci
+// PeriodLock::lockedUntil();                                    // 26/11/2026 19:30, atau null
+// PeriodLock::isLocked($purchase->purchase_date);               // true kalau tanggalnya <= kunci
+// PeriodLock::ensureOpen($purchase->purchase_date, 'Pembelian'); // melempar InvalidArgumentException kalau terkunci
 class PeriodLock
 {
-    // Waktu finalisasi stock opname final yang paling baru, atau null kalau belum ada
+    // waktu finalisasi opname terakhir, null kalau belum ada
     public static function lockedUntil(): ?Carbon
     {
         $finalizedAt = StockOpname::where('status', 'final')->max('finalized_at');
@@ -32,7 +32,7 @@ class PeriodLock
         return $lockedUntil !== null && $date->lessThanOrEqualTo($lockedUntil);
     }
 
-    // Dipanggil controller sebelum menghapus atau me-refund. Pesannya ditampilkan ke pengguna.
+    // Dipanggil sebelum hapus / refund
     public static function ensureOpen(Carbon $date, string $label): void
     {
         if (self::isLocked($date)) {

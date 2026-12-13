@@ -11,7 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 // Menguji Kelola Satuan: hanya master, ganti nama ikut mengubah barang, satuan terpakai tidak bisa dihapus,
-// dan form barang hanya menerima satuan yang ada di tabel units.
+// dan form barang hanya menerima satuan yang ada di tabel units
 class UnitTest extends TestCase
 {
     use RefreshDatabase;

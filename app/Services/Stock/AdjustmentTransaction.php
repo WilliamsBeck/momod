@@ -12,14 +12,14 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use InvalidArgumentException;
 
-// Penyesuaian stok. Alasan ada di setiap baris, bukan di dokumen:
+// Penyesuaian stok. Alasan ada di tiap baris:
 // lines = [['item_id' => 1, 'adjustment_reason_id' => 2, 'quantity' => 3], ...]
-// Arah (menambah atau mengurangi) diambil dari alasan di baris itu.
+// Arah stok ikut alasannya
 class AdjustmentTransaction extends AbstractStockTransaction
 {
     private ?string $evidencePath;
-    private ?string $adjustmentDate;    // tanggal dari form (Y-m-d), kosong = waktu sekarang
-    private array $reasons = [];        // alasan yang sudah diambil dari database, [id => AdjustmentReason]
+    private ?string $adjustmentDate;    // Y-m-d, kosong = sekarang
+    private array $reasons = [];        // cache alasan [id => AdjustmentReason]
 
     public function __construct(User $user, array $lines, ?string $note, ?string $evidencePath = null, ?string $adjustmentDate = null)
     {
@@ -37,8 +37,8 @@ class AdjustmentTransaction extends AbstractStockTransaction
             throw new InvalidArgumentException('Catatan penyesuaian wajib diisi.');
         }
 
-        // Stok dihitung berjalan per barang, karena satu barang boleh muncul di beberapa baris
-        // dengan alasan berbeda (misalnya Rusak 2 dan Hilang 1).
+        // Stok dihitung berjalan per barang, karena barang yang sama
+        // bisa muncul di beberapa baris
         $remaining = [];
         foreach ($this->getLines() as $line) {
             $item = Item::findOrFail($line['item_id']);
@@ -53,7 +53,7 @@ class AdjustmentTransaction extends AbstractStockTransaction
 
     protected function createHeader(): Model
     {
-        // Tanggal dari form memakai jam saat disimpan, supaya urutannya tetap jelas
+        // tanggal dari form + jam simpan
         $date = $this->adjustmentDate
             ? Carbon::parse($this->adjustmentDate)->setTimeFrom(now())
             : now();
@@ -82,7 +82,7 @@ class AdjustmentTransaction extends AbstractStockTransaction
         ]);
     }
 
-    // Perubahan stok satu baris: plus kalau alasannya menambah, minus kalau mengurangi
+    // plus kalau alasannya menambah, minus kalau mengurangi
     private function delta(array $line): float
     {
         $reason = $this->reason($line['adjustment_reason_id']);
@@ -90,7 +90,7 @@ class AdjustmentTransaction extends AbstractStockTransaction
         return $reason->direction === 'in' ? $line['quantity'] : -$line['quantity'];
     }
 
-    // Ambil alasan sekali saja dari database, lalu simpan untuk baris berikutnya
+    // ambil dari database sekali, sisanya dari cache
     private function reason(int $id): AdjustmentReason
     {
         return $this->reasons[$id] ??= AdjustmentReason::findOrFail($id);

@@ -1,11 +1,11 @@
-{{-- Tombol di bagian bawah form, selalu di kanan dengan urutan Batal lalu Simpan. --}}
+{{-- Tombol bawah form: Batal, Simpan (kanan) --}}
 {{-- Contoh: <x-form-actions :cancel-url="route('categories.index')" /> atau submit-label="Simpan pembelian" --}}
-{{-- delete-form: id form hapus (x-delete-form) di luar form ini. Tombol Hapus tampil di kiri, khusus form ubah. --}}
+{{-- delete-form: id x-delete-form, tombol Hapus muncul di kiri (form edit saja) --}}
 @props(['cancelUrl', 'submitLabel' => 'Simpan', 'deleteForm' => null])
 
 <div {{ $attributes->merge(['class' => 'form-actions']) }}>
     @if ($deleteForm)
-        {{-- form="..." = tombol ini mengirim form hapus, bukan form ubah tempat tombol ini berada --}}
+        {{-- form="..." biar tombol ini submit form hapus, bukan form edit --}}
         <button type="submit" form="{{ $deleteForm }}" class="btn btn-outline-danger me-auto" data-loading-text="Menghapus...">
             <i class="bi bi-trash me-1"></i>Hapus
         </button>

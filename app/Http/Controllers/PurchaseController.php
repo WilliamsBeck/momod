@@ -14,10 +14,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 
-// Pembelian tidak punya edit. Hapus hanya untuk master, lewat StockReversal supaya stok dan HPP ikut dibatalkan.
+// Pembelian tidak bisa diedit. Hapus khusus master, stok dan HPP dibalik lewat StockReversal
 class PurchaseController extends Controller
 {
-    // Daftar pembelian, filter tanggal (dari/sampai) dan supplier
+    // Filter: tanggal dari/sampai dan supplier
     public function index(Request $request)
     {
         $purchases = Purchase::with('supplier', 'user')
@@ -35,23 +35,21 @@ class PurchaseController extends Controller
         return view('purchases.index', compact('purchases', 'suppliers'));
     }
 
-    // Form pembelian baru
     public function create()
     {
-        // Hanya supplier dan barang yang aktif yang bisa dipilih
+        // supplier & barang aktif saja
         $suppliers = Supplier::where('is_active', true)->orderBy('name')->get();
-        // with('suppliers'): daftar supplier tiap barang dipakai komponen untuk menyaring dropdown barang
+        // suppliers dipakai buat menyaring dropdown barang per supplier
         $items = Item::with('suppliers')->where('is_active', true)->orderBy('name')->get();
 
         return view('purchases.create', compact('suppliers', 'items'));
     }
 
-    // Simpan pembelian. Stok, harga beli, HPP, dan kartu stok diurus PurchaseTransaction.
+    // Stok, harga beli, HPP, dan kartu stok diurus PurchaseTransaction
     public function store(Request $request)
     {
-        // BR-19: tanggal pembelian harus setelah finalisasi stock opname terakhir.
-        // Jam pembelian memakai jam simpan, jadi pembelian bertanggal hari ini selalu boleh
-        // (pasti setelah opname). Tanggal lain harus setelah hari finalisasi opname. Sama seperti penyesuaian.
+        // BR-19: tanggal harus setelah opname terakhir difinalisasi
+        // Jamnya pakai jam simpan, jadi tanggal hari ini pasti lolos (sama dengan penyesuaian)
         $dateRule = 'required|date|before_or_equal:today';
         $lockedUntil = PeriodLock::lockedUntil();
         if ($lockedUntil) {
@@ -65,8 +63,7 @@ class PurchaseController extends Controller
             'purchase_date'     => $dateRule,
             'note'              => 'nullable|string',
             'lines'             => 'required|array|min:1',
-            // Pasangan barang dan supplier yang dipilih harus tercatat di tabel item_supplier
-            // (exists:tabel,kolom,kolom_syarat,nilai_syarat)
+            // barang harus terdaftar di supplier tsb (item_supplier)
             'lines.*.item_id'   => "required|distinct|exists:item_supplier,item_id,supplier_id,{$request->supplier_id}",
             'lines.*.quantity'  => 'required|numeric|decimal:0,2|gt:0',
             'lines.*.price'     => 'required|numeric|min:0',
@@ -78,7 +75,6 @@ class PurchaseController extends Controller
                 . $lockedUntil?->format('d/m/Y') . '. Pilih tanggal setelahnya, atau buat penyesuaian stok untuk koreksi.',
         ]);
 
-        // Barang nonaktif tidak boleh dibeli lagi
         $inactive = Item::whereIn('id', collect($data['lines'])->pluck('item_id'))->where('is_active', false)->first();
         if ($inactive) {
             return back()->withInput()->with('error', "Barang {$inactive->name} sudah dinonaktifkan.");
@@ -94,7 +90,6 @@ class PurchaseController extends Controller
             ->with('success', "Pembelian {$purchase->code} berhasil disimpan.");
     }
 
-    // Detail pembelian dan baris barangnya
     public function show(Purchase $purchase)
     {
         $purchase->load('supplier', 'user', 'items.item');
@@ -102,13 +97,13 @@ class PurchaseController extends Controller
         return view('purchases.show', compact('purchase'));
     }
 
-    // Hapus pembelian (khusus master). Stok setiap barang dikurangi lagi dan HPP dihitung mundur.
-    // Kalau stoknya sudah terpakai (misalnya sudah terjual), pembelian tidak bisa dihapus.
+    // Hapus pembelian (master): stok dikurangi lagi, HPP dihitung mundur
+    // Kalau barangnya sudah terlanjur terjual, tidak bisa dihapus
     public function destroy(Request $request, Purchase $purchase)
     {
         $purchase->load('items');
 
-        // Setiap baris pembelian dibalik: jumlah jadi minus, harga beli dipakai untuk HPP mundur
+        // jumlah jadi minus, harga beli dipakai buat HPP mundur
         $changes = $purchase->items->map(fn ($line) => [
             'item_id' => $line->item_id,
             'delta'   => -$line->quantity,
@@ -116,14 +111,14 @@ class PurchaseController extends Controller
         ])->all();
 
         try {
-            // BR-19: pembelian yang tanggalnya sudah dikunci stock opname tidak bisa dihapus
+            // BR-19: sudah terkunci opname
             PeriodLock::ensureOpen($purchase->purchase_date, 'Pembelian');
 
-            // Pembatalan stok dan penghapusan dokumen berhasil semua atau batal semua
+            // Balik stok + hapus dokumen dalam satu transaksi
             DB::transaction(function () use ($request, $purchase, $changes) {
                 StockReversal::run($request->user(), $purchase->code, $changes);
 
-                $purchase->items()->delete();   // baris dulu, karena foreign key menahan header
+                $purchase->items()->delete();   // baris dulu, kalau tidak ketahan foreign key
                 $purchase->delete();
             });
         } catch (InsufficientStockException $e) {

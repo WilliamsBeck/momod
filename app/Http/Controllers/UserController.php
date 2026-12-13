@@ -23,7 +23,7 @@ class UserController extends Controller
                         ->orWhere('username', 'like', "%{$q}%");
                 });
             })
-            // Filter status: ?status=active atau ?status=inactive, kosong = semua
+            // ?status=active / inactive, kosong = semua
             ->when($request->status === 'active', fn ($query) => $query->where('is_active', true))
             ->when($request->status === 'inactive', fn ($query) => $query->where('is_active', false))
             ->orderBy('name')
@@ -57,7 +57,7 @@ class UserController extends Controller
     {
         $data = $this->validated($request, $user);
 
-        // Master tidak boleh menurunkan peran atau menonaktifkan akunnya sendiri
+        // Master tidak bisa menurunkan peran / menonaktifkan akunnya sendiri
         if ($user->id === $request->user()->id) {
             if ($data['role'] !== 'master') {
                 return back()->withInput()
@@ -82,7 +82,7 @@ class UserController extends Controller
             return back()->with('error', 'Anda tidak bisa menghapus akun Anda sendiri.');
         }
 
-        // Pengguna yang sudah mencatat transaksi tidak boleh dihapus, sarankan menonaktifkan
+        // Sudah pernah mencatat transaksi = tidak bisa dihapus, nonaktifkan saja
         if ($this->hasTransactions($user)) {
             return back()->with('error', 'Pengguna tidak bisa dihapus karena sudah punya transaksi. Nonaktifkan saja supaya tidak bisa login.');
         }
@@ -102,7 +102,7 @@ class UserController extends Controller
             || StockMovement::where('user_id', $user->id)->exists();
     }
 
-    // Kolom diisi satu per satu, jadi tidak bergantung pada $fillable di model User
+    // diisi satu-satu, tidak bergantung $fillable
     private function saveUser(User $user, array $data): void
     {
         $user->name      = $data['name'];
@@ -111,7 +111,7 @@ class UserController extends Controller
         $user->role      = $data['role'];
         $user->is_active = $data['is_active'];
 
-        // Password hanya diubah kalau diisi
+        // password kosong = tidak diganti
         if (! empty($data['password'])) {
             $user->password = Hash::make($data['password']);
         }
@@ -119,12 +119,12 @@ class UserController extends Controller
         $user->save();
     }
 
-    // Aturan validasi dipakai bersama oleh store() dan update()
+    // Validasi dipakai store() dan update()
     private function validated(Request $request, ?User $user = null): array
     {
         $data = $request->validate([
             'name'     => 'required|string|max:255',
-            // Username dipakai untuk login: huruf saja (besar atau kecil), tanpa angka, spasi, atau simbol
+            // username buat login: huruf saja, tanpa angka/spasi/simbol
             'username' => ['required', 'string', 'min:3', 'max:30', 'regex:/^[a-zA-Z]+$/', Rule::unique('users', 'username')->ignore($user?->id)],
             'email'    => ['nullable', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user?->id)],
             'role'     => 'required|in:master,admin',
@@ -145,7 +145,7 @@ class UserController extends Controller
             'password' => 'password',
         ]);
 
-        // Checkbox yang tidak dicentang tidak terkirim, jadi dibaca sebagai false
+        // checkbox kosong tidak ikut terkirim, anggap false
         $data['is_active'] = $request->boolean('is_active');
 
         return $data;

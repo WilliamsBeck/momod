@@ -10,8 +10,8 @@ use App\Services\Stock\StockTransactionFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-// Pengaturan > Identitas Toko: master mengubah nama, alamat, telepon, dan penutup struk dari aplikasi.
-// Sebelum pernah disimpan, nilai awal dari config/store.php yang dipakai.
+// Pengaturan > Identitas Toko: master mengubah nama, alamat, telepon, dan penutup struk dari aplikasi
+// Sebelum pernah disimpan, nilai awal dari config/store.php yang dipakai
 class StoreSettingTest extends TestCase
 {
     use RefreshDatabase;

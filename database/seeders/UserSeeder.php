@@ -7,9 +7,9 @@ use Illuminate\Database\Seeder;
 
 class UserSeeder extends Seeder
 {
-    // Akun untuk login saat pengembangan: username master / admin, password "password".
+    // Akun untuk login saat pengembangan: username master / admin, password "password"
     // Password otomatis di-hash oleh cast 'hashed' di model User. Email opsional.
-    // master = pemilik toko (akses penuh), admin = karyawan.
+    // master = pemilik toko (akses penuh), admin = karyawan
     public function run(): void
     {
         User::create([

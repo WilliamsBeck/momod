@@ -11,7 +11,7 @@ use App\Services\Stock\StockReversal;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-// Menguji StockReversal: stok berubah sebesar delta, kartu stok tercatat sebagai void, HPP mundur, dan stok tidak boleh minus.
+// Menguji StockReversal: stok berubah sebesar delta, kartu stok tercatat sebagai void, HPP mundur, dan stok tidak boleh minus
 class StockReversalTest extends TestCase
 {
     use RefreshDatabase;

@@ -13,14 +13,14 @@ use InvalidArgumentException;
 
 class PosController extends Controller
 {
-    // Halaman POS: hanya menampilkan barang yang stoknya masih ada.
+    // POS cuma menampilkan barang yang masih ada stoknya
     public function index(Request $request)
     {
         $q = $request->query('q');
         $q = is_string($q) ? trim($q) : '';
 
-        // Semua barang berstok dipakai untuk memulihkan keranjang setelah validasi gagal.
-        // Daftar yang ditampilkan tetap disaring sesuai kata kunci pencarian.
+        // Semua barang berstok, dipakai buat isi ulang keranjang kalau validasi gagal
+        // Yang tampil tetap ikut pencarian
         $allItems = Item::query()
             ->with('category')
             ->where('is_active', true)
@@ -28,8 +28,8 @@ class PosController extends Controller
             ->orderBy('name')
             ->get();
 
-        // Tombol pil filter kategori: hanya kategori yang punya barang berstok, urut nama.
-        // Penyaringan per kategori dilakukan JavaScript di halaman, tanpa reload.
+        // Pil kategori: hanya kategori yang punya barang berstok
+        // Filternya di JS, tanpa reload
         $categories = $allItems->pluck('category')->unique('id')->sortBy('name')->values();
 
         $items = $q === ''
@@ -41,7 +41,7 @@ class PosController extends Controller
         return view('pos.index', compact('items', 'allItems', 'categories', 'q'));
     }
 
-    // Simpan penjualan. Harga selalu diambil ulang dari database, bukan dari request browser.
+    // Simpan penjualan. Harga diambil ulang dari database, bukan dari browser
     public function store(Request $request)
     {
         $requestedMethod = $request->input('payment_method');
@@ -54,7 +54,7 @@ class PosController extends Controller
             'discount' => ['required', 'numeric', 'min:0'],
             'payment_method' => ['required', Rule::in(['cash', 'qris', 'card'])],
             'paid' => [Rule::requiredIf($requestedMethod === 'cash'), 'nullable', 'numeric', 'min:0'],
-            // Nomor referensi QRIS/kartu tidak wajib (input-nya tidak ditampilkan di POS)
+            // referensi QRIS/kartu opsional
             'reference' => ['nullable', 'string', 'max:50'],
         ], [
             'lines.required' => 'Tambahkan minimal satu barang ke keranjang.',
@@ -80,7 +80,7 @@ class PosController extends Controller
             'reference.max' => 'Nomor referensi maksimal 50 karakter.',
         ]);
 
-        // Ambil ulang barang dari database. Harga dari form/JavaScript tidak dipercaya.
+        // harga dari form tidak dipakai, ambil dari database
         $catalog = Item::whereIn('id', collect($data['lines'])->pluck('item_id'))
             ->get()
             ->keyBy('id');

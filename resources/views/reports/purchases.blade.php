@@ -58,7 +58,7 @@
         </div>
     </div>
 
-    {{-- Rekap per supplier, urut dari total belanja terbesar --}}
+    {{-- rekap per supplier --}}
     <div class="card mb-3">
         <div class="card-header">Rekap per supplier</div>
 

@@ -20,7 +20,7 @@ class SaleTransactionTest extends TestCase
 
     private function createUser(): User
     {
-        // role dan is_active tidak diisi: migration memberi default admin (karyawan) dan true.
+        // role dan is_active tidak diisi: migration memberi default admin (karyawan) dan true
         return User::create([
             'name' => 'Kasir Test',
             'username' => 'kasir_' . uniqid(),
@@ -252,7 +252,7 @@ class SaleTransactionTest extends TestCase
         $this->assertSame(10.0, (float) $item->fresh()->stock);
     }
 
-    // Nomor referensi tidak wajib: kartu tanpa referensi tetap tersimpan, kembalian 0.
+    // Nomor referensi tidak wajib: kartu tanpa referensi tetap tersimpan, kembalian 0
     public function test_non_cash_tanpa_reference_tetap_berhasil(): void
     {
         $user = $this->createUser();

@@ -1,7 +1,7 @@
-{{-- Modal konfirmasi pengganti confirm() bawaan browser. Dipasang sekali di layouts/app. --}}
-{{-- Form yang perlu konfirmasi cukup diberi atribut data-confirm: --}}
+{{-- Pengganti confirm() bawaan browser, dipasang sekali di layouts/app --}}
+{{-- Cara pakai, kasih atribut data-confirm di form: --}}
 {{--   <form method="POST" ... data-confirm="Hapus data ini?" data-confirm-title="Hapus barang" data-confirm-button="Hapus"> --}}
-{{-- data-confirm-variant: danger (bawaan) atau primary. Script-nya ada di layouts/app (bagian "Konfirmasi"). --}}
+{{-- data-confirm-variant: danger (default) / primary --}}
 <div class="modal fade" id="confirm-modal" tabindex="-1" aria-labelledby="confirm-modal-title" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-sm">
         <div class="modal-content">

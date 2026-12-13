@@ -29,7 +29,7 @@ class AdjustmentController extends Controller
         ]);
 
         $adjustments = StockAdjustment::query()
-            ->with(['items.adjustmentReason', 'user'])   // alasan per baris, untuk ringkasan "Rusak (2), Hilang (1)"
+            ->with(['items.adjustmentReason', 'user'])   // buat ringkasan "Rusak (2), Hilang (1)"
             ->withCount('items')
             ->when($request->input('date_from'), function ($query, $date) {
                 $query->whereDate('adjustment_date', '>=', $date);
@@ -38,7 +38,7 @@ class AdjustmentController extends Controller
                 $query->whereDate('adjustment_date', '<=', $date);
             })
             ->when($request->input('reason'), function ($query, $reasonId) {
-                // Dokumen yang punya minimal satu baris dengan alasan ini
+                // minimal satu baris pakai alasan ini
                 $query->whereHas('items', fn ($q) => $q->where('adjustment_reason_id', $reasonId));
             })
             ->latest('adjustment_date')
@@ -56,16 +56,15 @@ class AdjustmentController extends Controller
     {
         return view('adjustments.create', [
             'reasons' => AdjustmentReason::orderBy('name')->get(),
-            // Hanya barang aktif yang bisa disesuaikan
+            // barang aktif saja
             'items'   => Item::where('is_active', true)->orderBy('name')->get(['id', 'code', 'name', 'unit', 'stock']),
         ]);
     }
 
     public function store(Request $request)
     {
-        // BR-19: tanggal penyesuaian harus setelah finalisasi stock opname terakhir.
-        // Jam penyesuaian memakai jam simpan, jadi penyesuaian bertanggal hari ini selalu boleh
-        // (pasti setelah opname). Tanggal lain harus setelah hari finalisasi opname.
+        // BR-19: tanggal harus setelah opname terakhir difinalisasi
+        // Jamnya pakai jam simpan, jadi tanggal hari ini pasti lolos
         $dateRule = 'required|date|before_or_equal:today';
         $lockedUntil = PeriodLock::lockedUntil();
         if ($lockedUntil) {
@@ -73,8 +72,8 @@ class AdjustmentController extends Controller
             $dateRule .= '|after_or_equal:' . $firstOpenDate->toDateString();
         }
 
-        // Setiap baris punya barang, alasan, dan jumlah sendiri.
-        // Satu barang boleh muncul di beberapa baris dengan alasan berbeda (misalnya Rusak 2 dan Hilang 1).
+        // Tiap baris: barang, alasan, jumlah
+        // Barang yang sama boleh muncul lagi dengan alasan lain (misal Rusak 2, Hilang 1)
         $data = $request->validate([
             'adjustment_date'              => $dateRule,
             'note'                         => 'required|string',
@@ -111,7 +110,7 @@ class AdjustmentController extends Controller
             return back()->withInput()->with('error', "Barang {$inactive->name} sudah dinonaktifkan.");
         }
 
-        // Foto bukti disimpan dulu, yang dikirim ke kelas transaksi hanya lokasi filenya
+        // Simpan foto dulu, ke kelas transaksi cukup path-nya
         $evidencePath = null;
         if ($request->hasFile('evidence_image')) {
             $evidencePath = $request->file('evidence_image')->store('evidence', 'public');
@@ -121,7 +120,7 @@ class AdjustmentController extends Controller
         try {
             $adjustment = StockTransactionFactory::make('adjustment', $request->user(), $data)->process();
         } catch (InsufficientStockException | InvalidArgumentException $e) {
-            // Transaksi gagal, jadi foto yang sudah terunggah dihapus lagi
+            // transaksi gagal, foto yang terlanjur diupload dihapus
             if ($evidencePath) {
                 Storage::disk('public')->delete($evidencePath);
             }
@@ -140,27 +139,27 @@ class AdjustmentController extends Controller
         return view('adjustments.show', compact('adjustment'));
     }
 
-    // Hapus penyesuaian (khusus master). Pengaruhnya ke stok dibatalkan dulu lewat StockReversal.
+    // Hapus penyesuaian (khusus master), stoknya dikembalikan lewat StockReversal
     public function destroy(Request $request, StockAdjustment $adjustment)
     {
         $adjustment->load('items.adjustmentReason');
 
-        // Setiap baris dibalik: alasan yang menambah jadi minus, yang mengurangi jadi plus.
-        // Urutannya dari baris terakhir, seperti membatalkan langkah satu per satu dari belakang.
+        // Tiap baris dibalik: yang tadinya menambah jadi minus, dan sebaliknya
+        // Mulai dari baris terakhir, kayak undo
         $changes = $adjustment->items->reverse()->map(fn ($line) => [
             'item_id' => $line->item_id,
             'delta'   => $line->adjustmentReason->direction === 'in' ? -$line->quantity : $line->quantity,
         ])->values()->all();
 
         try {
-            // BR-19: penyesuaian yang tanggalnya sudah dikunci stock opname tidak bisa dihapus
+            // BR-19: sudah terkunci opname, tidak bisa dihapus
             PeriodLock::ensureOpen($adjustment->adjustment_date, 'Penyesuaian');
 
-            // Pembatalan stok dan penghapusan dokumen berhasil semua atau batal semua
+            // Balik stok + hapus dokumen dalam satu transaksi
             DB::transaction(function () use ($request, $adjustment, $changes) {
                 StockReversal::run($request->user(), $adjustment->code, $changes);
 
-                $adjustment->items()->delete();   // baris dulu, karena foreign key menahan header
+                $adjustment->items()->delete();   // baris dulu, kalau tidak ketahan foreign key
                 $adjustment->delete();
             });
         } catch (InsufficientStockException $e) {
@@ -169,7 +168,7 @@ class AdjustmentController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
-        // Foto bukti dihapus setelah data di database benar-benar terhapus
+        // Foto dihapus setelah datanya beneran terhapus
         if ($adjustment->evidence_image) {
             Storage::disk('public')->delete($adjustment->evidence_image);
         }

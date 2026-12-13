@@ -1,5 +1,5 @@
 {{-- Contoh: <x-input name="name" label="Nama Barang" :value="$item->name ?? ''" required help="Teks bantuan kecil" /> --}}
-{{-- Kalau ada atribut required, label otomatis diberi tanda * merah. --}}
+{{-- required = label dikasih * merah --}}
 @props(['name', 'label', 'type' => 'text', 'value' => null, 'help' => null])
 
 <div class="mb-3">

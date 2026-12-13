@@ -13,8 +13,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
-// Rumus stok minimum otomatis: ceil( rata-rata terjual per hari x (lama tunggu + hari pengaman) ).
-// Hari ini dibekukan di 12/12/2026 supaya umur penjualan selalu sama.
+// Rumus stok minimum otomatis: ceil( rata-rata terjual per hari x (lama tunggu + hari pengaman) )
+// Hari ini dibekukan di 12/12/2026 supaya umur penjualan selalu sama
 class ReorderPointCalculatorTest extends TestCase
 {
     use RefreshDatabase;

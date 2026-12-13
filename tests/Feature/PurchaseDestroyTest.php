@@ -12,7 +12,7 @@ use App\Services\Stock\StockTransactionFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-// Menguji hapus pembelian: khusus master, stok dan HPP kembali, dan ditolak kalau stok sudah terpakai.
+// Menguji hapus pembelian: khusus master, stok dan HPP kembali, dan ditolak kalau stok sudah terpakai
 class PurchaseDestroyTest extends TestCase
 {
     use RefreshDatabase;

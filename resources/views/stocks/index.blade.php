@@ -3,11 +3,11 @@
 @section('title', 'Stok Barang')
 
 @section('content')
-    {{-- HPP, nilai stok, dan total nilai stok hanya untuk master. Admin cukup melihat jumlah stok dan status. --}}
+    {{-- HPP & nilai stok khusus master --}}
     <x-page-header title="Stok Barang"
                    :subtitle="'Stok minimum otomatis: penjualan ' . $store->sales_period_days . ' hari terakhir, lama tunggu ' . $store->lead_time_days . ' hari, stok pengaman ' . $store->safety_days . ' hari'">
         @if (auth()->user()->isMaster())
-            {{-- Periode penjualan, lama tunggu, stok pengaman, dan opsi ubah semua ke Otomatis (modal di bawah tabel) --}}
+            {{-- tombol pengaturan otomatis (modalnya di bawah) --}}
             <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#reorder-settings-modal">
                 <i class="bi bi-gear me-1"></i>Pengaturan otomatis
             </button>
@@ -105,7 +105,7 @@
                             <td class="text-end">{{ Format::qty($item->display_stock, $item->unit) }}</td>
                             <td class="text-end">
                                 <div class="d-inline-flex align-items-center gap-2 text-nowrap">
-                                    {{-- Arahkan kursor ke angka untuk melihat rumus atau saran otomatisnya --}}
+                                    {{-- hover untuk lihat rumus / saran --}}
                                     <span title="{{ $item->min_stock_formula === null
                                         ? \App\Services\ReorderPointCalculator::NOT_ENOUGH_DATA
                                         : ($item->min_stock_mode === 'auto' ? $item->min_stock_formula : 'Saran otomatis: ' . $item->min_stock_formula) }}">{{ Format::qty($item->min_stock, $item->unit) }}</span>
@@ -113,7 +113,7 @@
                                         <x-status-badge status="auto" />
                                     @endif
                                     @if (auth()->user()->isMaster())
-                                        {{-- Membuka satu modal bersama di bawah tabel, isinya diambil dari data-* tombol ini --}}
+                                        {{-- buka modal bersama, isinya dari data-* --}}
                                         <button type="button" class="btn btn-sm btn-link p-0 text-secondary" title="Ubah stok minimum"
                                                 data-bs-toggle="modal" data-bs-target="#min-stock-modal"
                                                 data-action="{{ route('stocks.min-stock', $item) }}"
@@ -160,7 +160,7 @@
     </div>
 
     @if (auth()->user()->isMaster())
-        {{-- Pengaturan stok minimum otomatis: lama tunggu dan stok pengaman --}}
+        {{-- modal pengaturan otomatis --}}
         <div class="modal fade" id="reorder-settings-modal" tabindex="-1" aria-labelledby="reorder-settings-title" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered">
                 <form method="POST" action="{{ route('stocks.reorder-settings') }}" class="modal-content">
@@ -177,7 +177,7 @@
                             Contoh: laku 8 sak per hari, lama tunggu 3 hari, pengaman 2 hari, maka stok minimum 8 × 5 = 40 sak.
                         </p>
 
-                        {{-- Periode penjualan yang dipakai untuk menghitung rata-rata per hari --}}
+                        {{-- periode rata-rata penjualan --}}
                         <label class="form-label d-block">Referensi penjualan</label>
                         <div class="btn-group w-100" role="group" aria-label="Referensi penjualan">
                             @foreach (\App\Services\ReorderPointCalculator::PERIODS as $period)
@@ -196,7 +196,7 @@
                                  :value="$store->safety_days" required min="0" max="60" step="1" />
                         <div class="form-text mt-n2 mb-3">Cadangan kalau penjualan sedang ramai atau barang telat datang.</div>
 
-                        {{-- Opsi: semua barang Manual yang datanya cukup diubah ke Otomatis saat disimpan --}}
+                        {{-- opsi ubah semua ke Otomatis --}}
                         <div class="form-check border rounded p-3 ps-5 mb-3">
                             <input type="hidden" name="apply_to_all" value="0">
                             <input class="form-check-input" type="checkbox" name="apply_to_all" value="1" id="apply-to-all">
@@ -214,7 +214,7 @@
             </div>
         </div>
 
-        {{-- Satu modal untuk semua barang. Saat dibuka, script di bawah mengisi nama, angka, dan alamat form dari tombol yang diklik. --}}
+        {{-- Satu modal untuk semua barang, diisi JS dari tombol yang diklik --}}
         <div class="modal fade" id="min-stock-modal" tabindex="-1" aria-labelledby="min-stock-modal-title" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered">
                 <form method="POST" class="modal-content" id="min-stock-form">
@@ -254,12 +254,12 @@
 
         @push('scripts')
             <script>
-                // Isi modal dari data-* tombol pensil yang diklik
+                // isi modal dari data-* tombol
                 const modal = document.getElementById('min-stock-modal');
                 const form = document.getElementById('min-stock-form');
                 const input = document.getElementById('min-stock-input');
 
-                // Mode Manual: tampilkan isian angka. Mode Otomatis: sembunyikan, angka tidak dikirim.
+                // Manual: tampilkan input angka, Otomatis: sembunyikan
                 function showMode(mode) {
                     const isManual = mode === 'manual';
                     document.getElementById('min-stock-manual').hidden = ! isManual;

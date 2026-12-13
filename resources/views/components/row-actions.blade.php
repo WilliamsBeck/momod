@@ -1,6 +1,6 @@
-{{-- Tombol aksi di kolom paling kanan tabel, urutannya selalu: (tombol tambahan), Lihat, Ubah, Hapus. --}}
+{{-- Tombol aksi kolom kanan: (tambahan), Lihat, Ubah, Hapus --}}
 {{-- Contoh: <x-row-actions :show="route('items.show', $item)" :edit="route('items.edit', $item)" :delete="route('items.destroy', $item)" /> --}}
-{{-- Tombol tambahan (misalnya Cetak struk) ditulis di slot, memakai class "btn btn-sm btn-outline-secondary btn-icon-sm". --}}
+{{-- tombol tambahan (misal Cetak struk) lewat slot --}}
 @props(['show' => null, 'edit' => null, 'delete' => null, 'deleteMessage' => 'Hapus data ini?'])
 
 <div class="row-actions">

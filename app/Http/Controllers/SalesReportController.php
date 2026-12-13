@@ -10,7 +10,7 @@ use Illuminate\Support\Collection;
 
 class SalesReportController extends Controller
 {
-    // Label metode bayar untuk ditampilkan ke pengguna
+    // Label metode bayar
     private const METHODS = [
         'cash' => 'Tunai',
         'qris' => 'QRIS',
@@ -29,7 +29,7 @@ class SalesReportController extends Controller
             'payment_method' => 'metode bayar',
         ]);
 
-        // Kalau tanggal tidak diisi, laporan memakai bulan ini
+        // Default: bulan ini
         $dateFrom = $request->input('date_from') ?: now()->startOfMonth()->toDateString();
         $dateTo   = $request->input('date_to') ?: now()->endOfMonth()->toDateString();
         $method   = $request->input('payment_method');
@@ -60,7 +60,7 @@ class SalesReportController extends Controller
         ]);
     }
 
-    // Jumlah transaksi, total omzet, dan rekap per metode bayar
+    // Jumlah transaksi, omzet, dan rekap per metode bayar
     private function summary(Collection $sales): array
     {
         $perMethod = [];
@@ -98,7 +98,7 @@ class SalesReportController extends Controller
             ];
         })->all();
 
-        // Ringkasan ditambahkan sebagai baris di akhir tabel
+        // Ringkasan ditaruh di baris paling bawah
         $rows[] = ['Ringkasan', '', '', '', '', '', ''];
         $rows[] = ['Jumlah transaksi', '', '', '', '', (string) $summary['count'], ''];
         $rows[] = ['Total omzet', '', '', '', '', $this->rupiah($summary['total']), ''];

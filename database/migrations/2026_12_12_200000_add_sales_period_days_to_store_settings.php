@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-// Stok minimum otomatis: rata-rata penjualan diambil dari 7, 15, atau 30 hari terakhir (dipilih master).
+// Stok minimum otomatis: rata-rata penjualan diambil dari 7, 15, atau 30 hari terakhir (dipilih master)
 return new class extends Migration
 {
     public function up(): void

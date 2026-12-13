@@ -9,14 +9,14 @@ use App\Models\StockOpname;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 
-// Finalisasi stock opname. Tidak membuat dokumen baru: draft opname sudah ada
-// (dibuat controller saat sesi dimulai), kelas ini memfinalkannya.
-// Stok setiap barang disamakan dengan jumlah fisik hasil hitung.
+// Finalisasi stock opname. Dokumennya sudah ada (draft dari controller),
+// kelas ini cuma memfinalkan
+// Stok disamakan dengan jumlah fisik
 class OpnameTransaction extends AbstractStockTransaction
 {
     private StockOpname $draft;
 
-    // $master = pemilik toko yang memfinalisasi (route finalisasi dijaga role:master)
+    // $master = yang finalisasi
     public function __construct(User $master, StockOpname $draft)
     {
         $lines = $draft->items->map(fn ($row) => [
@@ -42,7 +42,7 @@ class OpnameTransaction extends AbstractStockTransaction
                 throw new InvalidOpnameException('Masih ada barang yang jumlah fisiknya belum diisi.');
             }
         }
-        // BR-16: tolak jika ada perubahan stok lain setelah draft dibuat
+        // BR-16: tolak kalau stok sempat berubah setelah draft dibuat
         $adaPerubahan = StockMovement::whereIn('item_id', array_column($this->getLines(), 'item_id'))
             ->where('created_at', '>', $this->draft->created_at)
             ->exists();
@@ -53,7 +53,7 @@ class OpnameTransaction extends AbstractStockTransaction
 
     protected function createHeader(): Model
     {
-        return $this->draft;   // dokumennya sudah ada
+        return $this->draft;
     }
 
     protected function apply(Item $item, array $line): void

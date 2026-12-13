@@ -10,13 +10,13 @@ use App\Support\CodeGenerator;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
-// Pembelian dari supplier: menambah stok, memperbarui harga beli terakhir dan HPP.
-// Alur simpannya (process()) diwarisi dari AbstractStockTransaction.
+// Pembelian: stok nambah, harga beli terakhir dan HPP diperbarui
+// process() dari AbstractStockTransaction
 class PurchaseTransaction extends AbstractStockTransaction
 {
     private int $supplierId;
-    private ?string $supplierInvoice;   // nomor nota dari supplier, boleh kosong
-    private ?string $purchaseDate;      // tanggal dari form, kosong = waktu sekarang
+    private ?string $supplierInvoice;   // nomor nota supplier (opsional)
+    private ?string $purchaseDate;      // kosong = sekarang
 
     public function __construct(User $user, array $lines, int $supplierId, ?string $note = null,
                                 ?string $supplierInvoice = null, ?string $purchaseDate = null)
@@ -31,8 +31,8 @@ class PurchaseTransaction extends AbstractStockTransaction
 
     protected function createHeader(): Model
     {
-        // Tanggal dari form memakai jam saat disimpan (sama seperti penyesuaian stok),
-        // supaya pembelian hari ini tetap tercatat setelah stock opname yang difinalisasi hari ini
+        // Tanggal dari form + jam simpan, biar pembelian hari ini tetap
+        // tercatat setelah opname yang difinalisasi hari ini
         $date = $this->purchaseDate
             ? Carbon::parse($this->purchaseDate)->setTimeFrom(now())
             : now();
@@ -50,7 +50,7 @@ class PurchaseTransaction extends AbstractStockTransaction
 
     protected function apply(Item $item, array $line): void
     {
-        // Urutan penting: HPP dihitung dengan stok SEBELUM ditambah
+        // HPP dihitung pakai stok SEBELUM ditambah, jangan dibalik urutannya
         $item->avg_cost  = HppCalculator::newAverage($item->stock, $item->avg_cost, $line['quantity'], $line['price']);
         $item->buy_price = $line['price'];
         $item->stock    += $line['quantity'];

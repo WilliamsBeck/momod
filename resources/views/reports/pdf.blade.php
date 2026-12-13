@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <title>{{ $title }}</title>
-    {{-- Template umum PDF laporan (dipakai PdfExporter). CSS sederhana karena dompdf tidak memuat Bootstrap. --}}
+    {{-- Template PDF laporan. CSS manual karena dompdf tidak bisa Bootstrap --}}
     <style>
         @page { margin: 28mm 15mm 18mm 15mm; }
 
@@ -34,7 +34,7 @@
 </head>
 <body>
     <header>
-        {{-- Kop: identitas toko dari Pengaturan > Identitas Toko. Alamat dan telepon yang kosong dilewati. --}}
+        {{-- kop toko, alamat/telepon kosong dilewati --}}
         @php
             $store = \App\Models\StoreSetting::current();
             $contact = array_filter([$store->address, $store->phone ? 'Telp. ' . $store->phone : null]);
@@ -45,7 +45,7 @@
         @endif
     </header>
 
-    {{-- "Halaman x dari y" di kanan bawah ditulis oleh PdfExporter setelah PDF dirender --}}
+    {{-- nomor halaman ditulis PdfExporter --}}
     <footer>Dicetak {{ $printedAt->format('d/m/Y H:i') }}</footer>
 
     <h1>{{ $title }}</h1>
@@ -57,11 +57,11 @@
     </table>
 
     @php
-        // Kolom yang isinya angka atau rupiah dirata kanan supaya mudah dibandingkan
+        // kolom angka rata kanan
         $isNumber = fn ($value) => is_numeric(str_replace(['.', ',', '-', '+', ' '], '', (string) $value))
             || str_starts_with((string) $value, 'Rp');
 
-        // Judul kolom ikut rata kanan kalau kolom itu berisi angka (cukup satu sel angka di kolom itu)
+        // judul kolom ikut rata kanan kalau kolomnya angka
         $numberColumns = [];
         foreach ($rows as $row) {
             foreach (array_values($row) as $index => $cell) {
@@ -95,7 +95,7 @@
         </tbody>
     </table>
 
-    {{-- Ringkasan opsional, misalnya total penjualan atau total kerugian --}}
+    {{-- ringkasan (opsional) --}}
     @if (! empty($summary))
         <table class="summary">
             @foreach ($summary as $label => $value)

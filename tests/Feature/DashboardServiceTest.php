@@ -14,7 +14,7 @@ use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 // Perhitungan DashboardService diuji terpisah dari halaman, supaya rumusnya
-// bisa dipastikan benar tanpa bergantung pada tampilan.
+// bisa dipastikan benar tanpa bergantung pada tampilan
 class DashboardServiceTest extends TestCase
 {
     use RefreshDatabase;
@@ -27,7 +27,7 @@ class DashboardServiceTest extends TestCase
 
         $this->service = new DashboardService();
 
-        // Waktu dikunci supaya "hari ini" dan "bulan ini" tidak berubah saat tes berjalan.
+        // Waktu dikunci supaya "hari ini" dan "bulan ini" tidak berubah saat tes berjalan
         $this->travelTo(Carbon::parse('2026-05-15 10:00:00'));
     }
 
@@ -62,7 +62,7 @@ class DashboardServiceTest extends TestCase
         ], $attributes));
     }
 
-    // Membuat satu nota penjualan lengkap dengan baris barangnya.
+    // Membuat satu nota penjualan lengkap dengan baris barangnya
     private function createSale(User $user, array $lines, float $discount = 0, ?Carbon $date = null): Sale
     {
         $subtotal = array_sum(array_map(fn ($line) => $line['quantity'] * $line['price'], $lines));
@@ -153,7 +153,7 @@ class DashboardServiceTest extends TestCase
     public function test_stock_value_adalah_stok_dikali_hpp_rata_rata(): void
     {
         $this->createItem(['stock' => 2, 'avg_cost' => 50000]);   // 100.000
-        $this->createItem(['stock' => 1, 'avg_cost' => 30000]);   //  30.000
+        $this->createItem(['stock' => 1, 'avg_cost' => 30000]);   // 30.000
 
         $this->assertSame(130000.0, $this->service->stockValue());
     }
@@ -183,7 +183,7 @@ class DashboardServiceTest extends TestCase
             ['item_id' => $item->id, 'quantity' => 1, 'price' => 30000, 'cost_price' => 20000],
         ], 5000);
 
-        // Bulan lalu tidak ikut dihitung.
+        // Bulan lalu tidak ikut dihitung
         $this->createSale($user, [
             ['item_id' => $item->id, 'quantity' => 5, 'price' => 70000, 'cost_price' => 10000],
         ], 0, Carbon::now()->subMonth());
@@ -219,7 +219,7 @@ class DashboardServiceTest extends TestCase
     {
         $user = $this->createUser();
 
-        // Enam barang dengan jumlah terjual 6, 5, 4, 3, 2, dan 1.
+        // Enam barang dengan jumlah terjual 6, 5, 4, 3, 2, dan 1
         $items = [];
         foreach ([6, 5, 4, 3, 2, 1] as $index => $quantity) {
             $items[$index] = $this->createItem(['name' => 'Terlaris ' . $index]);

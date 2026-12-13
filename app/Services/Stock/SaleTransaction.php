@@ -11,8 +11,8 @@ use App\Support\CodeGenerator;
 use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
 
-// Penjualan dari halaman POS: mengurangi stok, menghitung diskon, grand total, dan kembalian.
-// Alur simpannya (process()) diwarisi dari AbstractStockTransaction.
+// Penjualan POS: stok berkurang, hitung diskon, grand total, kembalian
+// process() dari AbstractStockTransaction
 class SaleTransaction extends AbstractStockTransaction
 {
     private float $discount;

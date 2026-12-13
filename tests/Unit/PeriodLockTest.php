@@ -10,8 +10,8 @@ use Illuminate\Support\Carbon;
 use InvalidArgumentException;
 use Tests\TestCase;
 
-// BR-19: tanggal sebelum atau sama dengan finalisasi opname terakhir terkunci.
-// Memakai Tests\TestCase (bukan PHPUnit murni) karena PeriodLock membaca tabel stock_opnames.
+// BR-19: tanggal sebelum atau sama dengan finalisasi opname terakhir terkunci
+// Memakai Tests\TestCase (bukan PHPUnit murni) karena PeriodLock membaca tabel stock_opnames
 class PeriodLockTest extends TestCase
 {
     use RefreshDatabase;

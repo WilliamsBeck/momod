@@ -69,7 +69,7 @@
 
     <div class="receipt">
         <div class="center">
-            {{-- Identitas toko dari Pengaturan > Identitas Toko. Alamat dan telepon yang kosong tidak ditampilkan. --}}
+            {{-- identitas toko --}}
             @php($store = \App\Models\StoreSetting::current())
             <div class="store">{{ $store->name }}</div>
             @if ($store->address)
@@ -130,7 +130,7 @@
                 <span>{{ number_format($sale->change_amount, 0, ',', '.') }}</span>
             </div>
         @elseif ($sale->payment_reference)
-            {{-- Referensi QRIS/kartu tidak wajib, jadi hanya dicetak kalau ada isinya --}}
+            {{-- referensi dicetak kalau ada --}}
             <div class="row">
                 <span>No. ref</span>
                 <span>{{ $sale->payment_reference }}</span>
@@ -144,7 +144,7 @@
         @endif
     </div>
 
-    {{-- Kalau dibuka dengan ?autoprint=1 (dari halaman POS setelah transaksi), langsung cetak --}}
+    {{-- ?autoprint=1 (dari POS) langsung print --}}
     <script>
         if (new URLSearchParams(window.location.search).has('autoprint')) {
             window.addEventListener('load', function () {
