@@ -11,6 +11,7 @@ use App\Services\Stock\StockTransactionFactory;
 use App\Support\PeriodLock;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 
 // Pembelian tidak punya edit. Hapus hanya untuk master, lewat StockReversal supaya stok dan HPP ikut dibatalkan.
@@ -37,9 +38,10 @@ class PurchaseController extends Controller
     // Form pembelian baru
     public function create()
     {
-        $suppliers = Supplier::orderBy('name')->get();
+        // Hanya supplier dan barang yang aktif yang bisa dipilih
+        $suppliers = Supplier::where('is_active', true)->orderBy('name')->get();
         // with('suppliers'): daftar supplier tiap barang dipakai komponen untuk menyaring dropdown barang
-        $items = Item::with('suppliers')->orderBy('name')->get();
+        $items = Item::with('suppliers')->where('is_active', true)->orderBy('name')->get();
 
         return view('purchases.create', compact('suppliers', 'items'));
     }
@@ -55,7 +57,7 @@ class PurchaseController extends Controller
         }
 
         $data = $request->validate([
-            'supplier_id'       => 'required|exists:suppliers,id',
+            'supplier_id'       => ['required', Rule::exists('suppliers', 'id')->where('is_active', true)],
             'supplier_invoice'  => 'nullable|string|max:50',
             'purchase_date'     => $dateRule,
             'note'              => 'nullable|string',
@@ -66,10 +68,17 @@ class PurchaseController extends Controller
             'lines.*.quantity'  => 'required|numeric|gt:0',
             'lines.*.price'     => 'required|numeric|min:0',
         ], [
+            'supplier_id.exists'     => 'Supplier yang dipilih tidak ada atau sudah dinonaktifkan.',
             'lines.*.item_id.exists' => 'Barang ini bukan dari supplier yang dipilih.',
             'purchase_date.after'    => 'Tanggal pembelian sudah terkunci oleh stock opname '
                 . $lockedUntil?->format('d/m/Y') . '. Pilih tanggal setelahnya, atau buat penyesuaian stok untuk koreksi.',
         ]);
+
+        // Barang nonaktif tidak boleh dibeli lagi
+        $inactive = Item::whereIn('id', collect($data['lines'])->pluck('item_id'))->where('is_active', false)->first();
+        if ($inactive) {
+            return back()->withInput()->with('error', "Barang {$inactive->name} sudah dinonaktifkan.");
+        }
 
         try {
             $purchase = StockTransactionFactory::make('purchase', $request->user(), $data)->process();

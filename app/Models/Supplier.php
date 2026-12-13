@@ -9,7 +9,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Supplier extends Model
 {
     // Kolom yang boleh diisi lewat Supplier::create() dan update()
-    protected $fillable = ['name', 'phone', 'email', 'address'];
+    // is_active false = nonaktif, tidak muncul di pilihan form pembelian dan barang
+    protected $fillable = ['name', 'phone', 'email', 'address', 'is_active'];
+
+    protected $casts = [
+        'is_active' => 'boolean',
+    ];
 
     // Barang yang bisa dipasok supplier ini (banyak-ke-banyak, lewat tabel item_supplier).
     // Satu barang juga bisa punya banyak supplier.

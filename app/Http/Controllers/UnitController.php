@@ -16,6 +16,9 @@ class UnitController extends Controller
     {
         $units = Unit::withCount('items')
             ->when($request->q, fn ($query, $q) => $query->where('name', 'like', "%{$q}%"))
+            // Filter status: ?status=active atau ?status=inactive, kosong = semua
+            ->when($request->status === 'active', fn ($query) => $query->where('is_active', true))
+            ->when($request->status === 'inactive', fn ($query) => $query->where('is_active', false))
             ->orderBy('name')
             ->paginate(10)
             ->withQueryString();
@@ -58,11 +61,13 @@ class UnitController extends Controller
         ]);
 
         // Dua tabel berubah bersama, jadi dibungkus transaksi database: berhasil semua atau batal semua
-        DB::transaction(function () use ($unit, $data) {
+        DB::transaction(function () use ($request, $unit, $data) {
             Item::where('unit', $unit->name)->update(['unit' => $data['name']]);
 
             $unit->update([
                 'name' => $data['name'],
+                // Saklar Aktif di form ubah. Kalau tidak terkirim, nilai lama dipakai.
+                'is_active' => $request->boolean('is_active', $unit->is_active),
             ]);
         });
 
@@ -73,7 +78,7 @@ class UnitController extends Controller
     public function destroy(Unit $unit)
     {
         if ($unit->items()->exists()) {
-            return back()->with('error', 'Satuan masih dipakai barang, tidak bisa dihapus.');
+            return back()->with('error', 'Satuan masih dipakai barang, tidak bisa dihapus. Nonaktifkan saja supaya tidak muncul di pilihan transaksi.');
         }
 
         $unit->delete();

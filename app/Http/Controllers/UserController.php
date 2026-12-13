@@ -23,6 +23,9 @@ class UserController extends Controller
                         ->orWhere('username', 'like', "%{$q}%");
                 });
             })
+            // Filter status: ?status=active atau ?status=inactive, kosong = semua
+            ->when($request->status === 'active', fn ($query) => $query->where('is_active', true))
+            ->when($request->status === 'inactive', fn ($query) => $query->where('is_active', false))
             ->orderBy('name')
             ->paginate(10)
             ->withQueryString();

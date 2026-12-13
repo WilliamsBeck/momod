@@ -12,6 +12,9 @@ class CategoryController extends Controller
     {
         $categories = Category::withCount('items')
             ->when($request->q, fn ($query, $q) => $query->where('name', 'like', "%{$q}%"))
+            // Filter status: ?status=active atau ?status=inactive, kosong = semua
+            ->when($request->status === 'active', fn ($query) => $query->where('is_active', true))
+            ->when($request->status === 'inactive', fn ($query) => $query->where('is_active', false))
             ->orderBy('name')
             ->paginate(10)
             ->withQueryString();
@@ -69,6 +72,8 @@ class CategoryController extends Controller
         $category->update([
             'name' => $data['name'],
             'description' => $data['description'] ?? null,
+            // Saklar Aktif di form ubah. Kalau tidak terkirim, nilai lama dipakai.
+            'is_active' => $request->boolean('is_active', $category->is_active),
         ]);
 
         return redirect()->route('categories.index')->with('success', 'Kategori berhasil diperbarui.');
@@ -78,7 +83,7 @@ class CategoryController extends Controller
     public function destroy(Category $category)
     {
         if ($category->items()->exists()) {
-            return back()->with('error', 'Kategori masih dipakai oleh barang.');
+            return back()->with('error', 'Kategori masih dipakai oleh barang. Nonaktifkan saja supaya tidak muncul di pilihan transaksi.');
         }
 
         $category->delete();

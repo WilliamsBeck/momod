@@ -29,7 +29,8 @@ class StockCardController extends Controller
         ]);
 
         // Daftar barang untuk dropdown. Hanya kolom yang dipakai di tampilan.
-        $items = Item::orderBy('name')->get(['id', 'code', 'name', 'unit']);
+        // Semua barang tetap tampil (termasuk nonaktif), karena riwayatnya tetap perlu dilihat
+        $items = Item::orderBy('name')->get(['id', 'code', 'name', 'unit', 'is_active']);
 
         $item = isset($data['item_id'])
             ? Item::with('category')->find($data['item_id'])

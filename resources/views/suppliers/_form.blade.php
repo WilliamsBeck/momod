@@ -10,3 +10,8 @@
         <div class="invalid-feedback">{{ $message }}</div>
     @enderror
 </div>
+
+{{-- Saklar Aktif hanya di form ubah. Supplier baru selalu aktif. --}}
+@isset($supplier)
+    <x-active-switch :checked="$supplier->is_active" help="Supplier nonaktif tidak muncul di pilihan form pembelian dan barang, tapi riwayat pembeliannya tetap ada." />
+@endisset

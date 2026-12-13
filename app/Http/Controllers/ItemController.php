@@ -8,8 +8,10 @@ use App\Models\Supplier;
 use App\Models\Unit;
 use App\Services\LowStockNotifier;
 use App\Support\CodeGenerator;
+use App\Support\Format;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 class ItemController extends Controller
 {
@@ -26,6 +28,9 @@ class ItemController extends Controller
                         ->orWhere('code', 'like', "%{$q}%");
                 });
             })
+            // Filter status: ?status=active atau ?status=inactive, kosong = semua
+            ->when($request->status === 'active', fn ($query) => $query->where('is_active', true))
+            ->when($request->status === 'inactive', fn ($query) => $query->where('is_active', false))
             ->orderBy('name')
             ->paginate(10)
             ->withQueryString();
@@ -36,9 +41,10 @@ class ItemController extends Controller
     // Form tambah
     public function create()
     {
-        $categories = Category::orderBy('name')->get();
-        $suppliers = Supplier::orderBy('name')->get();
-        $units = Unit::orderBy('name')->get();
+        // Barang baru hanya boleh memakai kategori, supplier, dan satuan yang aktif
+        $categories = Category::where('is_active', true)->orderBy('name')->get();
+        $suppliers = Supplier::where('is_active', true)->orderBy('name')->get();
+        $units = Unit::where('is_active', true)->orderBy('name')->get();
 
         return view('items.create', compact('categories', 'suppliers', 'units'));
     }
@@ -46,7 +52,7 @@ class ItemController extends Controller
     // Simpan barang baru. Stok tidak diisi di sini (mulai dari 0, berubah lewat transaksi).
     public function store(Request $request)
     {
-        $data = $request->validate($this->rules());
+        $data = $request->validate($this->rules(), $this->messages());
 
         // Gambar tidak wajib. Kalau ada, simpan file-nya dan catat lokasinya.
         $imagePath = null;
@@ -84,9 +90,22 @@ class ItemController extends Controller
     // Form ubah
     public function edit(Item $item)
     {
-        $categories = Category::orderBy('name')->get();
-        $suppliers = Supplier::orderBy('name')->get();
-        $units = Unit::orderBy('name')->get();
+        // Pilihan = data aktif, ditambah data nonaktif yang sedang dipakai barang ini
+        // (supaya tidak hilang dari form; di tampilan diberi label "(nonaktif)").
+        $supplierIds = $item->suppliers()->pluck('suppliers.id');
+
+        $categories = Category::where('is_active', true)
+            ->orWhere('id', $item->category_id)
+            ->orderBy('name')
+            ->get();
+        $suppliers = Supplier::where('is_active', true)
+            ->orWhereIn('id', $supplierIds)
+            ->orderBy('name')
+            ->get();
+        $units = Unit::where('is_active', true)
+            ->orWhere('name', $item->unit)
+            ->orderBy('name')
+            ->get();
 
         return view('items.edit', compact('item', 'categories', 'suppliers', 'units'));
     }
@@ -94,7 +113,18 @@ class ItemController extends Controller
     // Simpan perubahan. Kode dan stok tidak bisa diubah dari form.
     public function update(Request $request, Item $item)
     {
-        $data = $request->validate($this->rules());
+        $data = $request->validate($this->rules($item), $this->messages());
+
+        // Saklar Aktif di form ubah. Kalau tidak terkirim, nilai lama dipakai.
+        $isActive = $request->boolean('is_active', $item->is_active);
+
+        // Barang yang masih punya stok tidak boleh dinonaktifkan, supaya stoknya tidak "tersembunyi"
+        if ($item->is_active && ! $isActive && $item->stock != 0) {
+            return back()->withInput()->withErrors([
+                'is_active' => 'Barang masih punya stok ' . Format::qty($item->stock, $item->unit)
+                    . '. Habiskan atau sesuaikan stoknya dulu sebelum dinonaktifkan.',
+            ]);
+        }
 
         // Kalau tidak ada gambar baru, tetap pakai gambar lama
         $imagePath = $item->image_path;
@@ -116,10 +146,12 @@ class ItemController extends Controller
             'buy_price' => $data['buy_price'],
             'sell_price' => $data['sell_price'],
             'image_path' => $imagePath,
+            'is_active' => $isActive,
         ]);
 
-        // Stok minimum diubah dari form barang: cek ulang notifikasi stok menipis
-        if ($item->wasChanged('min_stock')) {
+        // Stok minimum atau status aktif berubah: cek ulang notifikasi stok menipis
+        // (barang nonaktif tidak dikirimi notifikasi, yang belum dibaca ditandai dibaca)
+        if ($item->wasChanged('min_stock') || $item->wasChanged('is_active')) {
             LowStockNotifier::check($item);
         }
 
@@ -134,7 +166,7 @@ class ItemController extends Controller
     public function destroy(Item $item)
     {
         if ($item->stockMovements()->exists()) {
-            return back()->with('error', 'Barang sudah punya riwayat stok, tidak bisa dihapus.');
+            return back()->with('error', 'Barang sudah punya riwayat stok, tidak bisa dihapus. Nonaktifkan saja supaya tidak muncul di pilihan transaksi.');
         }
 
         if ($item->image_path) {
@@ -148,21 +180,42 @@ class ItemController extends Controller
         return redirect()->route('items.index')->with('success', 'Barang berhasil dihapus.');
     }
 
-    // Aturan validasi yang sama untuk store dan update
-    private function rules(): array
+    // Aturan validasi yang sama untuk store dan update.
+    // Kategori, supplier, dan satuan harus aktif. Saat ubah barang ($item terisi),
+    // pilihan nonaktif yang sudah dipakai barang itu tetap boleh (tidak dipaksa diganti).
+    private function rules(?Item $item = null): array
     {
+        $supplierIds = $item ? $item->suppliers()->pluck('suppliers.id')->all() : [];
+
         return [
             'name' => 'required|string|max:150',
-            'category_id' => 'required|exists:categories,id',
+            'category_id' => [
+                'required',
+                Rule::exists('categories', 'id')->where(fn ($query) => $query->where('is_active', true)->orWhere('id', $item?->category_id)),
+            ],
             // Minimal satu supplier, supaya barang bisa dibeli di modul Pembelian
             'supplier_ids' => 'required|array|min:1',
-            'supplier_ids.*' => 'exists:suppliers,id',
+            'supplier_ids.*' => [
+                Rule::exists('suppliers', 'id')->where(fn ($query) => $query->where('is_active', true)->orWhereIn('id', $supplierIds)),
+            ],
             // Satuan harus ada di tabel units (kolom name)
-            'unit' => 'required|exists:units,name',
+            'unit' => [
+                'required',
+                Rule::exists('units', 'name')->where(fn ($query) => $query->where('is_active', true)->orWhere('name', $item?->unit)),
+            ],
             'buy_price' => 'required|numeric|min:0',
             'sell_price' => 'required|numeric|gte:buy_price',
             'min_stock' => 'required|numeric|min:0',
             'image' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
+        ];
+    }
+
+    private function messages(): array
+    {
+        return [
+            'category_id.exists' => 'Kategori yang dipilih tidak ada atau sudah dinonaktifkan.',
+            'supplier_ids.*.exists' => 'Supplier yang dipilih tidak ada atau sudah dinonaktifkan.',
+            'unit.exists' => 'Satuan yang dipilih tidak ada atau sudah dinonaktifkan.',
         ];
     }
 }

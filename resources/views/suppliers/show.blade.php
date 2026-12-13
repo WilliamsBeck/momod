@@ -15,6 +15,7 @@
         <div class="card-body">
             <div class="info-grid">
                 <x-info-item label="Telepon / WhatsApp">{{ $supplier->phone }}</x-info-item>
+                <x-info-item label="Status"><x-status-badge :status="$supplier->is_active ? 'active' : 'inactive'" /></x-info-item>
                 <x-info-item label="Email">{{ $supplier->email }}</x-info-item>
                 <x-info-item label="Jumlah pembelian">{{ $purchases->total() }}</x-info-item>
                 <x-info-item label="Alamat" wide>{{ $supplier->address }}</x-info-item>

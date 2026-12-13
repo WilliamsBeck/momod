@@ -22,6 +22,8 @@ class StockController extends Controller
             'category_id' => 'nullable|exists:categories,id',
             'supplier_id' => 'nullable|exists:suppliers,id',
             'status' => 'nullable|in:out,low,safe',
+            // Status barang: active (bawaan), inactive, atau all
+            'active' => 'nullable|in:active,inactive,all',
             'date' => 'nullable|date',
             'q' => 'nullable|string|max:150',
         ]);
@@ -29,8 +31,14 @@ class StockController extends Controller
         // Akhir hari dipakai supaya movement yang tercatat pada tanggal itu ikut dihitung.
         $date = isset($data['date']) ? Carbon::parse($data['date'])->endOfDay() : null;
 
-        // Query dasar berisi semua filter. Dipakai dua kali: untuk tabel dan untuk total nilai stok.
+        // Tanpa pilihan, yang tampil hanya barang aktif
+        $active = $data['active'] ?? 'active';
+
+        // Query dasar berisi semua filter. Dipakai dua kali: untuk tabel dan untuk total nilai stok,
+        // jadi total nilai stok ikut filter status barang.
         $query = Item::query()
+            ->when($active === 'active', fn ($q) => $q->where('is_active', true))
+            ->when($active === 'inactive', fn ($q) => $q->where('is_active', false))
             ->when($data['category_id'] ?? null, fn ($q, $categoryId) => $q->where('category_id', $categoryId))
             ->when($data['supplier_id'] ?? null, fn ($q, $supplierId) => $q->whereHas('suppliers', fn ($q) => $q->where('suppliers.id', $supplierId)))
             ->when($data['q'] ?? null, function ($q, $term) {
@@ -126,7 +134,7 @@ class StockController extends Controller
         $categories = Category::orderBy('name')->get();
         $suppliers = Supplier::orderBy('name')->get();
 
-        return view('stocks.index', compact('items', 'categories', 'suppliers', 'date', 'totalValue', 'store'));
+        return view('stocks.index', compact('items', 'categories', 'suppliers', 'date', 'totalValue', 'store', 'active'));
     }
 
     // Ubah mode dan stok minimum satu barang dari tabel Stok Barang (khusus master).

@@ -15,6 +15,7 @@
         <div class="card-body">
             <div class="info-grid">
                 <x-info-item label="Nama">{{ $category->name }}</x-info-item>
+                <x-info-item label="Status"><x-status-badge :status="$category->is_active ? 'active' : 'inactive'" /></x-info-item>
                 <x-info-item label="Jumlah barang">{{ $items->total() }}</x-info-item>
                 <x-info-item label="Keterangan" wide>{{ $category->description }}</x-info-item>
             </div>

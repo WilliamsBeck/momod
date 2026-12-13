@@ -17,6 +17,9 @@ class SupplierController extends Controller
                         ->orWhere('phone', 'like', "%{$q}%");
                 });
             })
+            // Filter status: ?status=active atau ?status=inactive, kosong = semua
+            ->when($request->status === 'active', fn ($query) => $query->where('is_active', true))
+            ->when($request->status === 'inactive', fn ($query) => $query->where('is_active', false))
             ->orderBy('name')
             ->paginate(10)
             ->withQueryString();
@@ -55,7 +58,11 @@ class SupplierController extends Controller
 
     public function update(Request $request, Supplier $supplier)
     {
-        $supplier->update($this->validated($request));
+        $data = $this->validated($request);
+        // Saklar Aktif di form ubah. Kalau tidak terkirim, nilai lama dipakai.
+        $data['is_active'] = $request->boolean('is_active', $supplier->is_active);
+
+        $supplier->update($data);
 
         return redirect()->route('suppliers.index')
             ->with('success', 'Data supplier berhasil diperbarui.');
@@ -65,7 +72,7 @@ class SupplierController extends Controller
     {
         // Supplier yang sudah dipakai barang atau pembelian tidak boleh dihapus (BR-08)
         if ($supplier->items()->exists() || $supplier->purchases()->exists()) {
-            return back()->with('error', 'Supplier tidak bisa dihapus karena sudah dipakai pada barang atau pembelian.');
+            return back()->with('error', 'Supplier tidak bisa dihapus karena sudah dipakai pada barang atau pembelian. Nonaktifkan saja supaya tidak muncul di pilihan transaksi.');
         }
 
         $supplier->delete();
