@@ -28,7 +28,7 @@
                          :change="$revenueChange" compare="dari kemarin" />
 
             <x-stat-card icon="receipt" tone="violet" label="Nota penjualan hari ini" col="col-sm-6 col-lg-4"
-                         :value="number_format($todaySalesCount, 0, ',', '.')"
+                         :value="Format::angka($todaySalesCount)"
                          :change="$salesCountChange" compare="dari kemarin" />
 
             <x-stat-card icon="archive" tone="teal" label="Nilai stok" col="col-sm-6 col-lg-4"
@@ -47,15 +47,15 @@
     @else
         <div class="row g-3 dashboard-section row-cols-1 row-cols-md-3">
             <x-stat-card icon="receipt" tone="violet" label="Nota penjualan hari ini"
-                         :value="number_format($todaySalesCount, 0, ',', '.')"
+                         :value="Format::angka($todaySalesCount)"
                          :change="$salesCountChange" compare="dari kemarin" />
 
             <x-stat-card icon="box-seam" tone="blue" label="Jumlah barang"
-                         :value="number_format($totalItems, 0, ',', '.')"
+                         :value="Format::angka($totalItems)"
                          note="Seluruh barang di data master" />
 
             <x-stat-card icon="exclamation-triangle" tone="amber" label="Barang menipis"
-                         :value="number_format($lowStockCount, 0, ',', '.')"
+                         :value="Format::angka($lowStockCount)"
                          :status="$lowStockCount > 0 ? 'warning' : null"
                          note="Stok sudah menyentuh batas minimum" />
         </div>
@@ -131,14 +131,14 @@
                 <div class="attention-stats">
                     <div>
                         <div class="attention-label">Barang menipis</div>
-                        <div class="attention-value">{{ number_format($lowStockCount - $outOfStockCount, 0, ',', '.') }}</div>
+                        <div class="attention-value">{{ Format::angka($lowStockCount - $outOfStockCount) }}</div>
                     </div>
                     <div>
                         <div class="attention-label">Barang habis</div>
-                        <div class="attention-value">{{ number_format($outOfStockCount, 0, ',', '.') }}</div>
+                        <div class="attention-value">{{ Format::angka($outOfStockCount) }}</div>
                     </div>
                 </div>
-                <p class="attention-note">Jumlah barang di data master: {{ number_format($totalItems, 0, ',', '.') }}</p>
+                <p class="attention-note">Jumlah barang di data master: {{ Format::angka($totalItems) }}</p>
                 <a href="{{ route('stocks.index', ['status' => 'low']) }}" class="btn btn-glass w-100">
                     Buka Stok Barang<i class="bi bi-arrow-right ms-1"></i>
                 </a>

@@ -15,6 +15,12 @@ class Format
         return 'Rp ' . number_format((float) $value, 0, ',', '.');
     }
 
+    // Bilangan bulat untuk hitungan (jumlah nota, jumlah barang): 1234 -> "1.234"
+    public static function angka($value): string
+    {
+        return number_format((float) $value, 0, ',', '.');
+    }
+
     // Jumlah dan stok selalu 2 angka di belakang koma: 3 -> "3,00", dengan satuan -> "3,00 sak"
     public static function qty($value, ?string $unit = null): string
     {

@@ -1,5 +1,5 @@
 {{-- Pengganti tombol Hapus atau Refund kalau dokumen sudah terkunci (BR-19). --}}
-{{-- Contoh: <x-locked-badge :text="'Terkunci (opname ' . $lockedUntil->format('d/m/Y') . ')'" /> --}}
+{{-- Contoh: <x-locked-badge :text="'Terkunci (opname ' . Format::tanggal($lockedUntil) . ')'" /> --}}
 @props(['text'])
 
 <span class="locked-badge">

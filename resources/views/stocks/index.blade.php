@@ -70,7 +70,7 @@
     <div class="card">
         @if ($date)
             <div class="card-body border-bottom py-2 text-muted small">
-                Posisi stok per tanggal {{ $date->format('d/m/Y') }}. Stok dan HPP diambil dari pergerakan stok terakhir sampai akhir hari itu.
+                Posisi stok per tanggal {{ Format::tanggal($date) }}. Stok dan HPP diambil dari pergerakan stok terakhir sampai akhir hari itu.
             </div>
         @endif
 
