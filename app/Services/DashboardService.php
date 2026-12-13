@@ -13,22 +13,23 @@ use Illuminate\Support\Collection;
 // supaya mudah diuji dan bisa dipakai ulang oleh laporan lain.
 class DashboardService
 {
+    // Kartu stok di dashboard hanya menghitung barang aktif (barang nonaktif sudah tidak dijual)
     public function totalItems(): int
     {
-        return Item::count();
+        return Item::where('is_active', true)->count();
     }
 
     // Barang menipis = stok sudah menyentuh atau turun di bawah batas minimum.
     // Barang dengan stok 0 ikut dihitung karena tetap harus dibeli lagi.
     public function lowStockCount(): int
     {
-        return Item::whereColumn('stock', '<=', 'min_stock')->count();
+        return Item::where('is_active', true)->whereColumn('stock', '<=', 'min_stock')->count();
     }
 
     // Barang habis = stok 0 atau kurang. Bagian dari barang menipis, ditampilkan terpisah di kartu "Perlu perhatian".
     public function outOfStockCount(): int
     {
-        return Item::where('stock', '<=', 0)->count();
+        return Item::where('is_active', true)->where('stock', '<=', 0)->count();
     }
 
     public function todaySalesCount(): int
@@ -81,6 +82,7 @@ class DashboardService
     public function stockValue(): float
     {
         return (float) Item::query()
+            ->where('is_active', true)
             ->selectRaw('coalesce(sum(stock * avg_cost), 0) as total')
             ->value('total');
     }
@@ -199,6 +201,7 @@ class DashboardService
     {
         return Item::query()
             ->with('category')
+            ->where('is_active', true)
             ->whereColumn('stock', '<=', 'min_stock')
             ->orderByRaw('stock - min_stock')
             ->orderBy('name')

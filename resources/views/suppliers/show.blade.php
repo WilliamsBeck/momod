@@ -5,6 +5,7 @@
 @section('content')
     <x-page-header :title="$supplier->name" :breadcrumb="['Supplier' => route('suppliers.index'), $supplier->name => null]">
         <a href="{{ route('suppliers.index') }}" class="btn btn-outline-secondary">Kembali</a>
+        <x-toggle-active-button :action="route('suppliers.toggle-active', $supplier)" :active="$supplier->is_active" :name="$supplier->name" :small="false" />
         <a href="{{ route('suppliers.edit', $supplier) }}" class="btn btn-primary">
             <i class="bi bi-pencil me-1"></i>Ubah
         </a>
@@ -15,6 +16,7 @@
         <div class="card-body">
             <div class="info-grid">
                 <x-info-item label="Telepon / WhatsApp">{{ $supplier->phone }}</x-info-item>
+                <x-info-item label="Status"><x-status-badge :status="$supplier->is_active ? 'active' : 'inactive'" /></x-info-item>
                 <x-info-item label="Email">{{ $supplier->email }}</x-info-item>
                 <x-info-item label="Jumlah pembelian">{{ $purchases->total() }}</x-info-item>
                 <x-info-item label="Alamat" wide>{{ $supplier->address }}</x-info-item>

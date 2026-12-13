@@ -23,7 +23,7 @@
             <select name="item_id" id="item_id" class="form-select form-select-sm">
                 <option value="">Pilih barang</option>
                 @foreach ($items as $option)
-                    <option value="{{ $option->id }}" @selected(request('item_id') == $option->id)>{{ $option->code }}, {{ $option->name }}</option>
+                    <option value="{{ $option->id }}" @selected(request('item_id') == $option->id)>{{ $option->code }}, {{ $option->name }}{{ $option->is_active ? '' : ' (nonaktif)' }}</option>
                 @endforeach
             </select>
         </div>

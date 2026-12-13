@@ -17,6 +17,14 @@
             <label for="q" class="form-label">Pencarian</label>
             <input type="search" id="q" name="q" value="{{ request('q') }}" class="form-control form-control-sm" placeholder="Cari nama atau kode" autofocus>
         </div>
+        <div class="col-sm-4 col-lg-2">
+            <label for="status" class="form-label">Status</label>
+            <select name="status" id="status" class="form-select form-select-sm">
+                <option value="">Semua</option>
+                <option value="active" @selected(request('status') === 'active')>Aktif</option>
+                <option value="inactive" @selected(request('status') === 'inactive')>Nonaktif</option>
+            </select>
+        </div>
     </x-filter-bar>
 
     <div class="card">
@@ -33,6 +41,7 @@
                         <th class="text-end">Harga beli</th>
                         <th class="text-end">Harga jual</th>
                         <th class="text-end">Stok minimum</th>
+                        <th>Status</th>
                         <th class="text-end">Aksi</th>
                     </tr>
                 </thead>
@@ -54,14 +63,17 @@
                             <td class="text-end">{{ Format::rupiah($item->buy_price) }}</td>
                             <td class="text-end">{{ Format::rupiah($item->sell_price) }}</td>
                             <td class="text-end">{{ Format::qty($item->min_stock) }}</td>
+                            <td><x-status-badge :status="$item->is_active ? 'active' : 'inactive'" /></td>
                             <td class="text-end">
-                                <x-row-actions :show="route('items.show', $item)" :edit="route('items.edit', $item)" :delete="route('items.destroy', $item)" />
+                                <x-row-actions :show="route('items.show', $item)" :edit="route('items.edit', $item)" :delete="route('items.destroy', $item)">
+                                    <x-toggle-active-button :action="route('items.toggle-active', $item)" :active="$item->is_active" :name="$item->name" />
+                                </x-row-actions>
                             </td>
                         </tr>
                     @empty
-                        <x-empty-state :colspan="10"
-                                       :message="request('q') ? 'Barang tidak ditemukan.' : 'Belum ada barang.'"
-                                       :action-url="request('q') ? null : route('items.create')" action-label="Tambah barang" />
+                        <x-empty-state :colspan="11"
+                                       :message="request()->hasAny(['q', 'status']) ? 'Barang tidak ditemukan.' : 'Belum ada barang.'"
+                                       :action-url="request()->hasAny(['q', 'status']) ? null : route('items.create')" action-label="Tambah barang" />
                     @endforelse
                 </tbody>
             </table>

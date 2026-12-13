@@ -9,6 +9,11 @@ class Unit extends Model
 {
     protected $fillable = [
         'name',
+        'is_active',   // false = nonaktif, tidak muncul di pilihan form barang
+    ];
+
+    protected $casts = [
+        'is_active' => 'boolean',
     ];
 
     // Barang yang memakai satuan ini.

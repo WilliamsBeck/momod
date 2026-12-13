@@ -6,6 +6,7 @@
     {{-- Halaman Master Data: tanpa stok saat ini, status stok, dan HPP. Info stok ada di modul Stok (/stocks). --}}
     <x-page-header :title="$item->name" :subtitle="$item->code" :breadcrumb="['Barang' => route('items.index'), $item->name => null]">
         <a href="{{ route('items.index') }}" class="btn btn-outline-secondary">Kembali</a>
+        <x-toggle-active-button :action="route('items.toggle-active', $item)" :active="$item->is_active" :name="$item->name" :small="false" />
         <a href="{{ route('items.edit', $item) }}" class="btn btn-primary">
             <i class="bi bi-pencil me-1"></i>Ubah
         </a>
@@ -30,6 +31,7 @@
                 <div class="card-body">
                     <div class="info-grid">
                         <x-info-item label="Kode">{{ $item->code }}</x-info-item>
+                <x-info-item label="Status"><x-status-badge :status="$item->is_active ? 'active' : 'inactive'" /></x-info-item>
                         <x-info-item label="Kategori">{{ $item->category->name }}</x-info-item>
                         <x-info-item label="Satuan">{{ $item->unit }}</x-info-item>
                         <x-info-item label="Harga beli terakhir">{{ Format::rupiah($item->buy_price) }}</x-info-item>

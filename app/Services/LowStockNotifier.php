@@ -24,8 +24,8 @@ class LowStockNotifier
             ->whereNull('read_at')
             ->where('data->item_id', $item->id);
 
-        // Stok aman: notifikasi lama sudah tidak berlaku, tandai dibaca
-        if ($level === null) {
+        // Stok aman, atau barang nonaktif (tidak dijual lagi): notifikasi lama tidak berlaku, tandai dibaca
+        if ($level === null || ! $item->is_active) {
             $unread()->update(['read_at' => now()]);
 
             return;

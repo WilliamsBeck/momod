@@ -54,6 +54,14 @@
             </select>
         </div>
         <div class="col-sm-6 col-md-4 col-xl-2">
+            <label for="active" class="form-label">Status barang</label>
+            <select name="active" id="active" class="form-select form-select-sm">
+                <option value="active" @selected($active === 'active')>Aktif</option>
+                <option value="inactive" @selected($active === 'inactive')>Nonaktif</option>
+                <option value="all" @selected($active === 'all')>Semua</option>
+            </select>
+        </div>
+        <div class="col-sm-6 col-md-4 col-xl-2">
             <label for="date" class="form-label">Posisi per tanggal</label>
             <input type="date" name="date" id="date" value="{{ request('date') }}" class="form-control form-control-sm">
         </div>
@@ -87,7 +95,12 @@
                     @forelse ($items as $item)
                         <tr>
                             <td class="text-nowrap">{{ $item->code }}</td>
-                            <td class="fw-semibold">{{ $item->name }}</td>
+                            <td class="fw-semibold">
+                                {{ $item->name }}
+                                @unless ($item->is_active)
+                                    <x-status-badge status="inactive" class="ms-1" />
+                                @endunless
+                            </td>
                             <td>{{ $item->category->name }}</td>
                             <td class="text-end">{{ Format::qty($item->display_stock, $item->unit) }}</td>
                             <td class="text-end">
@@ -128,7 +141,7 @@
                         </tr>
                     @empty
                         <x-empty-state :colspan="auth()->user()->isMaster() ? 9 : 7"
-                                       :message="request()->hasAny(['category_id', 'supplier_id', 'status', 'date', 'q']) ? 'Tidak ada barang yang cocok dengan filter.' : 'Belum ada barang.'" />
+                                       :message="request()->hasAny(['category_id', 'supplier_id', 'status', 'active', 'date', 'q']) ? 'Tidak ada barang yang cocok dengan filter.' : 'Belum ada barang.'" />
                     @endforelse
                 </tbody>
                 @if (auth()->user()->isMaster())

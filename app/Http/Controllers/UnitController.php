@@ -16,6 +16,9 @@ class UnitController extends Controller
     {
         $units = Unit::withCount('items')
             ->when($request->q, fn ($query, $q) => $query->where('name', 'like', "%{$q}%"))
+            // Filter status: ?status=active atau ?status=inactive, kosong = semua
+            ->when($request->status === 'active', fn ($query) => $query->where('is_active', true))
+            ->when($request->status === 'inactive', fn ($query) => $query->where('is_active', false))
             ->orderBy('name')
             ->paginate(10)
             ->withQueryString();
@@ -73,11 +76,21 @@ class UnitController extends Controller
     public function destroy(Unit $unit)
     {
         if ($unit->items()->exists()) {
-            return back()->with('error', 'Satuan masih dipakai barang, tidak bisa dihapus.');
+            return back()->with('error', 'Satuan masih dipakai barang, tidak bisa dihapus. Nonaktifkan saja supaya tidak muncul di pilihan transaksi.');
         }
 
         $unit->delete();
 
         return redirect()->route('units.index')->with('success', 'Satuan berhasil dihapus.');
+    }
+
+    // Nonaktifkan atau aktifkan lagi. Satuan nonaktif tidak muncul di pilihan form barang.
+    public function toggleActive(Unit $unit)
+    {
+        $unit->update(['is_active' => ! $unit->is_active]);
+
+        $status = $unit->is_active ? 'diaktifkan' : 'dinonaktifkan';
+
+        return back()->with('success', "Satuan {$unit->name} berhasil {$status}.");
     }
 }

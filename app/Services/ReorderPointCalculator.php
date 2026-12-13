@@ -97,7 +97,8 @@ class ReorderPointCalculator
     {
         $changed = 0;
 
-        foreach (Item::where('min_stock_mode', 'auto')->get() as $item) {
+        // Barang nonaktif dilewati
+        foreach (Item::where('min_stock_mode', 'auto')->where('is_active', true)->get() as $item) {
             $suggestion = self::suggest($item);
 
             if ($suggestion !== null && $suggestion != $item->min_stock) {
@@ -118,7 +119,8 @@ class ReorderPointCalculator
         $switched = 0;
         $skipped = 0;
 
-        foreach (Item::where('min_stock_mode', 'manual')->get() as $item) {
+        // Barang nonaktif dilewati
+        foreach (Item::where('min_stock_mode', 'manual')->where('is_active', true)->get() as $item) {
             $suggestion = self::suggest($item);
 
             if ($suggestion === null) {
