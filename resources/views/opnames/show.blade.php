@@ -6,6 +6,8 @@
     @php
         $isFinal = $opname->status === 'final';
         $values = $opname->valueSummary();   // nilai sistem, fisik, dan selisih (jumlah x HPP)
+        // HPP dan nilai Rupiah hanya untuk master. Admin cukup melihat barang, jumlah, dan selisih.
+        $isMaster = auth()->user()->isMaster();
     @endphp
 
     <x-page-header :title="$opname->code" :subtitle="'Stock opname, ' . ($opname->category->name ?? 'semua barang')"
@@ -14,7 +16,7 @@
         {{-- BR-19: opname final hanya bisa dihapus kalau itu yang terakhir dan belum ada mutasi sesudahnya --}}
         @if (! $opname->canBeDeleted())
             <x-locked-badge text="Terkunci, sudah ada transaksi setelah opname ini" />
-        @elseif (auth()->user()->isMaster())
+        @elseif ($isMaster)
             <x-delete-button :action="route('opnames.destroy', $opname)" :small="false" />
         @endif
     </x-page-header>
@@ -36,35 +38,37 @@
         </div>
     </div>
 
-    <div class="row g-3 mb-3">
-        <div class="col-md-4">
-            <div class="card h-100"><div class="card-body">
-                <div class="info-label">Total nilai stok sistem</div>
-                <div class="fs-5 fw-semibold num">{{ Format::rupiah($values['system']) }}</div>
-            </div></div>
+    @if ($isMaster)
+        <div class="row g-3 mb-3">
+            <div class="col-md-4">
+                <div class="card h-100"><div class="card-body">
+                    <div class="info-label">Total nilai stok sistem</div>
+                    <div class="fs-5 fw-semibold num">{{ Format::rupiah($values['system']) }}</div>
+                </div></div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100"><div class="card-body">
+                    <div class="info-label">Total nilai fisik</div>
+                    <div class="fs-5 fw-semibold num">{{ Format::rupiah($values['physical']) }}</div>
+                </div></div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100"><div class="card-body">
+                    <div class="info-label">Total nilai selisih</div>
+                    <div class="fs-5 fw-semibold num {{ $values['difference'] < 0 ? 'text-danger' : ($values['difference'] > 0 ? 'text-success' : '') }}">
+                        {{ Format::rupiah($values['difference']) }}
+                    </div>
+                </div></div>
+            </div>
         </div>
-        <div class="col-md-4">
-            <div class="card h-100"><div class="card-body">
-                <div class="info-label">Total nilai fisik</div>
-                <div class="fs-5 fw-semibold num">{{ Format::rupiah($values['physical']) }}</div>
-            </div></div>
-        </div>
-        <div class="col-md-4">
-            <div class="card h-100"><div class="card-body">
-                <div class="info-label">Total nilai selisih</div>
-                <div class="fs-5 fw-semibold num {{ $values['difference'] < 0 ? 'text-danger' : ($values['difference'] > 0 ? 'text-success' : '') }}">
-                    {{ Format::rupiah($values['difference']) }}
-                </div>
-            </div></div>
-        </div>
-    </div>
-    <p class="text-muted small mb-3">
-        @if ($isFinal)
-            Nilai memakai HPP yang tersimpan saat finalisasi.
-        @else
-            Nilai memakai HPP barang saat ini dan jumlah fisik yang sudah disimpan. Barang yang jumlah fisiknya belum diisi tidak ikut dihitung di nilai fisik dan selisih.
-        @endif
-    </p>
+        <p class="text-muted small mb-3">
+            @if ($isFinal)
+                Nilai memakai HPP yang tersimpan saat finalisasi.
+            @else
+                Nilai memakai HPP barang saat ini dan jumlah fisik yang sudah disimpan. Barang yang jumlah fisiknya belum diisi tidak ikut dihitung di nilai fisik dan selisih.
+            @endif
+        </p>
+    @endif
 
     @if ($isFinal)
         {{-- Sudah final: hanya dibaca --}}
@@ -80,8 +84,10 @@
                             <th class="text-end">Stok sistem</th>
                             <th class="text-end">Jumlah fisik</th>
                             <th class="text-end">Selisih</th>
-                            <th class="text-end">HPP</th>
-                            <th class="text-end">Nilai selisih</th>
+                            @if ($isMaster)
+                                <th class="text-end">HPP</th>
+                                <th class="text-end">Nilai selisih</th>
+                            @endif
                         </tr>
                     </thead>
                     <tbody>
@@ -95,21 +101,25 @@
                                 <td class="text-end text-nowrap {{ $row->difference < 0 ? 'text-danger' : ($row->difference > 0 ? 'text-success' : '') }}">
                                     {{ $row->difference > 0 ? '+' : '' }}{{ Format::qty($row->difference) }}
                                 </td>
-                                <td class="text-end">{{ Format::rupiah($row->cost_price) }}</td>
-                                <td class="text-end text-nowrap {{ $value < 0 ? 'text-danger' : ($value > 0 ? 'text-success' : '') }}">
-                                    {{ Format::rupiah($value) }}
-                                </td>
+                                @if ($isMaster)
+                                    <td class="text-end">{{ Format::rupiah($row->cost_price) }}</td>
+                                    <td class="text-end text-nowrap {{ $value < 0 ? 'text-danger' : ($value > 0 ? 'text-success' : '') }}">
+                                        {{ Format::rupiah($value) }}
+                                    </td>
+                                @endif
                             </tr>
                         @endforeach
                     </tbody>
-                    <tfoot>
-                        <tr>
-                            <th colspan="6" class="text-end">Total nilai selisih</th>
-                            <th class="text-end text-nowrap {{ $totalValue < 0 ? 'text-danger' : ($totalValue > 0 ? 'text-success' : '') }}">
-                                {{ Format::rupiah($totalValue) }}
-                            </th>
-                        </tr>
-                    </tfoot>
+                    @if ($isMaster)
+                        <tfoot>
+                            <tr>
+                                <th colspan="6" class="text-end">Total nilai selisih</th>
+                                <th class="text-end text-nowrap {{ $totalValue < 0 ? 'text-danger' : ($totalValue > 0 ? 'text-success' : '') }}">
+                                    {{ Format::rupiah($totalValue) }}
+                                </th>
+                            </tr>
+                        </tfoot>
+                    @endif
                 </table>
             </div>
         </div>

@@ -52,7 +52,7 @@
                         </tr>
                     @empty
                         <x-empty-state :colspan="6" icon="people"
-                                       :message="request()->hasAny(['q', 'status']) ? 'Pengguna tidak ditemukan.' : 'Belum ada pengguna.'" />
+                                       :message="(request()->filled('q') || request()->filled('status')) ? 'Pengguna tidak ditemukan.' : 'Belum ada pengguna.'" />
                     @endforelse
                 </tbody>
             </table>

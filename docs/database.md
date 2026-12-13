@@ -107,11 +107,11 @@ Data barang. Kolom stock dan avg_cost hanya diubah oleh kelas transaksi, tidak l
 | id | BIGINT UNSIGNED | PK, auto increment | Primary key |
 | code | VARCHAR(20) | NOT NULL, UNIQUE | Kode otomatis BRG-0001 |
 | name | VARCHAR(150) | NOT NULL | Nama barang |
-| is_active | BOOLEAN | NOT NULL, DEFAULT true | false = nonaktif (pengganti hapus kalau sudah dipakai transaksi). Barang nonaktif tidak muncul di POS, pembelian, penyesuaian, dan opname baru. Hanya bisa dinonaktifkan kalau stok 0. Laporan, kartu stok, dan riwayat tetap menampilkannya |
+| is_active | BOOLEAN | NOT NULL, DEFAULT true | false = nonaktif (pengganti hapus kalau sudah dipakai transaksi). Barang nonaktif tidak muncul di POS, pembelian, penyesuaian, dan opname baru. Hanya bisa dinonaktifkan kalau stok 0, dan otomatis aktif lagi kalau stoknya bertambah (refund, hapus penyesuaian, hapus atau finalisasi opname). Laporan, kartu stok, dan riwayat tetap menampilkannya |
 | category_id | BIGINT UNSIGNED | NOT NULL, FK ke categories.id | Kategori barang |
 | unit | VARCHAR(20) | NOT NULL | Nama satuan terkecil dari tabel units, misalnya sak, batang, kg, meter |
 | stock | DECIMAL(12,2) | NOT NULL, DEFAULT 0 | Stok saat ini |
-| min_stock | DECIMAL(12,2) | NOT NULL, DEFAULT 0 | Batas stok menipis, satu-satunya batas untuk status Aman/Menipis/Habis |
+| min_stock | DECIMAL(12,2) | NOT NULL, DEFAULT 0 | Batas stok menipis, satu-satunya batas untuk status Aman/Menipis/Habis. Tidak ada di form barang: barang baru mulai 0 mode manual, diatur master di halaman Stok Barang |
 | min_stock_mode | VARCHAR(10) | NOT NULL, DEFAULT manual | Isi: manual (min_stock diisi master) atau auto (min_stock dihitung ReorderPointCalculator dari riwayat penjualan) |
 | buy_price | DECIMAL(15,2) | NOT NULL, DEFAULT 0 | Harga beli terakhir (BR-12) |
 | avg_cost | DECIMAL(15,2) | NOT NULL, DEFAULT 0 | HPP rata-rata tertimbang (BR-14) |
@@ -128,10 +128,10 @@ Dokumen pembelian barang dari supplier.
 | Kolom | Tipe data | Properti | Keterangan |
 |---|---|---|---|
 | id | BIGINT UNSIGNED | PK, auto increment | Primary key |
-| code | VARCHAR(30) | NOT NULL, UNIQUE | Kode PB-YYYYMMDD-001 |
+| code | VARCHAR(30) | NOT NULL, UNIQUE | Kode PB-YYYYMMDD-001. Nomor urut tidak pernah dipakai ulang walaupun dokumennya dihapus atau di-refund (lihat CodeGenerator) |
 | supplier_id | BIGINT UNSIGNED | NOT NULL, FK ke suppliers.id | Supplier |
 | user_id | BIGINT UNSIGNED | NOT NULL, FK ke users.id | Petugas yang mencatat |
-| purchase_date | DATETIME | NOT NULL | Tanggal pembelian |
+| purchase_date | DATETIME | NOT NULL | Tanggal pembelian dari form, jamnya memakai jam saat disimpan (sama seperti adjustment_date) |
 | supplier_invoice | VARCHAR(50) | NULL | Nomor nota dari supplier |
 | total | DECIMAL(15,2) | NOT NULL, DEFAULT 0 | Jumlah semua subtotal |
 | note | TEXT | NULL | Catatan |
@@ -158,7 +158,7 @@ Dokumen penjualan dari halaman POS, termasuk pembayarannya. Tidak menyimpan data
 | Kolom | Tipe data | Properti | Keterangan |
 |---|---|---|---|
 | id | BIGINT UNSIGNED | PK, auto increment | Primary key |
-| code | VARCHAR(30) | NOT NULL, UNIQUE | Kode PJ-YYYYMMDD-001 |
+| code | VARCHAR(30) | NOT NULL, UNIQUE | Kode PJ-YYYYMMDD-001. Nomor urut tidak pernah dipakai ulang walaupun dokumennya dihapus atau di-refund (lihat CodeGenerator) |
 | user_id | BIGINT UNSIGNED | NOT NULL, FK ke users.id | Kasir |
 | sale_date | DATETIME | NOT NULL | Tanggal dan jam penjualan |
 | subtotal | DECIMAL(15,2) | NOT NULL | Jumlah semua baris |
@@ -192,7 +192,7 @@ Dokumen penyesuaian stok di luar jual beli. Alasan tidak disimpan di dokumen, te
 | Kolom | Tipe data | Properti | Keterangan |
 |---|---|---|---|
 | id | BIGINT UNSIGNED | PK, auto increment | Primary key |
-| code | VARCHAR(30) | NOT NULL, UNIQUE | Kode PY-YYYYMMDD-001 |
+| code | VARCHAR(30) | NOT NULL, UNIQUE | Kode PY-YYYYMMDD-001. Nomor urut tidak pernah dipakai ulang walaupun dokumennya dihapus atau di-refund (lihat CodeGenerator) |
 | user_id | BIGINT UNSIGNED | NOT NULL, FK ke users.id | Petugas |
 | adjustment_date | DATETIME | NOT NULL | Tanggal penyesuaian (dipilih di form, jamnya jam simpan) |
 | note | TEXT | NOT NULL | Catatan wajib (BR-10) |
@@ -220,7 +220,7 @@ Sesi stock opname. Dibuat sebagai draft, lalu difinalisasi master.
 | Kolom | Tipe data | Properti | Keterangan |
 |---|---|---|---|
 | id | BIGINT UNSIGNED | PK, auto increment | Primary key |
-| code | VARCHAR(30) | NOT NULL, UNIQUE | Kode SO-YYYYMMDD-001 |
+| code | VARCHAR(30) | NOT NULL, UNIQUE | Kode SO-YYYYMMDD-001. Nomor urut tidak pernah dipakai ulang walaupun dokumennya dihapus atau di-refund (lihat CodeGenerator) |
 | user_id | BIGINT UNSIGNED | NOT NULL, FK ke users.id | Pembuat sesi |
 | category_id | BIGINT UNSIGNED | NULL, FK ke categories.id | Kosong berarti semua barang |
 | status | VARCHAR(10) | NOT NULL, DEFAULT draft | Isi: draft atau final |

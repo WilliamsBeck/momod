@@ -24,6 +24,12 @@ class Item extends Model
         'is_active',        // false = nonaktif, tidak muncul di POS, pembelian, penyesuaian, dan opname baru
     ];
 
+    // Nilai awal sama dengan default kolom di database, supaya model yang baru dibuat
+    // (sebelum dibaca ulang dari database) sudah bernilai aktif, bukan null
+    protected $attributes = [
+        'is_active' => true,
+    ];
+
     protected $casts = [
         'stock' => 'float',
         'min_stock' => 'float',

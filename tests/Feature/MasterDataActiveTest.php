@@ -6,9 +6,11 @@ use App\Models\AdjustmentReason;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\Sale;
+use App\Models\StockOpname;
 use App\Models\Supplier;
 use App\Models\Unit;
 use App\Models\User;
+use App\Services\Stock\StockTransactionFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -59,7 +61,6 @@ class MasterDataActiveTest extends TestCase
             'unit' => $item->unit,
             'buy_price' => $item->buy_price,
             'sell_price' => $item->sell_price,
-            'min_stock' => $item->min_stock,
             'is_active' => $isActive,
         ];
     }
@@ -197,6 +198,62 @@ class MasterDataActiveTest extends TestCase
             ->assertSee($deleteAction, false)
             ->assertSee('form="delete-form"', false);
         $this->actingAs($master)->get(route('categories.index'))->assertDontSee($deleteAction, false);
+    }
+
+    // Siapkan barang dengan satuan dan supplier supaya form ubah barang bisa disimpan
+    private function itemWithSupplier(array $attributes): array
+    {
+        Unit::create(['name' => 'sak']);
+        $supplier = $this->supplier();
+        $item = $this->item($attributes);
+        $item->suppliers()->attach($supplier);
+
+        return [$item, $supplier];
+    }
+
+    public function test_refund_penjualan_mengaktifkan_lagi_barang_nonaktif(): void
+    {
+        $master = $this->master();
+        [$item, $supplier] = $this->itemWithSupplier(['stock' => 5]);
+
+        // Terjual habis, lalu dinonaktifkan lewat form ubah
+        $sale = StockTransactionFactory::make('sale', $master, [
+            'lines' => [['item_id' => $item->id, 'quantity' => 5, 'price' => 65000]],
+            'payment_method' => 'qris',
+        ])->process();
+        $this->actingAs($master)->put(route('items.update', $item), $this->itemForm($item->fresh(), $supplier, '0'));
+        $this->assertFalse($item->fresh()->is_active);
+
+        // Refund: stok kembali 5, barang otomatis aktif lagi
+        $this->actingAs($master)
+            ->post(route('sales.refund', $sale), ['password' => 'password', 'reason' => 'Batal beli'])
+            ->assertSessionHas('success');
+
+        $item->refresh();
+        $this->assertEquals(5, $item->stock);
+        $this->assertTrue($item->is_active);
+    }
+
+    public function test_finalisasi_opname_mengaktifkan_lagi_barang_nonaktif(): void
+    {
+        $master = $this->master();
+        [$item, $supplier] = $this->itemWithSupplier(['stock' => 0]);
+
+        // Draft opname dibuat saat barang masih aktif
+        $this->actingAs($master)->post(route('opnames.store'), ['category_id' => $item->category_id]);
+        $opname = StockOpname::firstOrFail();
+
+        // Barang (stok 0) dinonaktifkan, lalu jumlah fisik 7 diisi dan opname difinalisasi
+        $this->actingAs($master)->put(route('items.update', $item), $this->itemForm($item, $supplier, '0'));
+        $this->assertFalse($item->fresh()->is_active);
+
+        $row = $opname->items()->first();
+        $this->actingAs($master)->put(route('opnames.update', $opname), ['physical_qty' => [$row->id => 7]]);
+        $this->actingAs($master)->post(route('opnames.finalize', $opname))->assertSessionHas('success');
+
+        $item->refresh();
+        $this->assertEquals(7, $item->stock);
+        $this->assertTrue($item->is_active);
     }
 
     public function test_filter_status_di_daftar_kategori(): void

@@ -63,7 +63,7 @@
         @isset($item)
             <div class="mt-3">
                 <x-active-switch :checked="$item->is_active"
-                                 help="Barang nonaktif tidak muncul di POS, pembelian, penyesuaian, dan stock opname baru. Hanya bisa dinonaktifkan kalau stoknya 0." />
+                                 help="Barang nonaktif tidak muncul di POS, pembelian, penyesuaian, dan stock opname baru. Hanya bisa dinonaktifkan kalau stoknya 0. Barang otomatis aktif lagi kalau stoknya bertambah (refund, hapus penyesuaian, atau opname)." />
             </div>
         @endisset
     </div>
@@ -71,20 +71,16 @@
 
 <div class="card mb-3">
     <div class="card-header">
-        Harga dan stok minimum
+        Harga
         <span class="card-subtitle">Harga beli terakhir ikut berubah setiap ada pembelian</span>
     </div>
     <div class="card-body">
         <div class="row">
-            <div class="col-md-4">
+            <div class="col-md-6">
                 <x-input name="buy_price" label="Harga beli (Rp)" type="number" :value="$item->buy_price ?? 0" required min="0" step="0.01" />
             </div>
-            <div class="col-md-4">
+            <div class="col-md-6">
                 <x-input name="sell_price" label="Harga jual (Rp)" type="number" :value="$item->sell_price ?? ''" required min="0" step="0.01" />
-            </div>
-            <div class="col-md-4">
-                <x-input name="min_stock" label="Stok minimum" type="number" :value="$item->min_stock ?? 0" required min="0" step="0.01"
-                         help="Batas status Menipis. Bisa dibuat otomatis di Stok Barang." />
             </div>
         </div>
     </div>

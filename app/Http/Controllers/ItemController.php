@@ -67,7 +67,9 @@ class ItemController extends Controller
             'name' => $data['name'],
             'category_id' => $data['category_id'],
             'unit' => $data['unit'],
-            'min_stock' => $data['min_stock'],
+            // Stok minimum tidak diisi di form barang: mulai 0 mode manual, diatur master di halaman Stok Barang
+            'min_stock' => 0,
+            'min_stock_mode' => 'manual',
             'buy_price' => $data['buy_price'],
             'sell_price' => $data['sell_price'],
             'image_path' => $imagePath,                 // lokasi file, bukan file-nya
@@ -137,21 +139,20 @@ class ItemController extends Controller
         }
 
         // Kiri = nama kolom di tabel items, kanan = isian dari form.
-        // code, stock, dan avg_cost tidak ditulis, jadi tidak ikut berubah.
+        // code, stock, avg_cost, dan min_stock tidak ditulis, jadi tidak ikut berubah.
         $item->update([
             'name' => $data['name'],
             'category_id' => $data['category_id'],
             'unit' => $data['unit'],
-            'min_stock' => $data['min_stock'],
             'buy_price' => $data['buy_price'],
             'sell_price' => $data['sell_price'],
             'image_path' => $imagePath,
             'is_active' => $isActive,
         ]);
 
-        // Stok minimum atau status aktif berubah: cek ulang notifikasi stok menipis
+        // Status aktif berubah: cek ulang notifikasi stok menipis
         // (barang nonaktif tidak dikirimi notifikasi, yang belum dibaca ditandai dibaca)
-        if ($item->wasChanged('min_stock') || $item->wasChanged('is_active')) {
+        if ($item->wasChanged('is_active')) {
             LowStockNotifier::check($item);
         }
 
@@ -205,7 +206,6 @@ class ItemController extends Controller
             ],
             'buy_price' => 'required|numeric|min:0',
             'sell_price' => 'required|numeric|gte:buy_price',
-            'min_stock' => 'required|numeric|min:0',
             'image' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
         ];
     }

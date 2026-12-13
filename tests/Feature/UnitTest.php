@@ -104,7 +104,6 @@ class UnitTest extends TestCase
             'supplier_ids' => [$supplier->id],
             'buy_price' => 52000,
             'sell_price' => 60000,
-            'min_stock' => 5,
         ];
 
         $master = $this->createUser('master');
@@ -112,6 +111,7 @@ class UnitTest extends TestCase
         $this->actingAs($master)->post('/items', $data + ['unit' => 'drum'])->assertSessionHasErrors('unit');
         $this->actingAs($master)->post('/items', $data + ['unit' => 'sak'])->assertSessionHasNoErrors();
 
-        $this->assertDatabaseHas('items', ['name' => 'Semen Portland 40 kg', 'unit' => 'sak']);
+        // Stok minimum tidak ada di form barang: barang baru mulai 0 mode manual
+        $this->assertDatabaseHas('items', ['name' => 'Semen Portland 40 kg', 'unit' => 'sak', 'min_stock' => 0, 'min_stock_mode' => 'manual']);
     }
 }

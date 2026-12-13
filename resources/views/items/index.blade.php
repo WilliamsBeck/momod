@@ -40,7 +40,6 @@
                         <th>Satuan</th>
                         <th class="text-end">Harga beli</th>
                         <th class="text-end">Harga jual</th>
-                        <th class="text-end">Stok minimum</th>
                         <th>Status</th>
                         <th class="text-end">Aksi</th>
                     </tr>
@@ -62,16 +61,15 @@
                             <td>{{ $item->unit }}</td>
                             <td class="text-end">{{ Format::rupiah($item->buy_price) }}</td>
                             <td class="text-end">{{ Format::rupiah($item->sell_price) }}</td>
-                            <td class="text-end">{{ Format::qty($item->min_stock) }}</td>
                             <td><x-status-badge :status="$item->is_active ? 'active' : 'inactive'" /></td>
                             <td class="text-end">
                                 <x-row-actions :show="route('items.show', $item)" :edit="route('items.edit', $item)" />
                             </td>
                         </tr>
                     @empty
-                        <x-empty-state :colspan="11"
-                                       :message="request()->hasAny(['q', 'status']) ? 'Barang tidak ditemukan.' : 'Belum ada barang.'"
-                                       :action-url="request()->hasAny(['q', 'status']) ? null : route('items.create')" action-label="Tambah barang" />
+                        <x-empty-state :colspan="10"
+                                       :message="(request()->filled('q') || request()->filled('status')) ? 'Barang tidak ditemukan.' : 'Belum ada barang.'"
+                                       :action-url="(request()->filled('q') || request()->filled('status')) ? null : route('items.create')" action-label="Tambah barang" />
                     @endforelse
                 </tbody>
             </table>

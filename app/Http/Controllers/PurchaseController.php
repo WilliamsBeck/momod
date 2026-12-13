@@ -49,11 +49,14 @@ class PurchaseController extends Controller
     // Simpan pembelian. Stok, harga beli, HPP, dan kartu stok diurus PurchaseTransaction.
     public function store(Request $request)
     {
-        // BR-19: tanggal pembelian harus setelah finalisasi stock opname terakhir
+        // BR-19: tanggal pembelian harus setelah finalisasi stock opname terakhir.
+        // Jam pembelian memakai jam simpan, jadi pembelian bertanggal hari ini selalu boleh
+        // (pasti setelah opname). Tanggal lain harus setelah hari finalisasi opname. Sama seperti penyesuaian.
         $dateRule = 'required|date|before_or_equal:today';
         $lockedUntil = PeriodLock::lockedUntil();
         if ($lockedUntil) {
-            $dateRule .= '|after:' . $lockedUntil->toDateTimeString();
+            $firstOpenDate = $lockedUntil->copy()->addDay()->startOfDay()->min(today());
+            $dateRule .= '|after_or_equal:' . $firstOpenDate->toDateString();
         }
 
         $data = $request->validate([
@@ -65,12 +68,13 @@ class PurchaseController extends Controller
             // Pasangan barang dan supplier yang dipilih harus tercatat di tabel item_supplier
             // (exists:tabel,kolom,kolom_syarat,nilai_syarat)
             'lines.*.item_id'   => "required|distinct|exists:item_supplier,item_id,supplier_id,{$request->supplier_id}",
-            'lines.*.quantity'  => 'required|numeric|gt:0',
+            'lines.*.quantity'  => 'required|numeric|decimal:0,2|gt:0',
             'lines.*.price'     => 'required|numeric|min:0',
         ], [
             'supplier_id.exists'     => 'Supplier yang dipilih tidak ada atau sudah dinonaktifkan.',
             'lines.*.item_id.exists' => 'Barang ini bukan dari supplier yang dipilih.',
-            'purchase_date.after'    => 'Tanggal pembelian sudah terkunci oleh stock opname '
+            'lines.*.quantity.decimal' => 'Jumlah maksimal 2 angka di belakang koma.',
+            'purchase_date.after_or_equal' => 'Tanggal pembelian sudah terkunci oleh stock opname '
                 . $lockedUntil?->format('d/m/Y') . '. Pilih tanggal setelahnya, atau buat penyesuaian stok untuk koreksi.',
         ]);
 
